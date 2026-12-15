@@ -1,5 +1,9 @@
 # Pokémong · 3.4.0
 
+> **下载试玩**　请从 [GitHub Releases](https://github.com/fuyionU/Pokemong/releases) 选择 Windows x64 或 macOS Apple 芯片版，完整解压后按包内说明启动。
+>
+> 仓库保留 Java 和 Godot 源码、规则数据、测试、工具及素材来源说明。图片、音频、字体、二进制场景和预览视频仅保存在本地。单独克隆源码无法运行完整游戏，部分预览链接也需要本地资源。
+
 macOS 本机版和联机试玩版都从「Pokémong.app」启动。[白底双龙图标](docs/starbrook/title/pokemong-macos.png)
 
 **Pokémong 标题**　[实机演示](docs/starbrook/title/preview.mp4) · [标题界面](docs/starbrook/title/title.png) · [分镜与操作](docs/starbrook/title/README.md)
