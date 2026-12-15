@@ -1,0 +1,17 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1"]
+[ext_resource type="PackedScene" path="res://map/starbrook.scn" id="2"]
+[ext_resource type="Script" path="res://system/stage.gd" id="3"]
+[ext_resource type="Script" path="res://system/camera_rig.gd" id="4"]
+
+[node name="StarbrookIII" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Stage" type="Node3D" parent="."]
+script = ExtResource("3")
+
+[node name="Town" parent="Stage" instance=ExtResource("2")]
+
+[node name="Camera" type="Camera3D" parent="Stage"]
+script = ExtResource("4")

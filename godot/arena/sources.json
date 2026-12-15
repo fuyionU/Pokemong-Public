@@ -1,0 +1,549 @@
+{
+  "pack": "pokemon-bw-character-assets",
+  "rights": "Nintendo / Creatures Inc. / GAME FREAK inc. / The Pokémon Company · 项目方提供。遵循素材包 README 的个人研究及同人创作说明，仅限内部审阅。",
+  "audience": [
+    {
+      "key": "ace_trainer_m",
+      "source": "trainerm",
+      "name": "精英训练家（男）",
+      "file": "overworld/human/ace_trainer_m/ace_trainer_m_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/trainerm.ncg",
+      "sha256": "81acb93e9fd1ede94f4fa2ea279846a40d70bda67304a5cb400db8f9b40a8144"
+    },
+    {
+      "key": "ace_trainer_f",
+      "source": "trainerw",
+      "name": "精英训练家（女）",
+      "file": "overworld/human/ace_trainer_f/ace_trainer_f_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/trainerw.ncg",
+      "sha256": "72e02ddb28a89bfe34a12b955473c4782f7bade795487a6a3627610747d962eb"
+    },
+    {
+      "key": "backpacker_m",
+      "source": "backpackerm",
+      "name": "背包客（男）",
+      "file": "overworld/human/backpacker_m/backpacker_m_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/backpackerm.ncg",
+      "sha256": "9256b7aa62ff7c02fa5414a88511e572b77c629703efd13906b888e3a6cf8351"
+    },
+    {
+      "key": "backpacker_f",
+      "source": "backpackerw",
+      "name": "背包客（女）",
+      "file": "overworld/human/backpacker_f/backpacker_f_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/backpackerw.ncg",
+      "sha256": "537903a327a891dc619f8726279940d3f9d6d2e5f649e0a0870e0225026af8a2"
+    },
+    {
+      "key": "lab_assistant_f",
+      "source": "assistantw",
+      "name": "助手（女）",
+      "file": "overworld/human/lab_assistant_f/lab_assistant_f_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/assistantw.ncg",
+      "sha256": "110f2e086161b9fcd2a43ea4f98f8ce345c49c88c6b4912835935b1ac420844a"
+    },
+    {
+      "key": "lab_assistant_m",
+      "source": "assistantm",
+      "name": "助手（男）",
+      "file": "overworld/human/lab_assistant_m/lab_assistant_m_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/assistantm.ncg",
+      "sha256": "2a6ab410980dbb2eb05ddd3571c48fee851b56953163b196c02b11c8e6510428"
+    },
+    {
+      "key": "hoopster",
+      "source": "basketm",
+      "name": "篮球选手",
+      "file": "overworld/human/hoopster/hoopster_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/basketm.ncg",
+      "sha256": "92c84c70480b28ec6021b37c2da69ea9761bd31045ee4e1343f54cc058ef7eba"
+    },
+    {
+      "key": "infielder",
+      "source": "baseballm",
+      "name": "棒球选手",
+      "file": "overworld/human/infielder/infielder_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/baseballm.ncg",
+      "sha256": "42586345f2ec0713e08df66a151c0491cf4e2ed62a22016b8873795a8df8abb2"
+    },
+    {
+      "key": "boy1",
+      "source": "boy1",
+      "name": "少年1",
+      "file": "overworld/human/boy1/boy1_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/boy1.ncg",
+      "sha256": "a9bdb496f1805d547eae6e72709ac6b1580f5117dd3a1d7a49fba8792beece2f"
+    },
+    {
+      "key": "boy2",
+      "source": "boy2",
+      "name": "少年2",
+      "file": "overworld/human/boy2/boy2_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/boy2.ncg",
+      "sha256": "2ae26e50f81365f0f69324ff9ae9a101590f9ce60529a11d8acc1e272066f95a"
+    },
+    {
+      "key": "boy3",
+      "source": "boy3",
+      "name": "少年3",
+      "file": "overworld/human/boy3/boy3_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/boy3.ncg",
+      "sha256": "6a08467392fbfff1aaec9d858fefe2464e6347a54e512f7b1b12b9f03ef5d188"
+    },
+    {
+      "key": "boy4",
+      "source": "boy4",
+      "name": "少年4",
+      "file": "overworld/human/boy4/boy4_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/boy4.ncg",
+      "sha256": "fa1fa5c5c20c0a524ab3bfa1dd9277241138e5d1dc2d5f5a0c28e62fdf74d1fd"
+    },
+    {
+      "key": "girl1",
+      "source": "girl1",
+      "name": "少女1",
+      "file": "overworld/human/girl1/girl1_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/girl1.ncg",
+      "sha256": "78bef52323551b1c89c79b8064f33d09a8fa7ac047a0f54dae95cbfebb9e369d"
+    },
+    {
+      "key": "girl2",
+      "source": "girl2",
+      "name": "少女2",
+      "file": "overworld/human/girl2/girl2_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/girl2.ncg",
+      "sha256": "e30ddba3ffbdbe9bc3a0ab2e97f02d550d790bad2225eaf27c2f3a080da61e7b"
+    },
+    {
+      "key": "girl3",
+      "source": "girl3",
+      "name": "少女3",
+      "file": "overworld/human/girl3/girl3_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/girl3.ncg",
+      "sha256": "05ffa1253fa3692207a7f20d827ae263765487d9155e594e470274a8f2e28dfc"
+    },
+    {
+      "key": "girl4",
+      "source": "girl4",
+      "name": "少女4",
+      "file": "overworld/human/girl4/girl4_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/girl4.ncg",
+      "sha256": "ed4ca6539ad186068242ecec643156089c108bbae0b3c7e1476571601c922150"
+    },
+    {
+      "key": "pokemon_breeder_m",
+      "source": "breederm",
+      "name": "宝可梦培育家（男）",
+      "file": "overworld/human/pokemon_breeder_m/pokemon_breeder_m_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/breederm.ncg",
+      "sha256": "47642a9ffc7ea9a470186d36d3c82f87f0a6b6e15cda016ca97fe8f4e4d6fddc"
+    },
+    {
+      "key": "pokemon_breeder_f",
+      "source": "breederw",
+      "name": "宝可梦培育家（女）",
+      "file": "overworld/human/pokemon_breeder_f/pokemon_breeder_f_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/breederw.ncg",
+      "sha256": "21c9d480d2500d0dfab4135388bc9c1f3e269d6551979d91b8b6803b3824b0e0"
+    },
+    {
+      "key": "biker",
+      "source": "badrider",
+      "name": "暴走族",
+      "file": "overworld/human/biker/biker_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/badrider.ncg",
+      "sha256": "a5f3b05c9ec7aa669162ce9f8b557073e7579125d05d2de178cc43d6e537ec84"
+    },
+    {
+      "key": "businessman",
+      "source": "businessman",
+      "name": "上班族",
+      "file": "overworld/human/businessman/businessman_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/businessman.ncg",
+      "sha256": "8c0a79dbda2a722d2c0fe57f80fbff20a4645aef3180c28c426e908b5dfb01c4"
+    },
+    {
+      "key": "clerk_f",
+      "source": "ol",
+      "name": "OL（女职员）",
+      "file": "overworld/human/clerk_f/clerk_f_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/ol.ncg",
+      "sha256": "2fbe74ab8cba2c574f820078a98b97d5460a4e83a3144f7765ef63a2aa908d5a"
+    },
+    {
+      "key": "socialite",
+      "source": "lady",
+      "name": "贵妇",
+      "file": "overworld/human/socialite/socialite_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/lady.ncg",
+      "sha256": "dd35344e44fd0a7645eca4cc7b75540ce2429518efde278afb7c67976eb5b298"
+    },
+    {
+      "key": "dancer",
+      "source": "dancer",
+      "name": "舞者",
+      "file": "overworld/human/dancer/dancer_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/dancer.ncg",
+      "sha256": "05786cb60e629ea2c09827dd97c75254ce30a9c389e9814aa34afe2ecbd95669"
+    },
+    {
+      "key": "gentleman",
+      "source": "gentleman",
+      "name": "绅士",
+      "file": "overworld/human/gentleman/gentleman_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/gentleman.ncg",
+      "sha256": "7c909db0d568b4fc228a8c0cb39ef5d4abf0a6ddb90e695f01339963f634ad4e"
+    },
+    {
+      "key": "psychic_f",
+      "source": "espw",
+      "name": "超能力者（女）",
+      "file": "overworld/human/psychic_f/psychic_f_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/espw.ncg",
+      "sha256": "f4da7234f3c0a66f70c74d95e6d06e94a8b7b4235438901a4cfbec6b298beabd"
+    },
+    {
+      "key": "psychic_m",
+      "source": "espm",
+      "name": "超能力者（男）",
+      "file": "overworld/human/psychic_m/psychic_m_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/espm.ncg",
+      "sha256": "c385a97255c752ad7d6a0bb411fbfb0b24115d5d2dea53b41a71c2fa62defb9e"
+    },
+    {
+      "key": "black_belt",
+      "source": "fighterm",
+      "name": "空手道王",
+      "file": "overworld/human/black_belt/black_belt_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/fighterm.ncg",
+      "sha256": "e86bbe66ad06f5a35752b56cc8078d8bd63759923d1172fbd98dfbf06b2ab7f2"
+    },
+    {
+      "key": "battle_girl",
+      "source": "fighterw",
+      "name": "对战少女",
+      "file": "overworld/human/battle_girl/battle_girl_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/fighterw.ncg",
+      "sha256": "162cbf7b9fc6956eb549137cab0ba11c5e62a23499ccd2f6917568d27dc6eb1c"
+    },
+    {
+      "key": "striker",
+      "source": "soccerm",
+      "name": "足球选手",
+      "file": "overworld/human/striker/striker_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/soccerm.ncg",
+      "sha256": "0789ee906c8a1e17c5e134e910f59e5ffed5fb38b96fe8b351c03757295e85da"
+    },
+    {
+      "key": "smasher",
+      "source": "tennisw",
+      "name": "网球选手",
+      "file": "overworld/human/smasher/smasher_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/tennisw.ncg",
+      "sha256": "b52a94457c0b916c1660b668e3c08aefa1fc5064bfbe3501d224bfe92ccb6e32"
+    },
+    {
+      "key": "veteran_f",
+      "source": "veteranw",
+      "name": "资深训练家（女）",
+      "file": "overworld/human/veteran_f/veteran_f_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/veteranw.ncg",
+      "sha256": "e0c9b570ce05be9e3600f3ccd24d2de377aa0776a359f74576922fd5c172d1d8"
+    },
+    {
+      "key": "veteran_m",
+      "source": "veteranm",
+      "name": "资深训练家（男）",
+      "file": "overworld/human/veteran_m/veteran_m_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/veteranm.ncg",
+      "sha256": "c87f4f11a49b579479d1ec3b1a26ee56b0b96daa763ea4d7a3f0e17ae05fb00b"
+    },
+    {
+      "key": "man1",
+      "source": "man1",
+      "name": "青年1",
+      "file": "overworld/human/man1/man1_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/man1.ncg",
+      "sha256": "24dbe8187df67c62dd4f9d7883ed350bfd1b932c320d43e4be38756d561d8c34"
+    },
+    {
+      "key": "man2",
+      "source": "man2",
+      "name": "青年2",
+      "file": "overworld/human/man2/man2_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/man2.ncg",
+      "sha256": "9d5286fc45c69fe0c2b05ea54426cb8bfb54a42ba03c1c6e897bb3e0e35c3e86"
+    },
+    {
+      "key": "man3",
+      "source": "man3",
+      "name": "青年3",
+      "file": "overworld/human/man3/man3_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/man3.ncg",
+      "sha256": "d0ac503e1ead022fdf33149ffb71d1f1982236646a6347703b82abc64245cf41"
+    },
+    {
+      "key": "woman1",
+      "source": "woman1",
+      "name": "女性",
+      "file": "overworld/human/woman1/woman1_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/woman1.ncg",
+      "sha256": "7c2368d8acb735ab66032842c1381f097dbe0ffa16890eb83d89a0ace9c61c47"
+    },
+    {
+      "key": "woman2",
+      "source": "woman2",
+      "name": "女性2",
+      "file": "overworld/human/woman2/woman2_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/woman2.ncg",
+      "sha256": "8698e7b1c70a34719849d2aae897320314b3e0a2c5427ebbf8f4390e92b6f8d0"
+    },
+    {
+      "key": "woman3",
+      "source": "woman3",
+      "name": "女性3",
+      "file": "overworld/human/woman3/woman3_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/woman3.ncg",
+      "sha256": "3bb1458c175a5382fd8beeb3a0c5cc02da6ef2201f286e975376ff0137804e07"
+    },
+    {
+      "key": "oldman1",
+      "source": "oldman1",
+      "name": "老爷爷",
+      "file": "overworld/human/oldman1/oldman1_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/oldman1.ncg",
+      "sha256": "877640d5f454eddf99e01d4d9ee7e46734afa51d867581dec6f259d017271b88"
+    },
+    {
+      "key": "oldwoman1",
+      "source": "oldwoman1",
+      "name": "老奶奶",
+      "file": "overworld/human/oldwoman1/oldwoman1_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/oldwoman1.ncg",
+      "sha256": "0f51be9ff1a0d264f8e52a07eba6b546234c5fa5fe6d7747a3ae49f2875fd68b"
+    },
+    {
+      "key": "middleman1",
+      "source": "middleman1",
+      "name": "中年男性1",
+      "file": "overworld/human/middleman1/middleman1_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/middleman1.ncg",
+      "sha256": "cf8583e0dcc1de4f46381ceeced115df8c6c02f986c93ad22fd9ad43805ae4cb"
+    },
+    {
+      "key": "middleman2",
+      "source": "middleman2",
+      "name": "中年男性2",
+      "file": "overworld/human/middleman2/middleman2_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/middleman2.ncg",
+      "sha256": "9da74a7d02e266a66b250a197dd1a6e6da9a30fd085029351155de1ebae8afdd"
+    },
+    {
+      "key": "middlewoman1",
+      "source": "middlewoman1",
+      "name": "中年女性1",
+      "file": "overworld/human/middlewoman1/middlewoman1_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/middlewoman1.ncg",
+      "sha256": "69ee0c2149445343a966555d97f1275b045de497ead1d15b8073654f8e208e24"
+    },
+    {
+      "key": "middlewoman2",
+      "source": "middlewoman2",
+      "name": "中年女性2",
+      "file": "overworld/human/middlewoman2/middlewoman2_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/middlewoman2.ncg",
+      "sha256": "75c1376b58afbcdb2fc452b15d386371f637c6c7e3cd30367756947cbfe9c9f5"
+    },
+    {
+      "key": "nurse",
+      "source": "nurse",
+      "name": "护士",
+      "file": "overworld/human/nurse/nurse_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/nurse.ncg",
+      "sha256": "dd31347154b7d59b03ce6c1da0076d4a37085af42264b41dafe2d5f79155fe28"
+    },
+    {
+      "key": "pilot",
+      "source": "pilot",
+      "name": "飞行员",
+      "file": "overworld/human/pilot/pilot_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/pilot.ncg",
+      "sha256": "33cc2862ccf43a795911a1da29a1221f2a7f6a1aaa20ac7a1e9aaef0455b1609"
+    },
+    {
+      "key": "gym_guide",
+      "source": "danpei",
+      "name": "丹培（道馆向导）",
+      "file": "overworld/human/gym_guide/gym_guide_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/danpei.ncg",
+      "sha256": "78b3d3e24acf0bacda30fce14406f7ab3d47b37e1312f524f21f6c6227b1cd75"
+    },
+    {
+      "key": "mom",
+      "source": "mama",
+      "name": "妈妈",
+      "file": "overworld/human/mom/mom_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/mama.ncg",
+      "sha256": "41bac4729c4c87f1627a97deeb6f82a845a0658d0418a384151be5d49568b33f"
+    },
+    {
+      "key": "pokemon_ranger_m",
+      "source": "rangerm",
+      "name": "宝可梦巡护员（男）",
+      "file": "overworld/human/pokemon_ranger_m/pokemon_ranger_m_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/rangerm.ncg",
+      "sha256": "693b8220f49914215d42490ace8068f01f241785b07a43a4d23931cbc643e837"
+    },
+    {
+      "key": "pokemon_ranger_f",
+      "source": "rangerw",
+      "name": "宝可梦巡护员（女）",
+      "file": "overworld/human/pokemon_ranger_f/pokemon_ranger_f_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/rangerw.ncg",
+      "sha256": "4f46f17424e7f121349868ca52f79fbbe4c495225f8691bc30930f06c6b706ab"
+    },
+    {
+      "key": "fisherman",
+      "source": "fishing",
+      "name": "钓鱼人",
+      "file": "overworld/human/fisherman/fisherman_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/fishing.ncg",
+      "sha256": "963e7bc49e11d500355bb28a6251be1630905e2119559d346b932a004d4fec2e"
+    },
+    {
+      "key": "hiker",
+      "source": "mountman",
+      "name": "登山男",
+      "file": "overworld/human/hiker/hiker_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/mountman.ncg",
+      "sha256": "77c9f1770082e0c26eb38f8208d3ffa81f2e5dab2e771384061f867c9a166652"
+    },
+    {
+      "key": "waiter",
+      "source": "waiter",
+      "name": "男服务员",
+      "file": "overworld/human/waiter/waiter_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/waiter.ncg",
+      "sha256": "96bf63056f9c798fbb5ce0f4ff5781572da84e46f7f975d068d89609d3d55fac"
+    },
+    {
+      "key": "waitress",
+      "source": "waitress",
+      "name": "女服务员",
+      "file": "overworld/human/waitress/waitress_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/waitress.ncg",
+      "sha256": "a5ccff8bd7e02b50d0ccfd8df93bcfb25b7e0812eae14d9398489f510c9860e4"
+    },
+    {
+      "key": "baker",
+      "source": "baker",
+      "name": "面包师",
+      "file": "overworld/human/baker/baker_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/baker.ncg",
+      "sha256": "e074a452a7d4a1ac35161aeccb46b06e325bab300d3dcce177024a09e49b10bc"
+    },
+    {
+      "key": "doctor",
+      "source": "doctor",
+      "name": "医生",
+      "file": "overworld/human/doctor/doctor_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/doctor.ncg",
+      "sha256": "c57273b2ebd2e4edf4f5c041e764b71c5aa20157332f82821a68c5d15fa8e580"
+    },
+    {
+      "key": "receptionist_m",
+      "source": "informationm",
+      "name": "前台（男）",
+      "file": "overworld/human/receptionist_m/receptionist_m_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/informationm.ncg",
+      "sha256": "cea27adc42a77d6e92ffc331188e327067208dff1804d0b5ea05e19db89b8595"
+    },
+    {
+      "key": "receptionist_f",
+      "source": "informationw",
+      "name": "前台（女）",
+      "file": "overworld/human/receptionist_f/receptionist_f_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/informationw.ncg",
+      "sha256": "b51b87ea30998937cccd48f0196efc5c4b94a32e8a85a57a7e5df22babca97f8"
+    },
+    {
+      "key": "deliveryman",
+      "source": "delivery",
+      "name": "邮递员",
+      "file": "overworld/human/deliveryman/deliveryman_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/delivery.ncg",
+      "sha256": "e53f32059da536fa871eb41f03f46f038bcd2685a5c887ca9dbe82be2604ff20"
+    },
+    {
+      "key": "roughneck",
+      "source": "badman",
+      "name": "不良少年",
+      "file": "overworld/human/roughneck/roughneck_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/badman.ncg",
+      "sha256": "b197bfff428feb3cdb9f306e6a68b1dec9353777de6be69a16515c1aaaf1f67d"
+    },
+    {
+      "key": "musician",
+      "source": "musician",
+      "name": "音乐家",
+      "file": "overworld/human/musician/musician_03.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/musician.ncg",
+      "sha256": "d89ab7400a94fcc2cbe02e83368310050288737e7abfb67f24ee32e4ddf4a18b"
+    },
+    {
+      "key": "shop_clerk",
+      "source": "shopm1",
+      "name": "商店店员",
+      "file": "overworld/human/shop_clerk/shop_clerk_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/shopm1.ncg",
+      "sha256": "a54e897bd9758eafc90e3d7ee43a53078965e70dd5093bde756e72382d600f96"
+    },
+    {
+      "key": "worker_1",
+      "source": "workman",
+      "name": "工人1",
+      "file": "overworld/human/worker_1/worker_1_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/workman.ncg",
+      "sha256": "00225657598e0a61640916b0e7934669c3fa41882f6fa5970701a98e19cc24c3"
+    },
+    {
+      "key": "worker_2",
+      "source": "workman2",
+      "name": "工人2",
+      "file": "overworld/human/worker_2/worker_2_02.png",
+      "resource": "resource/fldmmdl/mmdl_nchara/workman2.ncg",
+      "sha256": "4269e6b965356f8dccc2fd4d1e9405273cecdd1c6929321d7545a90be183d6b2"
+    }
+  ],
+  "duel": [
+    {
+      "key": "hilbert",
+      "source": "enc_hero",
+      "name": "斗也",
+      "file": "cutin/hilbert.png",
+      "resource": "resource/enc_ci_face/data/enc_hero.ncg",
+      "sha256": "e21460203b9b2574be3a9e2027983b62bbd00a00f763842ad3baed34c6580ad0"
+    },
+    {
+      "key": "hilda",
+      "source": "enc_heroine",
+      "name": "斗子",
+      "file": "cutin/hilda.png",
+      "resource": "resource/enc_ci_face/data/enc_heroine.ncg",
+      "sha256": "82ec6d6532c0215f4d3c70673870212abb8725d5497c7f47226351f011ad6f9e"
+    }
+  ],
+  "emblem": {
+    "key": "monsterball",
+    "source": "monsterball",
+    "name": "道具球",
+    "file": "overworld/extras/monsterball/monsterball_00.png",
+    "resource": "resource/fldmmdl/mmdl_nchara/monsterball.ncg",
+    "sha256": "d4b199c1437abd4a39f7fa0f6aca6dbf771d39b743c8f499f95976fe3c7c5590"
+  },
+  "north_crown": {
+    "file": "items/宝可梦白金_道具图鉴/图标/原始32px/001_master_ball.png",
+    "sha256": "7d6d25a38e24d2c1f9dfa142e28d72039ed5518c8778515a311d85ff94dc9a72",
+    "use": "Top emblem only · front-view pixel relief"
+  }
+}

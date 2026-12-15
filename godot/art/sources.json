@@ -1,0 +1,471 @@
+[
+  {
+    "id": "295517",
+    "name": "齿轮站（对战地铁站）",
+    "kind": "GLB",
+    "source": "assets/environments/Black:White_标志性建筑素材/01_黑白1_建筑模型/295517_齿轮站/model.glb",
+    "sha256": "bf4d61799c10f07a924e94e7bc403f9b2767d65e081c0187c945f9132071f94d",
+    "sheet": "map/starbrook.scn",
+    "uploader": "Cheesy Mac n Cheese",
+    "reference": "https://models.spriters-resource.com/ds_dsi/pokemonblackwhite/asset/295517/"
+  },
+  {
+    "id": "295496",
+    "name": "红豆杉博士研究所",
+    "kind": "GLB",
+    "source": "assets/environments/Black:White_标志性建筑素材/01_黑白1_建筑模型/295496_红豆杉博士研究所/model.glb",
+    "sha256": "0944e0b81d2d40181f013c106ce2cf126aaa6ad08e16991e45734a930dcf6ab4",
+    "sheet": "map/starbrook.scn",
+    "uploader": "Cheesy Mac n Cheese",
+    "reference": "https://models.spriters-resource.com/ds_dsi/pokemonblackwhite/asset/295496/"
+  },
+  {
+    "id": "294805",
+    "name": "唐草镇建筑",
+    "kind": "GLB",
+    "source": "assets/environments/Black:White_标志性建筑素材/01_黑白1_建筑模型/294805_唐草镇建筑/model.glb",
+    "sha256": "870cae2475b6583366cd2d5416e9358c2f9da34ea78653dcce2986d8311e0ca7",
+    "sheet": "map/starbrook.scn",
+    "uploader": "Cheesy Mac n Cheese",
+    "reference": "https://models.spriters-resource.com/ds_dsi/pokemonblackwhite/asset/294805/"
+  },
+  {
+    "id": "accordionist",
+    "name": "手风琴手",
+    "kind": "PNG",
+    "source": "assets/characters/pokemon-bw-character-assets/overworld/human/accordionist/accordionist_sheet.png",
+    "sha256": "82b14f195385b21be64176ef55cf9ffc1205e44c79daa48e92bbb570db15480b",
+    "sheet": "art/cast/accordionist_sheet.png",
+    "frames": 12,
+    "original_index": "accordion",
+    "reference": "resource/fldmmdl/mmdl_nchara/accordion.ncg"
+  },
+  {
+    "id": "backpacker_f",
+    "name": "背包客（女）",
+    "kind": "PNG",
+    "source": "assets/characters/pokemon-bw-character-assets/overworld/human/backpacker_f/backpacker_f_sheet.png",
+    "sha256": "40105d894e6d7edd0cb5526c766742c3ce47df6d72b94d4f3b2c907f0b488259",
+    "sheet": "art/cast/backpacker_f_sheet.png",
+    "frames": 7,
+    "original_index": "backpackerw",
+    "reference": "resource/fldmmdl/mmdl_nchara/backpackerw.ncg"
+  },
+  {
+    "id": "baker",
+    "name": "面包师",
+    "kind": "PNG",
+    "source": "assets/characters/pokemon-bw-character-assets/overworld/human/baker/baker_sheet.png",
+    "sha256": "0ca8f6ceb0b503c09bbba7e584966ead2e7baa786adb4623071b80c8de206f99",
+    "sheet": "art/cast/baker_sheet.png",
+    "frames": 7,
+    "original_index": "baker",
+    "reference": "resource/fldmmdl/mmdl_nchara/baker.ncg"
+  },
+  {
+    "id": "hilbert",
+    "name": "斗也",
+    "kind": "PNG",
+    "source": "assets/characters/pokemon-bw-character-assets/overworld/human/hilbert/hilbert_sheet.png",
+    "sha256": "3c4da4b8786942a833566bef7d0b3a83519fdf75d68c6465b660e56b29455c37",
+    "sheet": "art/cast/hilbert_sheet.png",
+    "frames": 24,
+    "original_index": "hero",
+    "reference": "resource/fldmmdl/mmdl_nchara/hero.ncg"
+  },
+  {
+    "id": "hilda",
+    "name": "斗子",
+    "kind": "PNG",
+    "source": "assets/characters/pokemon-bw-character-assets/overworld/human/hilda/hilda_sheet.png",
+    "sha256": "5e832845f04241828c400a7d619fffb093a3bd181db1751e9a5f5b81039115f3",
+    "sheet": "art/cast/hilda_sheet.png",
+    "frames": 24,
+    "original_index": "heroine",
+    "reference": "resource/fldmmdl/mmdl_nchara/heroine.ncg"
+  },
+  {
+    "id": "clerk_f",
+    "name": "OL（女职员）",
+    "kind": "PNG",
+    "source": "assets/characters/pokemon-bw-character-assets/overworld/human/clerk_f/clerk_f_sheet.png",
+    "sha256": "cff7d1e90f9178df2e1ff943f4c150d0431b60c993afc0332797de049a990a9f",
+    "sheet": "art/cast/clerk_f_sheet.png",
+    "frames": 12,
+    "original_index": "ol",
+    "reference": "resource/fldmmdl/mmdl_nchara/ol.ncg"
+  },
+  {
+    "id": "worker_1",
+    "name": "工人1",
+    "kind": "PNG",
+    "source": "assets/characters/pokemon-bw-character-assets/overworld/human/worker_1/worker_1_sheet.png",
+    "sha256": "de090ebc69575316f8a64c6ead905e038b2d499a57d68170babc94de4c5a01e7",
+    "sheet": "art/cast/worker_1_sheet.png",
+    "frames": 7,
+    "original_index": "workman",
+    "reference": "resource/fldmmdl/mmdl_nchara/workman.ncg"
+  },
+  {
+    "id": "cheren",
+    "name": "黑连",
+    "kind": "PNG",
+    "source": "assets/characters/pokemon-bw-character-assets/overworld/human/cheren/cheren_sheet.png",
+    "sha256": "b3b8b829cf6f17cea1f3bfbd595afa3ca454f8a2ef427a6239f3655fbb0565bb",
+    "sheet": "art/cast/cheren_sheet.png",
+    "frames": 14,
+    "original_index": "rivel",
+    "reference": "resource/fldmmdl/mmdl_nchara/rivel.ncg"
+  },
+  {
+    "id": "bianca",
+    "name": "白露",
+    "kind": "PNG",
+    "source": "assets/characters/pokemon-bw-character-assets/overworld/human/bianca/bianca_sheet.png",
+    "sha256": "98774046dbc2305db3fdae69aff6d083b91886822420d8553ffeb79b3f4d0337",
+    "sheet": "art/cast/bianca_sheet.png",
+    "frames": 15,
+    "original_index": "support",
+    "reference": "resource/fldmmdl/mmdl_nchara/support.ncg"
+  },
+  {
+    "id": "professor_juniper",
+    "name": "红豆杉博士",
+    "kind": "PNG",
+    "source": "assets/characters/pokemon-bw-character-assets/overworld/human/professor_juniper/professor_juniper_sheet.png",
+    "sha256": "c6efd3217669bfb2482bdfbd2d836046ac657a59ced8b080f2c439b438795a86",
+    "sheet": "art/cast/professor_juniper_sheet.png",
+    "frames": 12,
+    "original_index": "hakase2",
+    "reference": "resource/fldmmdl/mmdl_nchara/hakase2.ncg"
+  },
+  {
+    "id": "cilan",
+    "name": "天桐",
+    "kind": "PNG",
+    "source": "assets/characters/pokemon-bw-character-assets/overworld/human/cress/cress_sheet.png",
+    "sha256": "05d319a8412e66bd4380033bdb30df0344a593f6a7ca6c8829a93279f8697128",
+    "sheet": "art/cast/cilan_sheet.png",
+    "frames": 9,
+    "original_index": "leader1c",
+    "reference": "resource/fldmmdl/mmdl_nchara/leader1c.ncg"
+  },
+  {
+    "id": "elesa",
+    "name": "小菊儿",
+    "kind": "PNG",
+    "source": "assets/characters/pokemon-bw-character-assets/overworld/human/elesa/elesa_sheet.png",
+    "sha256": "fbb684b2974cc01a7e6bde38a8307cec889f1e57dd7914ab34680559f4d9c3a6",
+    "sheet": "art/cast/elesa_sheet.png",
+    "frames": 12,
+    "original_index": "leader4",
+    "reference": "resource/fldmmdl/mmdl_nchara/leader4.ncg"
+  },
+  {
+    "id": "clay",
+    "name": "菊老大",
+    "kind": "PNG",
+    "source": "assets/characters/pokemon-bw-character-assets/overworld/human/clay/clay_sheet.png",
+    "sha256": "e932320a400c76c693176718d5a3066d51219e0d81915dbcd227e95d29bf4417",
+    "sheet": "art/cast/clay_sheet.png",
+    "frames": 12,
+    "original_index": "leader5",
+    "reference": "resource/fldmmdl/mmdl_nchara/leader5.ncg"
+  },
+  {
+    "id": "skyla",
+    "name": "风露",
+    "kind": "PNG",
+    "source": "assets/characters/pokemon-bw-character-assets/overworld/human/skyla/skyla_sheet.png",
+    "sha256": "71532c567158617f916a5243a56344e7e948850259b2cac036ab927bac959166",
+    "sheet": "art/cast/skyla_sheet.png",
+    "frames": 12,
+    "original_index": "leader6",
+    "reference": "resource/fldmmdl/mmdl_nchara/leader6.ncg"
+  },
+  {
+    "id": "alder",
+    "name": "阿戴克",
+    "kind": "PNG",
+    "source": "assets/characters/pokemon-bw-character-assets/overworld/human/alder/alder_sheet.png",
+    "sha256": "dd177002bab7949209cf90020241944b342f604876a6682f04b478963a1ec219",
+    "sheet": "art/cast/alder_sheet.png",
+    "frames": 14,
+    "original_index": "champion",
+    "reference": "resource/fldmmdl/mmdl_nchara/champion.ncg"
+  },
+  {
+    "id": "hilbert_portrait",
+    "name": "斗也",
+    "kind": "PNG",
+    "source": "assets/characters/cutin-restored/png/hilbert.png",
+    "sha256": "cd2aeb1933c51585fd997b1a1ab4c12efd7ef235bf16e5c741e93d5327c143b9",
+    "sheet": "art/cast/hilbert.png",
+    "frames": 1,
+    "original_index": "enc_hero",
+    "reference": "resource/enc_ci_face/data/enc_hero.ncg"
+  },
+  {
+    "id": "hilda_portrait",
+    "name": "斗子",
+    "kind": "PNG",
+    "source": "assets/characters/cutin-restored/png/hilda.png",
+    "sha256": "fb8ac647d8a59db5bc5d9e045a4471d2788a963e4e0ea10b34c4293e7b0af59e",
+    "sheet": "art/cast/hilda.png",
+    "frames": 1,
+    "original_index": "enc_heroine",
+    "reference": "resource/enc_ci_face/data/enc_heroine.ncg"
+  },
+  {
+    "id": "cheren_portrait",
+    "name": "黑连",
+    "kind": "PNG",
+    "source": "assets/characters/cutin-restored/png/cheren.png",
+    "sha256": "79e03b9d0ec39f82a278f8898fc0ec70705206adad587c7e8bf0f27b978cfa6e",
+    "sheet": "art/cast/cheren.png",
+    "frames": 1,
+    "original_index": "enc_rival",
+    "reference": "resource/enc_ci_face/data/enc_rival.ncg"
+  },
+  {
+    "id": "bianca_portrait",
+    "name": "白露",
+    "kind": "PNG",
+    "source": "assets/characters/cutin-restored/png/bianca.png",
+    "sha256": "6052181dcf55ae626a4b2991ddc1e6fa11c2794920aa10cda72bce0b496bee02",
+    "sheet": "art/cast/bianca.png",
+    "frames": 1,
+    "original_index": "enc_support",
+    "reference": "resource/enc_ci_face/data/enc_support.ncg"
+  },
+  {
+    "id": "cilan_portrait",
+    "name": "天桐",
+    "kind": "PNG",
+    "source": "assets/characters/cutin-restored/png/cilan.png",
+    "sha256": "edfe627a90704e7796fa9e4d1866b946e351d9fb0176d50aceb5a3976ad0f853",
+    "sheet": "art/cast/cilan.png",
+    "frames": 1,
+    "original_index": "enc_gym01c",
+    "reference": "resource/enc_ci_face/data/enc_gym01c.ncg"
+  },
+  {
+    "id": "elesa_portrait",
+    "name": "小菊儿",
+    "kind": "PNG",
+    "source": "assets/characters/cutin-restored/png/elesa.png",
+    "sha256": "d3276104693a9e97af91482eb2dd416f4434d0fedef34457b20c35d4c98c0eff",
+    "sheet": "art/cast/elesa.png",
+    "frames": 1,
+    "original_index": "enc_gym04",
+    "reference": "resource/enc_ci_face/data/enc_gym04.ncg"
+  },
+  {
+    "id": "clay_portrait",
+    "name": "菊老大",
+    "kind": "PNG",
+    "source": "assets/characters/cutin-restored/png/clay.png",
+    "sha256": "647b2a5b62b554043cd871835b02f0bf05daed0a1ddd545f75229cc70f9d51e8",
+    "sheet": "art/cast/clay.png",
+    "frames": 1,
+    "original_index": "enc_gym05",
+    "reference": "resource/enc_ci_face/data/enc_gym05.ncg"
+  },
+  {
+    "id": "skyla_portrait",
+    "name": "风露",
+    "kind": "PNG",
+    "source": "assets/characters/cutin-restored/png/skyla.png",
+    "sha256": "7541a5e6cf071009714831d3333fd30366af161db8a8b13afeef066c97e09dcf",
+    "sheet": "art/cast/skyla.png",
+    "frames": 1,
+    "original_index": "enc_gym06",
+    "reference": "resource/enc_ci_face/data/enc_gym06.ncg"
+  },
+  {
+    "id": "alder_portrait",
+    "name": "阿戴克",
+    "kind": "PNG",
+    "source": "assets/characters/cutin-restored/png/alder.png",
+    "sha256": "748bc6db17d193c6abf16eb0b96c425de57ee37753f2cededb110ea659090bf6",
+    "sheet": "art/cast/alder.png",
+    "frames": 1,
+    "original_index": "enc_champ",
+    "reference": "resource/enc_ci_face/data/enc_champ.ncg"
+  },
+  {
+    "id": "ui05-wind",
+    "name": "星涧驿 · wind",
+    "kind": "PNG",
+    "sheet": "art/menu/wind.png",
+    "source": "UI美术规范/源文件/wind.svg",
+    "sha256": "bf8ffe25bb6c244a8d72b948c5faf574350b8e624214e44e072d7aec3c5562d3",
+    "reference": "根据用户提供的草图绘制，原始 SVG 在 Pokamo 工作区。"
+  },
+  {
+    "id": "ui05-breeze",
+    "name": "星涧驿 · breeze",
+    "kind": "PNG",
+    "sheet": "art/menu/breeze.png",
+    "source": "UI美术规范/源文件/breeze.svg",
+    "sha256": "cb7297b21a4f0c331be7204c5740a317e66e4fe5bd616c0684b675219a656091",
+    "reference": "根据用户提供的草图绘制，原始 SVG 在 Pokamo 工作区。"
+  },
+  {
+    "id": "ui05-party",
+    "name": "星涧驿 · party",
+    "kind": "PNG",
+    "sheet": "art/menu/party.png",
+    "source": "UI美术规范/icons/party.svg",
+    "sha256": "6726b1eea31a810b403132f075051879b9fe8c4d59b0ef07da26aca40186913d",
+    "reference": "UI 美术规范 05，像素图标与图形定义在 Pokamo 工作区。"
+  },
+  {
+    "id": "ui05-book",
+    "name": "星涧驿 · book",
+    "kind": "PNG",
+    "sheet": "art/menu/book.png",
+    "source": "UI美术规范/icons/book.svg",
+    "sha256": "724a9c9567e92a8f219de2d8eaac08fe0ce23da2b095d34f6fcdb01afd91c48f",
+    "reference": "UI 美术规范 05，像素图标与图形定义在 Pokamo 工作区。"
+  },
+  {
+    "id": "ui05-bag",
+    "name": "星涧驿 · bag",
+    "kind": "PNG",
+    "sheet": "art/menu/bag.png",
+    "source": "UI美术规范/icons/bag.svg",
+    "sha256": "f4eae3782ba1afd92f72431ea58a33d59dd892b37d17fe1b7ae73e5c23697591",
+    "reference": "UI 美术规范 05，像素图标与图形定义在 Pokamo 工作区。"
+  },
+  {
+    "id": "ui05-map",
+    "name": "星涧驿 · map",
+    "kind": "PNG",
+    "sheet": "art/menu/map.png",
+    "source": "UI美术规范/icons/map.svg",
+    "sha256": "01c3cdede922a87c1d5b05e18bd9bf746b9a8385a28b156d9478a2ff32122e46",
+    "reference": "UI 美术规范 05，像素图标与图形定义在 Pokamo 工作区。"
+  },
+  {
+    "id": "ui05-journal",
+    "name": "星涧驿 · journal",
+    "kind": "PNG",
+    "sheet": "art/menu/journal.png",
+    "source": "UI美术规范/icons/journal.svg",
+    "sha256": "c677f9b1e4429f749d673954cc0768144931a693073c1ec09915ba2cb23bb61b",
+    "reference": "UI 美术规范 05，像素图标与图形定义在 Pokamo 工作区。"
+  },
+  {
+    "id": "ui05-gear",
+    "name": "星涧驿 · gear",
+    "kind": "PNG",
+    "sheet": "art/menu/gear.png",
+    "source": "UI美术规范/icons/gear.svg",
+    "sha256": "40825a28cafcf8fc54d653461b62efb587ba52922861faf98065675d54b4d0d1",
+    "reference": "UI 美术规范 05，像素图标与图形定义在 Pokamo 工作区。"
+  },
+  {
+    "id": "ui05-pin",
+    "name": "星涧驿 · pin",
+    "kind": "PNG",
+    "sheet": "art/menu/pin.png",
+    "source": "UI美术规范/icons/pin.svg",
+    "sha256": "b7846c1dda5821db168c28fa06755fc6b686d273e42cb84815f76668b5bae209",
+    "reference": "UI 美术规范 05，像素图标与图形定义在 Pokamo 工作区。"
+  },
+  {
+    "id": "ui05-sun",
+    "name": "星涧驿 · sun",
+    "kind": "PNG",
+    "sheet": "art/menu/sun.png",
+    "source": "UI美术规范/icons/sun.svg",
+    "sha256": "05e737b8914f607c02e5d51610df46eaba99ac5912d00780329715e8f8117ab8",
+    "reference": "UI 美术规范 05，像素图标与图形定义在 Pokamo 工作区。"
+  },
+  {
+    "id": "ui05-moon",
+    "name": "星涧驿 · moon",
+    "kind": "PNG",
+    "sheet": "art/menu/moon.png",
+    "source": "UI美术规范/icons/moon.svg",
+    "sha256": "d7f31c378f32ff3447ff564cd1077cc0318f6fbb1042a674562a112cadd29c57",
+    "reference": "UI 美术规范 05，像素图标与图形定义在 Pokamo 工作区。"
+  },
+  {
+    "id": "ui05-train",
+    "name": "星涧驿 · train",
+    "kind": "PNG",
+    "sheet": "art/menu/train.png",
+    "source": "UI美术规范/icons/train.svg",
+    "sha256": "a2f16f7ab79bd4e36039063a84242db57aa4277614ebca60b046e51af70dc579",
+    "reference": "UI 美术规范 05，像素图标与图形定义在 Pokamo 工作区。"
+  },
+  {
+    "id": "ui05-check",
+    "name": "星涧驿 · check",
+    "kind": "PNG",
+    "sheet": "art/menu/check.png",
+    "source": "UI美术规范/icons/check.svg",
+    "sha256": "c2056ae2e6f1f3dd052857cc2f841cb0977ac3c37dd962ac6dff9fc205c0cca0",
+    "reference": "UI 美术规范 05，像素图标与图形定义在 Pokamo 工作区。"
+  },
+  {
+    "id": "ui05-clock",
+    "name": "星涧驿 · clock",
+    "kind": "PNG",
+    "sheet": "art/menu/clock.png",
+    "source": "UI美术规范/icons/clock.svg",
+    "sha256": "507f1529e6400fb0cdbd3ad7a2fbd2591a0cd04caba8bd4629d1fd3b824167fd",
+    "reference": "UI 美术规范 05，像素图标与图形定义在 Pokamo 工作区。"
+  },
+  {
+    "id": "ui05-dex",
+    "name": "星涧驿 · dex",
+    "kind": "PNG",
+    "sheet": "art/menu/dex.png",
+    "source": "src/main/resources/roster.tsv",
+    "sha256": "c8a6392364521fe4d58646c30733e39271cfc88fbb60ddd03599c070c227c900",
+    "reference": "本项目 art/<图像键>.png 首帧。全国图鉴序号减 1，24 列，每格 80 px。沿用 art 目录原图许可。"
+  },
+  {
+    "id": "orbit-travel",
+    "name": "回环 · 旅行菜单",
+    "kind": "SVG",
+    "sheet": "art/menu/orbit-travel.svg",
+    "source": "Pokamo/UI背景候选-浅绿方点/SVG/Q-回环-1280x720.svg",
+    "sha256": "b14cbc57e35152659cfbba45d5a0e6b55f294d8b5eef4880845ce330fd375fdc",
+    "reference": "用户选定的 Q 回环底纹，原稿由 ImageGen 根据 M、N 两稿生成。按面板尺寸对齐方块，不透明度 44%。",
+    "license": "用户提供并指定用于本项目。"
+  },
+  {
+    "id": "orbit-trainer",
+    "name": "回环 · 训练家选择",
+    "kind": "SVG",
+    "sheet": "art/menu/orbit-trainer.svg",
+    "source": "Pokamo/UI背景候选-浅绿方点/SVG/Q-回环-1280x720.svg",
+    "sha256": "95903e674dc39649d7da39829bd2414d738285415f9f83427951e09dbdd63bb1",
+    "reference": "用户选定的 Q 回环底纹，原稿由 ImageGen 根据 M、N 两稿生成。按面板尺寸对齐方块，不透明度 44%。",
+    "license": "用户提供并指定用于本项目。"
+  },
+  {
+    "id": "double-dragon",
+    "name": "双龙挂毯",
+    "kind": "PNG",
+    "sheet": "title/double_dragon.png",
+    "source": "Pokamo/星涧驿-刺绣地图/05-黑白双龙织锦.png",
+    "sha256": "cafe827c13c714a2e06f9b4cb45dc9441f8302a2a652b7195ee3e109a8e218ff",
+    "reference": "内置 imagegen 生成的构图。采用用户再次提供的 1672 × 941 PNG 作为纹样，Godot 实时计算经纬线与镜头。",
+    "license": "项目内使用，相关商标与原作权利归各自权利人。"
+  },
+  {
+    "id": "title-lettering",
+    "name": "Pokémong 像素字标",
+    "kind": "GDScript",
+    "sheet": "title/lettering.gd",
+    "source": "godot/title/lettering.gd",
+    "sha256": "99e9a67d0bf933c61bee63f46495bc66764699d9f984f18f7bb61cb2913c1ec2",
+    "reference": "原创点阵字形。启动时一次性生成字标，使用整数倍率绘制。",
+    "license": "项目内使用，相关商标与原作权利归各自权利人。"
+  }
+]
