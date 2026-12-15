@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>poképang · 素材库</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6f3;color:#182639;font:15px/1.65 system-ui,"PingFang SC",sans-serif}
+main{width:min(1340px,92%);margin:32px auto 60px}
+header{padding:34px clamp(24px,4vw,60px);border-radius:18px;color:white;background:linear-gradient(95deg,#101b38 1%,#111c39e3 28%,#0f18323d 78%),url("../src/main/resources/art/dusk.png") center 43%/cover}
+header b{letter-spacing:.13em;font-size:13px;color:#b8e8dc}
+h1{margin:8px 0 10px;letter-spacing:.02em;font-size:clamp(30px,4vw,48px);line-height:1.25}
+header a{color:#fff;text-decoration-color:#afbfce;text-underline-offset:5px;margin-right:20px;font-size:14px}
+.tools,nav,footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.tools{justify-content:space-between;gap:14px;margin:26px 0 16px}
+button,input{background:white;border:1px solid #d7dce0;font:inherit;border-radius:9px;padding:7px 14px;color:inherit}
+button{cursor:pointer} button[aria-pressed=true]{background:#1b4751;color:#fff;border-color:#1b4751}
+input{width:min(310px,100%)} :focus-visible{outline:3px solid #28a299;outline-offset:3px}
+output,footer{color:#596875;font-size:13px}
+section{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(278px,100%),1fr));gap:18px;margin-top:10px}
+article{background:#fff;border:1px solid #e0e3e3;border-radius:13px;overflow:hidden;display:flex;flex-direction:column}
+article:hover{box-shadow:0 5px 20px #18263910;border-color:#a3bbbf}
+img{width:100%;height:156px;display:block;object-fit:cover;background:#e4eeec}
+.contain{object-fit:contain;padding:8px}.pixel{image-rendering:pixelated}
+article div{padding:16px 18px 12px;flex:1}
+small{font-size:12px;color:#176c66;font-weight:650}
+h2{font-size:19px;margin:1px 0 4px} p{margin:0;color:#526273;font-size:14px}
+a{color:inherit;text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:4px}
+footer{border-top:1px solid #edf0f1;padding:10px 18px;gap:18px}
+footer a:first-child{color:#116760;font-weight:650}
+[hidden]{display:none}
+@media(max-width:670px){main{margin-top:15px}button{font-size:14px;padding:6px 10px}input{width:100%}header{padding-block:25px}header a{font-size:13px;margin-right:10px}}
+</style>
+<main>
+<header>
+<b>poképang　/　素材库</b>
+<h1>素材库</h1>
+<a href="catalog.csv">来源清单 ↗</a><a href="../docs/screenshots/">界面截图 ↗</a><a href="../archive/">历史归档 ↗</a>
+</header>
+<div class="tools"><nav aria-label="素材分类"></nav><input type="search" aria-label="搜索素材包" placeholder="搜索素材包、格式或用途"></div>
+<output aria-live="polite"></output>
+<section aria-label="素材包"></section>
+<noscript>请启用 JavaScript 查看分类，或打开本目录的 README.md 和 catalog.csv。</noscript>
+</main>
+<script>
+// 每行依次为分类、标题、用途、封面、首选入口、文件夹、封面样式。路径相对 assets/。
+const packs = [
+ ['精灵','图鉴与形态','493 个基础条目与 64 个形态，含透明图集和能力值表。','../docs/screenshots/forms-rotom.png','pokemon/宝可梦白金_全557只_美术与能力值/index.html'],
+ ['精灵','高清立绘','493 张独立插画，支持在原画廊中浏览。','pokemon/宝可梦_官方立绘_493/395_Empoleon.png','pokemon/宝可梦_官方立绘_493/index.html',null,'contain'],
+ ['人物','黑白人物','训练师正背面、地图 NPC、切屏特写与卡片头像。','characters/pokemon-bw-character-assets/cutin/_contact_sheet.png','characters/pokemon-bw-character-assets/index.html'],
+ ['场景','高清战场','20 张背景、场景预览和生成提示词。','environments/高清背景待审核/原图/01-风车晴原.png','environments/高清背景待审核/背景审核.html'],
+ ['精灵','队伍头像','普通色与闪光小头像。预览图展示工程中额外的 64 个形态。','../docs/media/form-icons-8x8.png','../docs/screenshots/form-icons.png','pokemon/宝可梦白金_493只精灵小头像/','pixel'],
+ ['精灵','白金精灵图鉴','最早选用的 20 只精灵，保留原图、透明图和放大版。','pokemon/白金精灵图鉴/00_总览_Overview.png','pokemon/白金精灵图鉴/index.html'],
+ ['场景','复古战场','20 张原生像素背景、游戏预览与版本对照。','environments/复古版待审核/原生像素/17-霓虹雨巷.png','environments/复古版待审核/复古版审核.html',null,'pixel'],
+ ['场景','黑白建筑与城市','建筑模型、纹理、城区全景与地标，含 GLB、OBJ。','environments/Black:White_标志性建筑素材/preview_contact_sheet.png','environments/Black:White_标志性建筑素材/index.html'],
+ ['场景','天气','战斗画面、天气岩石、形态与粒子资源。','../docs/screenshots/weather-rain.png','weather/宝可梦白金_天气美术资源/preview_contact_sheet.png','weather/'],
+ ['特效','招式特效 · 387','导入源。包含 PNG 图集、JSON 时间轴、GIF 和 WebP 预览。','../docs/screenshots/fx-flame.png','effects/招式特效补全_387/index.html'],
+ ['特效','招式对照','供复核使用的初版与原片，按招式编号查找。','effects/招式特效补全_387/预览/053_喷射火焰.png','effects/招式特效_387_全量复核版/对照/初版/053_喷射火焰.png','effects/招式特效_387_全量复核版/对照/','pixel'],
+ ['特效','第四世代动画','原始招式动画 GIF 和中文清单。','effects/宝可梦第四世代_全招式动画GIF/预览总览.png','effects/宝可梦第四世代_全招式动画GIF/预览总览.png'],
+ ['特效','白金技能图集','效果分图、技能清单与预览。','effects/宝可梦白金_技能特效/预览总览.png','effects/宝可梦白金_技能特效/预览总览.png'],
+ ['特效','粒子与战斗脚本','白金特效图形、SPA 粒子定义与招式索引。','../docs/screenshots/fx-mask.png','effects/宝可梦白金_官方特效数据包/招式索引.csv'],
+ ['界面','白金图标','属性、状态、技能分类、菜单、性别与网络标识。','reference/ui/icon_pack_preview.png','ui/宝可梦白金_图标包/index.html'],
+ ['界面','剑盾图标','属性符号、状态徽章、技能分类与应用图标。','reference/ui/swsh_pack.png','ui/宝可梦剑盾_图标包/index.html'],
+ ['界面','属性图标审阅','中文像素徽章、备选稿和新旧对照。','ui/reviews/属性图标待审核/新旧徽章对照.png','ui/reviews/属性图标待审核/属性图标审阅.html'],
+ ['界面','技能分类审阅','物理、特殊、变化三类图标的候选稿。','ui/reviews/技能分类图标待审核/技能分类新旧对照.png','ui/reviews/技能分类图标待审核/技能分类审阅.html'],
+ ['界面','状态徽章审阅','状态图标、独立小图与候选稿。','ui/reviews/状态徽章待审核/状态徽章对照.png','ui/reviews/状态徽章待审核/状态徽章审阅.html'],
+ ['道具与数据','道具图鉴','完整道具表、图标和分类说明。','items/宝可梦白金_道具图鉴/预览.png','items/宝可梦白金_道具图鉴/index.html'],
+ ['道具与数据','携带道具','119 件对战道具，附多倍率图标和 JSON 数据。','items/宝可梦白金_携带道具/预览.png','items/宝可梦白金_携带道具/index.html'],
+ ['道具与数据','特性图鉴','特性说明、精灵与特性对照表。','abilities/宝可梦白金_特性图鉴/预览.png','abilities/宝可梦白金_特性图鉴/index.html'],
+ ['道具与数据','训练与性格','25 种性格及属性倍率，含 CSV 和 XLSX。','../docs/screenshots/natures.png','training/宝可梦_全性格与属性倍率.csv'],
+ ['道具与数据','图鉴与招式表','白金 JSON、习得表、中文招式说明。','../docs/screenshots/moves.png','moves/platinum-json/platinum-dex.html','moves/'],
+ ['资料','制作参考','收集的图集、切片、预览、道具、图标和结构化数据。','reference/ui/menu_grid.png','reference/data/','reference/'],
+ ['资料','美术清单','对战素材收集模板、清单及历史需求图。','planning/收集清单.png','planning/收集清单.png'],
+ ['资料','角色原始资料','人物预览、帧索引、调色板与原始资源。','characters/pokemon-bw-character-assets/overworld/human/_contact_sheet.png','characters/source/previews/','characters/source/']
+];
+const nav = document.querySelector('nav'), input = document.querySelector('input');
+const grid = document.querySelector('section'), output = document.querySelector('output');
+const categories = ['全部', ...new Set(packs.map(entry => entry[0]))];
+let active = '全部';
+function filter() {
+ const terms = input.value.toLowerCase().trim().split(/\s+/);
+ let visible = 0;
+ for (const [i, pack] of packs.entries()) {
+  const match = (active === '全部' || active === pack[0]) && terms.every(t => pack.join(' ').toLowerCase().includes(t));
+  grid.children[i].hidden = !match;
+  if (match) visible++;
+ }
+ for (const button of nav.children) button.setAttribute('aria-pressed', button.textContent === active);
+ output.textContent = visible ? '显示 ' + visible + ' 组，共 ' + packs.length + ' 组' : '没有匹配的素材包。试试其他分类或关键词。';
+}
+for (const category of categories) {
+ const button = document.createElement('button');
+ button.textContent = category;
+ button.onclick = () => { active = category; filter(); };
+ nav.append(button);
+}
+for (const [category,title,notes,cover,link,folder,style] of packs) {
+ const card = document.createElement('article');
+ const dir = folder || link.slice(0,link.lastIndexOf('/')+1);
+ const label = link.endsWith('.csv') ? '打开表格' : link.endsWith('/') ? '浏览子目录' : '查看预览';
+ card.innerHTML = '<a href="'+link+'" aria-label="'+title+'"><img loading="lazy" alt="" class="'+(style||'')+'" src="'+cover+'"></a>'
+  + '<div><small>'+category+'</small><h2><a href="'+link+'">'+title+'</a></h2><p>'+notes+'</p></div>'
+  + '<footer><a href="'+link+'">'+label+' ↗</a><a href="'+dir+'">文件夹</a></footer>';
+ grid.append(card);
+}
+input.addEventListener('input',filter);
+filter();
+</script>
+</html>
