@@ -1,0 +1,3 @@
+星涧驿站内练习赛仅使用项目方提供的训练家行走图第一帧。原表、索引与 SHA-256 见 godot/art/sources.json 的同名横条。
+原始路径为 assets/characters/pokemon-bw-character-assets/overworld/human/<id>/<id>_sheet.png。
+Nintendo / Creatures Inc. / GAME FREAK inc. / The Pokémon Company。限个人学习与项目内部非商业审阅。

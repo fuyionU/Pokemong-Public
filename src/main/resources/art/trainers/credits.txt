@@ -1,0 +1,5 @@
+来源为项目提供的 assets/characters/pokemon-bw-character-assets，原始索引与说明见 manifest.csv、README.md。
+战斗正面来自 battle/front/poses（hilbert、hilda 含 _battle，cheren、bianca、n 含多姿态）。
+背面投球来自 battle/back/sheets（hilbert、hilda、cheren、professor_juniper）。白露背面基于斗子五帧逐帧换装，配色参考 bianca 正面、切屏。可编辑原稿在 tools/data/bianca_back.aseprite，内含隐藏的原动作对位层。
+原人物与图像权利属于 Nintendo / Creatures Inc. / GAME FREAK inc. / The Pokémon Company。沿用来源包的个人学习研究、同人创作参考范围。
+重建命令：aseprite -b --script-param out=src/main/resources/art/trainers --script tools/import_trainers.lua
