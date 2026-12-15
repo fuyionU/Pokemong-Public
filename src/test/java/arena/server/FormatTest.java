@@ -1,0 +1,223 @@
+package arena.server;
+
+import arena.model.*;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import static arena.model.Format.*;
+import static arena.model.State.Phase.*;
+
+/** 正式赛制的房间生命周期和保密边界，使用与联机一致的指令与编码。 */
+public final class FormatTest {
+    static void check(boolean ok,String msg){if(!ok)throw new AssertionError(msg);}
+    static void reject(Runnable r){
+        try{r.run();}catch(IllegalArgumentException expected){return;}
+        throw new AssertionError("无效指令被接受");
+    }
+    static Loadout mon(int dex){return Loadout.defaults(Roster.byDex(dex));}
+    private final AtomicLong now=new AtomicLong();
+    final Room room;
+    final State[] view;
+    FormatTest(Format f){
+        int count=f.multi()?4:2;
+        view=new State[count]; room=new Room("12345",count,now::get);room.random.setSeed(2026);
+        for(int i=0;i<count;i++){
+            int j=i;
+            room.join(new Player("P"+i,packet->{
+                view[j]=State.decode(packet);check(view[j].encode().equals(packet),"STATE18");
+            }));
+        }
+        send(0,"FORMAT "+f);
+        reject(()->send(1,"FORMAT FREE"));reject(()->send(0,"CLIMATE 0"));
+        for(int i=0;i<count;i++){
+            var builds=ExampleTeams.forSeat(f,i);
+            team(i,builds);
+            check(view[(i+1)%count].at(i).party().isEmpty(),"泄露报名");
+            check(view[i].self().party().size()==f.register,"报名人数");
+        }
+    }
+    void send(int i,String cmd){room.command(room.trainers[i],cmd.split(" "));}
+    void team(int seat,List<Loadout> party){send(seat,"TEAM "+Loadout.encodeParty(party));}
+    void ready(){
+        for(int i=0;i<view.length;i++)send(i,"READY 1");
+    }
+    void choose(int i,String pick){send(i,"SELECT "+view[i].contest().serial()+" "+pick);}
+    void start(){
+        ready();
+        var f=view[0].format();
+        if(f.select()){
+            check(view[0].phase()==SELECT,"选出");
+            check(view[0].at(1).party().size()==(f.preview?f.register:0),"预览");
+            if(f.preview)for(var m:view[0].at(1).party())check(m.itemId()==0&&m.build().equals(Loadout.defaults(m.species())),"预览泄露配置");
+            for(int i=0;i<view.length;i++)choose(i,"0,1,2,3".substring(0,2*f.pick-1));
+        }
+        check(view[0].phase()==BATTLE&&view[0].self().party().size()==f.pick,"实际数量");
+        check(view[0].at(1).party().size()==1&&view[0].at(1).current().itemId()==0,"未上场成员或道具泄露");
+    }
+    void play(int i,String action){
+        var s=view[i];
+        send(i,"PLAY "+s.contest().serial()+" "+s.me()+" "+action);
+    }
+    void advance(int seconds){
+        room.expire(now.addAndGet(TimeUnit.SECONDS.toNanos(seconds)));
+    }
+    static void bans(){
+        check(!PLATINUM.bannedSpecies(mon(373).species())&&DPP.bannedSpecies(mon(373).species()),"暴飞龙");
+        check(!UXIE.bannedSpecies(mon(445).species())&&PLATINUM.bannedSpecies(mon(445).species()),"烈咬陆鲨");
+        check(VGC09.bannedSpecies(mon(248).species())&&VGC09.bannedSpecies(Roster.byKey("rotom-heat")),"2009");
+        check(DPP.problem(mon(478)).contains("雪隐")&&DPP.problem(mon(472)).isEmpty(),"特性禁用");
+        check(DPP.bannedSpecies(Roster.byKey("shaymin-sky"))&&!DPP.bannedSpecies(mon(492).species()),"形态");
+        check(FLASH.bannedItem(275)&&!PARTNERS.bannedItem(275)&&DPP.bannedMove(281)&&!VGC.bannedMove(281),"禁招");
+        check(DPP.problem(new Loadout(Roster.byDex(235),List.of(226,14,182,33))).contains("接棒"),"接棒");
+        var x=new FormatTest(PARTNERS);
+        x.send(0,"READY 1");reject(()->x.send(0,"FORMAT FULL"));
+        var one=new ArrayList<>(ExampleTeams.forSeat(PARTNERS,2));
+        one.set(0,mon(260));x.team(2,one);reject(()->x.send(2,"READY 1"));
+        one.set(0,mon(376).equip(158));x.team(2,one);reject(()->x.send(2,"READY 1"));
+        one.set(0,mon(437));x.team(2,one);reject(()->x.send(2,"READY 1"));
+        x.team(2,List.of(mon(392)));reject(()->x.send(2,"READY 1"));
+        var gs=new FormatTest(VGC10);
+        gs.team(0,List.of(mon(150),mon(249),mon(250),mon(382),mon(383),mon(13)));
+        reject(()->gs.send(0,"READY 1"));
+        gs.team(0,List.of(mon(150),mon(249),mon(250),mon(382),mon(392),mon(376)));
+        gs.ready();reject(()->gs.choose(0,"0,1,2,4"));reject(()->gs.choose(0,"0,0,4,5"));
+        gs.advance(90);
+        check(gs.view[0].phase()==BATTLE&&gs.view[0].self().party().stream().filter(m->VGC10.restricted(m.species())).count()==2,"合法超时选出");
+        System.out.println("PASS 物种、形态、特性、接棒、招式道具、双人报名、GS 4/2 与超时自动选出");
+    }
+    static void dual(){
+        var x=new FormatTest(VGC);
+        x.start();
+        var p=x.room.seats[0];var q=x.room.seats[2];
+        check(p.current()!=q.current()&&p.party.get(3)==q.party.get(3),"共享后备");
+        int b1=p.party.get(2).species,b2=p.party.get(3).species;
+        reject(()->x.play(0,"SWAP 1 "+q.current().species));
+        reject(()->x.send(0,"PLAY 1 1 ACT 1 0 0"));
+        reject(()->x.send(0,"ACT 1 0 1"));
+        x.play(0,"SWAP 1 "+b1);
+        check(x.view[0].me()==2&&x.view[0].contest().undo()&&x.view[0].contest().reserved()==b1,"先手暂存");
+        reject(()->x.play(0,"SWAP 1 "+b1));
+        x.play(0,"UNDO 1");check(x.view[0].me()==0&&p.order==null,"撤销");
+        x.play(0,"SWAP 1 "+b1);x.play(0,"SWAP 1 "+b2);
+        x.play(1,"ACT 1 3 1");x.play(1,"ACT 1 3 3");
+        check(p.active==2&&q.active==3&&x.view[0].round()==2,"双换");
+        p.party.get(0).hp=0;p.current().hp=q.current().hp=0;
+        x.play(1,"ACT 2 3 1");x.play(1,"ACT 2 3 3");
+        check(x.view[0].phase()==REPLACE&&p.needsReplacement()&&!q.needsReplacement(),"仅剩一只时只补一席");
+        x.play(0,"REPLACE 2 2 "+p.party.get(1).species);
+        check(p.alive()&&x.view[0].phase()==BATTLE&&!q.alive(),"一对二残局");
+        x.advance(905);
+        check(x.view[0].phase()==END&&x.view[0].winner()==1,"计时判胜");
+        x.send(0,"NEXT 1");x.send(1,"NEXT 1");
+        check(x.view[0].contest().winsB()==1&&x.view[0].self().party().size()==6,"局间恢复");
+        reject(()->x.send(0,"SELECT 1 1,2,3,4"));
+        x.choose(0,"5,4,3,2");x.choose(1,"1,2,3,4");
+        check(x.view[0].self().pet().dex()==121&&x.view[0].at(2).pet().dex()==212,"重新选出");
+        x.room.leave(x.room.trainers[1]);
+        check(x.view[0].winner()==0&&!x.view[0].contest().continuing(),"离线双席退场");
+        x.send(0,"BACK");check(x.view[0].size()==2&&x.view[0].self().party().size()==6,"返回房间");
+        var y=new FormatTest(VGC);y.start();
+        var a=y.room.seats[0];a.current().hp=a.partner.current().hp=0;y.play(1,"ACT 1 3 1");y.play(1,"ACT 1 3 3");
+        check(y.view[0].phase()==REPLACE,"双补位");
+        y.play(0,"REPLACE 1 0 "+b2);reject(()->y.play(0,"REPLACE 1 1 "+b2));
+        y.play(0,"REPLACE 1 1 "+b1);
+        check(a.active==3&&a.partner.active==2,"完成双补位");
+        System.out.println("PASS 64 双控、撤回、重复后备、双换双补、残局、局时、重选、旧指令与断线");
+    }
+    static void clauses(){
+        var x=new FormatTest(FULL);x.start();
+        Player[] team=x.room.seats;Player a=team[0],b=team[2];
+        Battle battle=new Battle(team,new Random(1),new ArrayList<>());battle.format=FULL;
+        check(battle.status(a,"睡眠",true),"首次催眠");a.switchTo(a.reserves().get(0));
+        check(!battle.status(b,"睡眠",true),"后备仍占全队睡眠名额");
+        a.party.get(0).externalSleep=false;check(battle.status(b,"睡眠",true),"睡觉不计");
+        a.cure();b.cure();battle.format=DPP;
+        check(battle.status(a,"冰冻",true)&&!battle.status(b,"冰冻",true),"限冻");
+        a.cure();b.cure();battle.format=UXIE;
+        check(battle.status(a,"睡眠",true)&&!battle.status(b,"睡眠",true)&&battle.losingSide==1,"多催判负");
+        System.out.println("PASS 睡眠归因、换下及队友共享限制、单冻与多催判负");
+    }
+    static void multiGame(){
+        for(Format f:List.of(PLATINUM,PARTNERS,FLASH)){
+            var x=new FormatTest(f);
+            x.start();
+            for(int game=1;game<=f.wins;game++){
+                if(game>1){
+                    if(f.select()){
+                        check(x.view[0].phase()==SELECT,"重选");
+                        reject(()->x.send(0,"TEAM "+mon(392).encode()));
+                        for(int j=0;j<x.view.length;j++)x.choose(j,f==FLASH?"1":"1,0");
+                    }else{
+                        check(x.view[0].phase()==LOBBY,"66 允许局间换队");
+                        x.ready();
+                    }
+                }
+                // B 队只剩 1 HP 且中毒。所有人这回合都畏缩，在回合末分出胜负。
+                for(var q:x.room.trainers){
+                    q.flinched=true;
+                    if(q.team()==1){
+                        for(var m:q.party)m.hp=0;
+                        q.current().hp=1;q.hold(0);q.current().status="中毒";
+                    }
+                }
+                for(int i=0;i<x.view.length;i++){
+                    var user=x.room.seats[i];
+                    var order=user.automatic((i+1)%2);
+                    x.play(i,"ACT 1 "+order.move()+" "+order.target());
+                }
+                var s=x.view[0];
+                check(s.phase()==END&&s.contest().winsA()==game&&s.contest().game()==game,"系列赛计分");
+                check(s.contest().continuing()==(game<f.wins),"胜场门槛");
+                if(game<f.wins){
+                    reject(()->x.send(0,"BACK"));
+                    for(int j=0;j<x.view.length;j++)x.send(j,"NEXT "+s.contest().serial());
+                }
+            }
+            x.send(0,"BACK");
+            check(x.view[0].phase()==LOBBY&&x.view[0].contest().game()==1&&x.view[0].contest().winsA()==0,"清零");
+        }
+        var waiting=new FormatTest(UXIE);
+        waiting.ready();waiting.choose(0,"0,1,2");
+        waiting.room.leave(waiting.room.trainers[1]);
+        check(waiting.view[0].phase()==LOBBY&&!waiting.view[0].self().ready(),"选出掉线");
+        System.out.println("PASS 三局两胜、五局三胜、局间锁定、确认与重置、选出掉线");
+    }
+    static void lastMon(){
+        Player p=new Player("甲",msg->{}),q=new Player("乙",msg->{});
+        p.slot=0;q.slot=1;
+        p.configure(new Loadout(Roster.byDex(235),List.of(153,194,195,182)).encode());
+        q.edit("PICK",Roster.byDex(129));q.current().hp=1;
+        Battle b=new Battle(new Player[]{p,q},new Random(15),new ArrayList<>());b.format=UXIE;b.refresh();
+        check(!p.usable(1)&&!p.usable(2)&&p.usable(0),"末只同命与终焉");
+        p.order=new Player.Order(0,1);q.order=q.automatic(0);
+        b.play(List.of(p,q),1);
+        check(!p.alive()&&!q.alive()&&b.losingSide==0,"自爆全灭使用方负");
+        System.out.println("PASS 由克希杯残局、自爆全灭裁决");
+    }
+    static void run(Format f){
+        var x=new FormatTest(f);x.start();
+        for(int limit=0;limit<900&&x.view[0].phase()!=END;limit++){
+            boolean acted=false;
+            for(int i=0;i<x.view.length;i++){
+                var s=x.view[i];var u=s.self();
+                var p=x.room.seats[s.me()];
+                if(s.phase()==REPLACE&&p.needsReplacement()&&!u.locked()){
+                    int target=p.reserves().stream().filter(r->r!=s.contest().reserved()).findFirst().orElseThrow();
+                    x.play(i,"REPLACE "+s.round()+" "+p.active+" "+target);acted=true;break;
+                }
+                if(s.phase()==BATTLE&&u.alive()&&!u.locked()){
+                    var foe=s.units().stream().filter(q->q.alive()&&q.seat()%2!=u.seat()%2).findFirst().orElseThrow();
+                    var order=p.automatic(foe.seat());
+                    x.play(i,"ACT "+s.round()+" "+order.move()+" "+order.target());acted=true;break;
+                }
+            }
+            check(acted,"无人可操作 "+f);
+        }
+        check(x.view[0].phase()==END,"未结算 "+f);
+        System.out.println("PASS "+f+" 整局 "+x.view[0].round()+" 回合");
+    }
+    public static void main(String[] args){
+        bans();dual();clauses();lastMon();multiGame();
+        for(var f:Format.values())if(f!=FREE)run(f);
+    }
+}
