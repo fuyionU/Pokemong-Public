@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="02 本机双人 1v1" type="Application" factoryName="Application" singleton="true">
+    <option name="MAIN_CLASS_NAME" value="arena.client.LocalDemo" />
+    <module name="StarIsles" />
+    <option name="PROGRAM_PARAMETERS" value="2" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

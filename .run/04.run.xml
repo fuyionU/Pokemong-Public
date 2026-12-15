@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="04 局域网客户端" type="Application" factoryName="Application" singleton="false">
+    <option name="MAIN_CLASS_NAME" value="arena.client.ClientMain" />
+    <module name="StarIsles" />
+    <option name="PROGRAM_PARAMETERS" value="" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

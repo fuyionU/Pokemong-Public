@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="07 界面测试" type="Application" factoryName="Application" singleton="true">
+    <option name="MAIN_CLASS_NAME" value="arena.client.UiTest" />
+    <module name="StarIsles" />
+    <option name="PROGRAM_PARAMETERS" value="" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

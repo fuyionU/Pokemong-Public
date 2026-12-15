@@ -1,0 +1,17 @@
+# Build and local tooling
+/build/
+/dist/
+/out/
+/runtime/
+.DS_Store
+__pycache__/
+*.py[cod]
+.idea/workspace.xml
+.idea/shelf/
+
+# Source art and old releases stay local. Track the library guide and inventory.
+/archive/
+/assets/*
+!/assets/README.md
+!/assets/catalog.csv
+!/assets/index.html
