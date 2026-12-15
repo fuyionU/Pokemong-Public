@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Pokémong</string>
+<key>CFBundleDisplayName</key><string>Pokémong</string>
+<key>CFBundleExecutable</key><string>Starbrook</string>
+<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleIdentifier</key><string>local.pokepang.starbrook</string>
+<key>CFBundleShortVersionString</key><string>3.4.0</string>
+<key>CFBundleVersion</key><string>3.4.0</string>
+<key>CFBundleIconFile</key><string>Starbrook.icns</string>
+<key>LSApplicationCategoryType</key><string>public.app-category.games</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSPrincipalClass</key><string>NSApplication</string>
+</dict></plist>
