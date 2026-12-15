@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>水车与火炬 · 星涧驿 3.3.2</title>
+<style>
+:root{color-scheme:dark;--gold:#ffda96;--ink:#fbf5e9;--muted:#b1bacd;--line:#374055;--split:50%}
+*{box-sizing:border-box}body{margin:0;background:#101626;color:var(--ink);font:16px/1.65 system-ui,"PingFang SC",sans-serif}
+main{max-width:1180px;width:92%;margin:0 auto;padding:26px 0 48px}
+header,footer,.row,.bar,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding-bottom:12px;border-bottom:1px solid var(--line);color:var(--gold);font-weight:600;letter-spacing:.12em}
+header small{color:var(--muted);font:13px ui-monospace,monospace;letter-spacing:.02em}
+h1,h2{font-family:"Songti SC",serif;font-weight:700;line-height:1.3;margin:0}
+h1{font-size:clamp(26px,4vw,39px)}h2{font-size:26px}
+.row{margin:24px 0 14px;align-items:baseline}nav{justify-content:flex-start;gap:6px}
+button,a{font:inherit;font-size:14px;color:inherit}
+button{border:1px solid var(--line);background:#182036;border-radius:6px;cursor:pointer;padding:6px 13px}
+button:hover{border-color:var(--gold)}button[aria-pressed=true]{color:#191b26;background:var(--gold);border-color:var(--gold);font-weight:600}
+:focus-visible{outline:3px solid #8ed6ee;outline-offset:3px}
+a{color:var(--gold);text-underline-offset:4px;white-space:nowrap}
+#stage,video{display:block;position:relative;overflow:hidden;width:100%;aspect-ratio:16/9;border-radius:8px;background:#090f1d;isolation:isolate}
+#stage{touch-action:pan-y;cursor:ew-resize;user-select:none;--z:1}
+#stage img{pointer-events:none;position:absolute;inset:0;width:100%;height:100%;transform-origin:0 0;transform:translate(var(--tx,0%),var(--ty,0%)) scale(var(--z))}
+#old{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#grip{pointer-events:none;position:absolute;inset:0 auto 0 var(--split);width:2px;background:#fff6df;box-shadow:0 0 4px #0008;transform:translateX(-50%)}
+#grip:after{content:"‹  ›";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:32px;width:36px;text-align:center;font:bold 22px/36px system-ui;background:#fff4da;color:#202534;box-shadow:0 2px 15px #1116}
+.bar{margin:12px 0 6px;justify-content:flex-start}input[type=range]{accent-color:var(--gold);min-width:65px;flex:1;cursor:ew-resize}
+p,summary{margin:8px 0;color:var(--muted);font-size:15px}b{color:var(--ink)}section+section,footer{margin-top:32px;border-top:1px solid var(--line)}
+footer{padding-top:16px;color:var(--muted);font-size:13px}summary{cursor:pointer;color:var(--gold)}
+#chapters{margin-top:12px}#chapters[hidden],#grip[hidden]{display:none}#chapters button{font-variant-numeric:tabular-nums}
+@media(max-width:660px){main{width:94%;padding-top:14px}.row{margin:18px 0 10px}button{font-size:13px;padding:5px 9px}.bar{gap:6px}.bar button{padding-inline:7px}header{font-size:14px}header small{font-size:11px}p{font-size:14px}}
+</style>
+<main>
+<header><span>星涧驿　/　实机复核</span><a href="../mill-frame/index.html">查看 3.4.0 水车支架与整圈录像 →</a><small>IIId　3.3.2　·　2026-12-15</small></header>
+<section>
+<div class="row"><h1>水车与火炬</h1><nav id="places" aria-label="对照机位"></nav></div>
+<div id="stage">
+<img id="nowImg" alt=""><div id="old"><img id="oldImg" alt=""></div><div id="grip"></div>
+</div>
+<div class="bar">
+<button id="before">调整前</button>
+<input id="split" type="range" value="50" aria-label="左侧对照画面占比">
+<button id="after">3.3.2</button><button id="zoom" aria-pressed="true">局部放大</button>
+</div>
+<p id="caption" aria-live="polite"></p>
+<p>左侧为对照，右侧为正式版。拖动分界线或点按钮切换。<a id="linkA" href="">左图原件</a>　<a id="linkB" href="">右图原件</a></p>
+</section>
+<section>
+<div class="row"><h2>连续实机录像</h2><nav id="takes" aria-label="实机录像"></nav></div>
+<video id="film" playsinline controls preload="metadata" aria-label="星涧驿实机录像"></video>
+<nav id="chapters" aria-label="跳到指定楼梯" hidden></nav>
+<p><span id="description"></span>　<a id="direct" href="">单独播放</a></p>
+<details>
+<summary>复核条件与结果</summary>
+<p>Godot 4.8，Apple M5，Metal Forward+。画面为 1280 × 720，录像按每秒 30 帧固定步长采集。五组旧图取自改动前的工程，西侧平台用当前版本的点光源作对照。录像使用经典光照。阶梯另用 Blender AgX 光照跑过相同路线。</p>
+<p><b>水车</b>　第 9 机位正午与入夜各录 375 帧。两段都转过 6.358 弧度，略超过一圈。轮缘和叶片的扫掠范围离固定物至少 12.55 厘米，叶片最低点在静水面下 21.1 厘米。</p>
+<p><b>火炬</b>　盆沿遮挡会留下暗部。两侧各三段石阶往返时，未见原先的硬圆边或整片阴影突然明灭。西阶与东侧上层各取 20 处石阶区域，两种光照分别定机位观察 120 帧，单个区域的平均亮度相邻帧变化最大为 3.19 级（0–255）。</p>
+<p>在东西两侧平台横移时，另做 304 组同帧开关光源对照。每帧汇总 20 处采样，火盆照明贡献的均值相邻帧变化最大为 1.48 级。西侧单处峰值为 16.46 级，追踪到前景火盆遮挡。放大可见柔影颗粒和火光起伏。</p>
+<p><b>提灯更新后</b>　上方图片和录像以 3.3.2 工程包为准。另用更新随身提灯的开发源码复测，定机位相邻帧单区最大变化为 3.23 级，横移时 20 区照明差值的均值相邻帧变化不超过 1.49 级。<a href="lantern-west.png">西阶复拍</a>　<a href="lantern-upper.png">东侧上层复拍</a></p>
+<p><a href="samples.csv" download>下载逐帧采样 CSV</a>　前五级踏步各取四处，列名中的距离为相对火盆中心向东的偏移。每处取投影点周围 11 × 5 像素，按 0.2126 R + 0.7152 G + 0.0722 B 计算平均亮度。定机位记录原画面，横移记录同帧开灯减去关闭该火盆光源的差值。数据取自编码前的帧。</p>
+</details>
+</section>
+<footer><span>poképang　·　星涧驿 3.3.2</span><span>本地审阅　/　仅供项目内部使用</span></footer>
+</main>
+<script>
+const get=id=>document.getElementById(id);
+const views=[
+ ['mill','磨坊',25,59,1.72,'14:17','沿右侧轮缘看向磨坊。旧轮缘陷进岸墙，移向河心后与木台、岸墙之间留出了空隙。'],
+ ['crossing','南桥',48,48,1.8,'14:17','从桥上看转轴和窗口的相对位置。跟随镜头中，近处桥栏和桥灯仍会遮住部分轮缘。'],
+ ['west','西阶',47,44,2.5,'23:30','看水果摊旁火盆右侧的踏步。原来横跨数级石阶的弧线已变成由亮到暗的过渡。'],
+ ['landing','西侧平台',79,48,2.65,'23:30','同版同帧对照。左侧仅将这盏火盆的发光半径设为零，右侧用正式参数。观察前景路灯后面的盆沿与支架投影。'],
+ ['east','东阶',60,48,2.5,'23:30','看红白棚顶旁火盆右下的石阶。旧图在最低几级台阶留下清晰的圆边，右图保留了盆底遮挡。'],
+ ['upper','东侧上层',47,46,2.6,'23:30','看树下火盆和台阶交界处。石柱下方仍然较暗，盆沿和支架的投影随距离变柔。']
+];
+const clips=[
+ ['stairs','石阶往返','深夜 23:30。六段独立往返依次播放，可按地点跳转。'],
+ ['wheel-day','水车 · 正午','正午 12:00，第 9 机位。观察右侧轮缘与河岸的间距。'],
+ ['wheel-night','水车 · 入夜','入夜 19:30，第 9 机位。观察桥灯和轮心的相对位置。']
+];
+let active=0,zoomed=true;
+function buttons(where,items,select){
+ items.forEach((item,i)=>{const b=document.createElement('button');b.textContent=item[1];b.onclick=()=>select(i);get(where).append(b)});
+}
+function mark(where,n){[...get(where).children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)))}
+function divider(x){
+ const val=Math.min(100,Math.max(0,Math.round(x)));
+ get('before').setAttribute('aria-pressed',String(val===100));
+ get('after').setAttribute('aria-pressed',String(val===0));
+ get('split').value=val;get('stage').style.setProperty('--split',val+'%');get('grip').hidden=!val||val===100;
+}
+function scale(){
+ const [,,x,y,m]=views[active],z=zoomed?m:1;
+ const s=get('stage').style;s.setProperty('--z',z);
+ for(const [k,v] of [['--tx',x],['--ty',y]])s.setProperty(k,Math.min(0,Math.max(100-100*z,50-z*v))+'%');
+ get('zoom').setAttribute('aria-pressed',String(zoomed));
+}
+function show(i){
+ active=i;mark('places',i);
+ const [id,title,,,,time,hint]=views[i];
+ get('before').textContent=id==='landing'?'点光源':'调整前';
+ get('nowImg').src=get('linkB').href=id+'.png';
+ get('oldImg').src=get('linkA').href=id+'-old.png';
+ get('oldImg').alt=title+' · '+get('before').textContent;get('nowImg').alt=title+' · 3.3.2';
+ get('caption').textContent=title+'　'+time+'　'+hint;
+ scale();divider(i<2?8:50);
+}
+const stage=get('stage'),film=get('film');
+function drag(e){const r=stage.getBoundingClientRect();divider((e.clientX-r.left)/r.width*100)}
+stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);drag(e)};
+stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))drag(e)};
+get('before').onclick=()=>divider(100);get('after').onclick=()=>divider(0);
+get('zoom').onclick=()=>{zoomed=!zoomed;scale()};
+get('split').oninput=e=>divider(e.target.value);
+function playClip(i){
+ mark('takes',i);film.pause();
+ film.src=get('direct').href=clips[i][0]+'.mp4';
+ get('chapters').hidden=i!==0;
+ get('description').textContent=clips[i][2];film.setAttribute('aria-label',clips[i][1]);
+}
+const chapters=[[0,'西阶'],[158,'西侧平台'],[338,'西北长阶'],[493,'东阶'],[627,'东侧上层'],[761,'东北长阶']];
+buttons('places',views,show);buttons('takes',clips,playClip);
+buttons('chapters',chapters,i=>{film.currentTime=(chapters[i][0]+.1)/30;film.play().catch(()=>{})});
+film.ontimeupdate=()=>mark('chapters',chapters.filter(c=>c[0]/30<=film.currentTime+.001).length-1);
+show(0);playClip(0);
+</script>
+</html>

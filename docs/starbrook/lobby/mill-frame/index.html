@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>星涧驿 · 水车支架</title>
+<style>
+:root { color-scheme:dark; --gold:#ffda96; --line:#374055 }
+* { box-sizing:border-box }
+body { margin:0 auto; width:92%; max-width:1180px; background:#101626; color:#fbf5e9; font:15px/1.7 system-ui,"PingFang SC",sans-serif }
+header,section,nav { display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+header,section { justify-content:space-between }
+header { border-bottom:1px solid var(--line); padding:20px 0 12px; color:var(--gold); letter-spacing:.12em }
+section { margin:20px 0 14px }
+h1 { font:700 32px/1.4 "Songti SC",serif; margin:0 }
+button { border:1px solid var(--line); background:#1b2439; border-radius:6px; color:inherit; font:inherit; cursor:pointer; padding:5px 13px }
+button:hover { border-color:var(--gold) }
+button[aria-pressed=true] { background:var(--gold); color:#101626; font-weight:600 }
+a { color:var(--gold); text-underline-offset:4px; white-space:nowrap }
+small,p { color:#b7c2d5 }
+main { margin-bottom:36px }
+img,video { display:block; width:100%; aspect-ratio:16/9; border-radius:8px; background:#080e1e }
+[hidden] { display:none }
+p { margin:10px 0 }
+@media(max-width:690px){ button { padding:5px 9px; font-size:13px } h1 { font-size:26px } nav { gap:5px } }
+</style>
+<header>星涧驿　/　3.4.0<small>Godot 4.8　·　1280 × 720</small></header>
+<main>
+<section><h1>磨坊水车</h1><nav aria-label="水车实机画面"></nav></section>
+<video muted playsinline controls preload="metadata" poster="detail.png" src="turn.mp4" aria-label="水车转动一整圈" hidden></video>
+<img src="detail.png" alt="水车桥侧支架近景">
+<p aria-live="polite" id="caption"></p>
+<p>游戏内选角后按 <b>2、F</b>，再按三次 <b>←</b> 到第 9 机位。按 <b>4</b> 看入夜。　<a href="turn.mp4">打开录像</a>　<a href="../optics-3.3.2/index.html">旧版水车与火炬对照</a></p>
+</main>
+<script>
+const views=[
+ ['新版近景','detail.png','前轴座落在横梁上。两根木桩和斜撑在下方托住横梁，右端接进岸边石墩。'],
+ ['改动前','before.png','同一机位、同一时刻。桥侧的轴头悬在水面上方，仅靠背面的木台支承。'],
+ ['整圈录像','turn.mp4','12.5 秒实机录像。观察轴头的六角铜钉和轮辐一起转动，轴套、铁箍和木架保持不动。'],
+ ['正午','day.png','第 9 机位略微抬高，能越过桥栏看到支架下方的斜撑。'],
+ ['入夜','night.png','同一机位入夜。桥灯在轮轴左侧，能看清亮起的磨坊窗户和水面。'],
+ ['磨坊岸边','bank.png','从磨坊门口回望水车。桥栏会遮挡部分轴座。'],
+ ['南桥','bridge.png','南桥跟随视角。横梁从水面上的支架伸向岸边。']
+];
+const nav=document.querySelector('nav'), video=document.querySelector('video'), image=document.querySelector('img');
+function select(i) {
+ const [title,file,description]=views[i], movie=file.endsWith('.mp4');
+ [...nav.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ image.hidden=movie; video.hidden=!movie;
+ if(movie){video.currentTime=0;video.play().catch(()=>{});}
+ else {video.pause();image.src=file;image.alt='磨坊水车 · '+title;}
+ document.querySelector('#caption').textContent=description;
+}
+views.forEach(([title],i)=>{const b=document.createElement('button');b.textContent=title;b.onclick=()=>select(i);nav.appendChild(b);});
+select(0);
+</script>
+</html>
