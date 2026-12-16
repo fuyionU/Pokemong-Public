@@ -8,13 +8,24 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 LAUNCHER = "launch/macos/星涧驿.command"
 
 
+def private_file(path: Path) -> bool:
+    """Keep local notes, player data and credentials out of distribution ZIPs."""
+    name = path.name.casefold()
+    return (name in {"agents.md", "handoff.md", "architecture.md", "续接.md",
+                     "desktop.prefs", "journey.json", "graphics.cfg", "arena-reception.cfg",
+                     "export_credentials.cfg", ".env"}
+            or name.startswith(".env.") or ".team." in name
+            or name.endswith((".team", ".log", ".bak", ".bundle", ".pem", ".key",
+                              ".p12", ".pfx", ".jks", ".keystore")))
+
+
 def project_files(root: Path) -> dict[str, Path]:
     """Share one clean project file list between both release formats."""
     skip = {".godot", ".DS_Store", ".git", ".godot_export", "export_credentials.cfg"}
     entries = {}
     for path in root.rglob("*"):
         name = path.relative_to(root)
-        if skip.intersection(name.parts) or path.name.endswith((".tmp", ".log")):
+        if skip.intersection(name.parts) or private_file(path) or path.name.endswith(".tmp"):
             continue
         if path.is_symlink():
             raise ValueError(f"Unexpected symlink in project: {name}")

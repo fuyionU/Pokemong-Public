@@ -47,3 +47,27 @@ __pycache__/
 /godot/**/*.res
 /godot/**/*.import
 /docs/starbrook/**/review.html
+
+# Private development notes, personal saves and credentials
+[Aa][Gg][Ee][Nn][Tt][Ss].[Mm][Dd]
+[Hh][Aa][Nn][Dd][Oo][Ff][Ff].[Mm][Dd]
+[Aa][Rr][Cc][Hh][Ii][Tt][Ee][Cc][Tt][Uu][Rr][Ee].[Mm][Dd]
+续接.md
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.bundle
+*.log
+*.bak
+*.team
+*.team.*
+desktop.prefs
+journey.json
+graphics.cfg
+arena-reception.cfg
+export_credentials.cfg

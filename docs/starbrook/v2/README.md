@@ -2,7 +2,7 @@
 
 2026-12-15　**待审阅的联机大厅地图设计。** 第二版在 Blender 中重新搭建了两岸街区。地名、标高、镜头和角色站位均可调整。Godot 场景、行走碰撞、NPC 对话和联机功能尚未实现。
 
-[打开离线审阅页](review.html)　·　[干净全景](00-town.png)　·　[动线与剖面](01-plan.png)　·　[六张沿途视角](02-views.png)　·　[提灯过桥动画](03-lantern.webp)　·　[第一版](../README.md)　·　[美术方向与录像帧例](../../../Architecture.md)
+[打开离线审阅页](review.html)　·　[干净全景](00-town.png)　·　[动线与剖面](01-plan.png)　·　[六张沿途视角](02-views.png)　·　[提灯过桥动画](03-lantern.webp)　·　[第一版](../README.md)
 
 ## 建议先看三处
 

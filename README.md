@@ -131,7 +131,7 @@ HP 条分十格，每格占体力上限的 10%。剩余一半时变黄，剩余�
 
 ![四人对战准备](docs/screenshots/lobby.png)
 
-[高清战场](docs/screenshots/battle.png) · [架构与数据流](Architecture.md) · [协作约定](AGENTS.md) · [交接记录](HANDOFF.md)
+[高清战场](docs/screenshots/battle.png) · [星涧驿操作说明](godot/README.md)
 
 ## v2.1 天气对战
 

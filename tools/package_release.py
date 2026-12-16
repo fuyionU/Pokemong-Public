@@ -5,7 +5,7 @@ import hashlib
 import sys
 import plistlib
 import re
-from starbrook.package_project import project_files
+from starbrook.package_project import private_file, project_files
 
 root = Path(__file__).resolve().parents[1]
 def check_sound(game):
@@ -31,7 +31,7 @@ def battle_release():
         assert not game.testzip()
     paths = [jar, root / 'tools/audio/README.md']
     for folder in ('launch/macos','launch/windows','docs/battle/formats'):
-        paths.extend(p for p in sorted((root / folder).iterdir()) if p.is_file() and not p.name.startswith('.'))
+        paths.extend(p for p in sorted((root / folder).iterdir()) if p.is_file() and not p.name.startswith('.') and not private_file(p))
     with ZipFile(package,'w',compression=ZIP_DEFLATED) as out:
         for p in paths:
             out.write(p,prefix+p.relative_to(root).as_posix(),compress_type=ZIP_STORED if p==jar else ZIP_DEFLATED)
@@ -70,13 +70,13 @@ resources = root / 'src/main/resources'
 jar = root / 'build/StarIsles.jar'
 # 只收录开发、启动和文档需要的文件。历史发布包和素材库独立保管。
 paths = [jar, *project.values()] + [root / name for name in (
-    'build.sh', 'StarIsles.iml', '.gitignore', 'README.md', 'Architecture.md',
-    'HANDOFF.md', 'AGENTS.md', '.idea/.gitignore', '.idea/encodings.xml',
+    'build.sh', 'StarIsles.iml', '.gitignore', 'README.md',
+    '.idea/.gitignore', '.idea/encodings.xml',
     '.idea/misc.xml', '.idea/modules.xml',
 )]
 for folder in ('.run', 'src', 'launch', 'tools', 'docs'):
     for p in (root / folder).rglob('*'):
-        if p.is_file() and not set(p.parts).intersection({'.DS_Store', '__pycache__'}):
+        if p.is_file() and not private_file(p) and not set(p.parts).intersection({'.DS_Store', '__pycache__'}):
             paths.append(p)
 with ZipFile(jar) as game:
     check_sound(game)
@@ -100,7 +100,7 @@ with ZipFile(jar) as game:
             name = p.relative_to(resources).as_posix()
             assert game.read(name) == p.read_bytes(), f'请重新构建 JAR，资源不一致 {name}'
 included = set(paths)
-for doc in ('README.md', 'HANDOFF.md', 'Architecture.md', 'AGENTS.md',
+for doc in ('README.md',
             'godot/README.md', 'launch/README.md', 'tools/starbrook/README.md', 'docs/starbrook/README.md'):
     page = root / doc
     for link in re.findall(r'\]\(([^)]*)\)', page.read_text(encoding='utf-8')):
