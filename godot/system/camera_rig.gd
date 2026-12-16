@@ -17,6 +17,8 @@ const SHOTS := {
 	"town": [Vector3(-23,.057,12),Vector3(6.,55.,85.),Vector3(0.,4.5,-1.),83.5,3]
 }
 var focus := 19.0
+const SPRITE_PITCH := -.227
+var sprite_pitch := SPRITE_PITCH
 var gallery := ""
 var anchor := Vector3.ZERO
 var source_view: Dictionary

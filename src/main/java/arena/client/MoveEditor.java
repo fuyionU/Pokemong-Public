@@ -180,10 +180,11 @@ final class MoveEditor {
         ui.bold("携带  "+held.name(),86,208,21,CYAN);
         int second=Profile.alternateFor(pet.dex());
         ui.text("特性",408,208,18,WHITE);
-        Runnable toggle=second==0?null:()->draft=draft.equip(new Profile(p.gender(),p.friendship(),p.item(),
-                p.alternate()==0?second:0));
-        ui.tab(Profile.abilityName(p.ability(pet)),465,189,139,38,true,toggle);
-        ui.text(second==0?"固定":"点击切换普通特性",620,208,16,DIM);
+        ui.tab(Profile.abilityName(Profile.traits(pet).ability()),465,189,139,38,p.alternate()==0,
+                p.alternate()==0?null:()->draft=draft.equip(p.withAlternate(0)));
+        if(second==0)ui.text("固定",620,208,16,DIM);
+        else ui.tab(Profile.abilityName(second),614,189,139,38,p.alternate()==second,
+                p.alternate()==second?null:()->draft=draft.equip(p.withAlternate(second)));
         ui.tab("搜索道具",894,189,133,38,false,this::openPicker);
         var preview=held;
         for(int i=0;i<20&&itemPage*20+i<Profile.CHOICES.size();i++){

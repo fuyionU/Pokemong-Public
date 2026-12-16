@@ -24,15 +24,16 @@ abilities = {r["pokemon_id"]: r["ability_id"] for r in rows("pokemon_abilities")
 for r in sorted(rows("pokemon_abilities_past"), key=lambda x: -int(x["generation_id"])):
     if int(r["generation_id"]) >= 4 and r["slot"] == "1":
         abilities[r["pokemon_id"]] = r["ability_id"]
-# 仅收录第四世代普通第二特性中可以参与天气结算的条目。空覆盖表示当时尚无此特性。
+# 还原第四世代的普通第二特性。空覆盖表示当时尚无此特性，重复槽不生成选项。
 second = {r["pokemon_id"]: r["ability_id"] for r in rows("pokemon_abilities")
           if r["slot"] == "2" and r["is_hidden"] == "0"}
 for r in sorted(rows("pokemon_abilities_past"), key=lambda x: -int(x["generation_id"])):
     if int(r["generation_id"]) >= 4 and r["slot"] == "2":
         second[r["pokemon_id"]] = r["ability_id"]
-weather = {8, 13, 33, 34, 44, 81, 87, 93, 94, 98, 102, 115}
-write("weather-abilities", "图鉴号 可选的第二普通特性",
-      [(i, second[str(i)]) for i in range(1, 494) if int(second.get(str(i)) or 0) in weather])
+options = [(i, int(second[str(i)])) for i in range(1, 494)
+           if second.get(str(i)) and second[str(i)] != abilities[str(i)]]
+assert len(options) == 260 and all(1 <= ability <= 123 for _, ability in options)
+write("second-abilities", "图鉴号 可选的第二普通特性", options)
 
 traits = []
 for r in rows("pokemon_species"):

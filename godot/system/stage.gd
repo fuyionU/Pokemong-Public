@@ -107,5 +107,9 @@ func draw_frame(foot:Vector3,seconds:float) -> void:
 		var stairs:=Nav.stair_pose(Nav.xz(foot)) if actor==player else Vector3.ZERO
 		actor.face_camera(camera,lights.night,lights.lit,stairs)
 	props.update(seconds,clock.hour,lights.night,shared_platform or (foot.z< -15. and absf(foot.x)<9.))
+	if props.reflection:
+		props.reflection.sync(camera,lights.night,lights.lit)
+		props.river.set_shader_parameter("sun",lights.key.global_basis.z)
+		props.river.set_shader_parameter("sky",lights.environment.fog_light_color)
 	props.lantern.visible=player.visible
 	props.carry(player.hand_position,player.art.global_basis,lights.lit)

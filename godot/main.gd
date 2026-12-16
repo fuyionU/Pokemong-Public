@@ -21,6 +21,7 @@ const Departure=preload("res://system/departure.gd")
 var departure:Departure
 var lens := ShaderMaterial.new()
 var hud := HUD.new()
+var saves:=preload("res://system/save_store.gd").new()
 var antialiasing:=preload("res://system/antialiasing.gd").new()
 var sound:=preload("res://system/sound.gd").new()
 var online:=preload("res://system/online.gd").new()
@@ -42,7 +43,6 @@ var scene_ready := false
 var vignette:=ColorRect.new()
 
 func _ready():
-	antialiasing.restore(get_viewport())
 	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	vignette.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	lens.shader=preload("res://materials/lens.gdshader")
@@ -58,6 +58,10 @@ func _ready():
 	scene_ready=true
 	var args := OS.get_cmdline_user_args()
 	var review:bool=not args.is_empty() and args[0] in ["stills","record","smoke","performance"]
+	# Scripted checks and review recordings never touch a player's profile.
+	if not saves.directory.is_empty() or (get_tree().current_scene==self and not review and not OS.get_cmdline_args().has("--script")):
+		saves.start(self)
+	else:antialiasing.restore(get_viewport())
 	if "classic" in args: lights.set_source(false)
 	if "blender" in args: lights.set_source(true)
 	update_scene()
@@ -84,6 +88,7 @@ func open_title() -> void:
 	title.open()
 
 func return_to_title() -> void:
+	saves.save()
 	online.disconnect_room()
 	reset_position()
 	player.hide()
@@ -101,7 +106,8 @@ func enter_lobby() -> void:
 	sound.one("dp_decide")
 	player.choose_trainer(Cast.PLAYERS.keys()[hud.selection])
 	hud.trainer=player.key
-	if departure:
+	var resume:=saves.resume(player.key)
+	if departure and not resume:
 		departure.begin()
 		return
 	hud.started=seconds
@@ -109,6 +115,7 @@ func enter_lobby() -> void:
 	camera.follow(foot,0.,true)
 	clock.realtime(Time.get_ticks_usec())
 	update_scene()
+	saves.save()
 
 func update_scene():
 	stage.draw_frame(foot,seconds)
@@ -142,6 +149,7 @@ func interlocutor() -> Resident:
 func talk():
 	if hud.choosing or hud.menu.visible: return
 	if hud.speaker!="":
+		if hud.chat.speech.reveal():return
 		sound.one("dp_button3" if hud.chat.options.is_empty() else "dp_decide")
 		if hud.chat.options.is_empty(): hud.end_conversation()
 		else: hud.chat.advance()
@@ -230,6 +238,7 @@ func _unhandled_input(event:InputEvent) -> void:
 	if not scene_ready:return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_F8:
 		sound.toggle()
+		saves.save()
 		hud.say("游戏静音 · F8 恢复" if sound.muted else "游戏声音已开启")
 		get_viewport().set_input_as_handled()
 		return
@@ -266,7 +275,9 @@ func _unhandled_input(event:InputEvent) -> void:
 				return
 		if HUD.CONFIRM.has_point(point): enter_lobby()
 	elif hud.speaker!="":
-		if HUD.EXIT_CHAT.has_point(point) or (hud.chat.options.is_empty() and (HUD.DIALOGUE.has_point(point) or Rect2(892,522,356,166).has_point(point))):
+		var in_chat:=HUD.DIALOGUE.has_point(point) or HUD.REPLIES.has_point(point)
+		if not HUD.EXIT_CHAT.has_point(point) and in_chat and hud.chat.speech.reveal():return
+		if HUD.EXIT_CHAT.has_point(point) or (hud.chat.options.is_empty() and in_chat):
 			sound.one("dp_button3")
 			hud.end_conversation()
 			return
@@ -313,11 +324,12 @@ func _unhandled_key_input(event:InputEvent) -> void:
 			sound.one("dp_button3")
 			hud.end_conversation()
 		elif confirm: talk()
-		elif direction and not hud.chat.options.is_empty():
+		elif direction and not hud.chat.speech.reading and not hud.chat.options.is_empty():
 			hud.chat.selected=posmod(hud.chat.selected+direction,hud.chat.options.size())
 		return
 	if key>=KEY_1 and key<=KEY_5:
 		clock.seek(Clock.PRESETS[key-KEY_1])
+		saves.save()
 		sound.day_set=false
 		return
 	match key:
@@ -368,11 +380,21 @@ func _unhandled_key_input(event:InputEvent) -> void:
 			elif key==KEY_B: begin_demo(Nav.SOUTH,false)
 			else: begin_demo()
 
+	if key in [KEY_P,KEY_T,KEY_C,KEY_L,KEY_M,KEY_V,KEY_R]:saves.save()
+
+func _notification(what:int) -> void:
+	if what in [NOTIFICATION_WM_CLOSE_REQUEST,NOTIFICATION_APPLICATION_FOCUS_OUT] and scene_ready:
+		saves.save()
+
+func _exit_tree() -> void:
+	if scene_ready:saves.shutdown()
+
 func pressed(a:Key,b:Key) -> float:
 	return 1. if Input.is_physical_key_pressed(a) or Input.is_key_pressed(b) else 0.
 
 func _process(delta:float):
 	if capturing:return
+	saves.tick(delta)
 	if departure and departure.playing:
 		departure.advance(minf(delta,.1))
 		return
@@ -413,7 +435,7 @@ func _autowalk(dt:float):
 			stop_demo()
 			if speak: talk()
 	elif foot.is_equal_approx(before) and stride>.001:
-		if station_walk and online.connected and foot.z< -17.:
+		if station_walk and online.connected and Nav.can_board(foot):
 			blocked_time+=dt
 			if blocked_time>.85:stop_demo()
 			return
@@ -428,6 +450,8 @@ func simulate(dt:float,input:=Vector2.ZERO,fast:=false):
 		journey.advance(dt,input,fast)
 		sound.tick(dt)
 		return
+	if hud.speaker!="" and not hud.help:
+		hud.chat.speech.tick(dt,fast)
 	player.step_lag*=exp(-dt*33.)
 	if hud.shot<0:
 		if not online.yielding and not online.dialog and not hud.help and not hud.menu.visible and hud.speaker=="":

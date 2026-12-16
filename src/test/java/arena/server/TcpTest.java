@@ -131,7 +131,7 @@ public class TcpTest {
                 c.send("TEAM "+forms.get(1).encode()+" "+visits.encode());
                 for(Client client:new Client[]{c,d}){
                     var state=client.until(v->v.at(2).party().size()==1&&v.at(2).current().species()==Roster.byKey("rotom-heat"));
-                    require(state.at(2).current().build().equals(forms.get(1)));
+                    require(state.at(2).current().build().equals(forms.get(1))&&state.at(2).pet().types().equals("电/火"));
                 }
                 c.reject("TEAM rotom-heat:56,85,247,86");
                 System.out.println("PASS TCP 双端同步已触发的形态，拒绝未触发形态、重复编号和跨形态招式");

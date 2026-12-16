@@ -70,6 +70,11 @@ func sprint() -> void:
 	game.camera.follow(game.foot,0.,true)
 	game.update_scene()
 	sample(true)
+	var shafts:=game.lights.shafts
+	var fixed:=shafts.global_transform
+	var axis:Vector2=shafts.mist.get_shader_parameter("slope")
+	var centre:=shafts.to_global(Vector3(1.6,4.8,-5.2)+Vector3(axis.x,1.,axis.y)*3.)
+	var first:=game.camera.unproject_position(centre)
 	var distances:=[]
 	for fast in [false,true]:
 		for i in 20:
@@ -77,10 +82,13 @@ func sprint() -> void:
 			sample()
 		distances.append(game.camera.travel.length()*game.lights.LOOK_AHEAD)
 	expect(distances[1]>distances[0] and distances[0]>1.,"sprinting reaches farther than walking")
+	var moved:=game.camera.unproject_position(centre)
+	expect(shafts.global_transform==fixed and moved.x<first.x-100.,"camera passes a fixed shaft on the bridge")
 	for i in 34:
 		game.simulate(1./30.,Vector2.LEFT,true)
 		sample()
 	expect(game.camera.travel.x < -5.,"prediction reverses after a turn")
+	expect(game.camera.unproject_position(centre).x>moved.x+100.,"shaft scrolls back on reversal")
 	for i in 18:
 		game.simulate(1./30.)
 		sample()
@@ -98,6 +106,19 @@ func run() -> void:
 	game.clock.seek(23.15)
 	var l:=game.lights
 	var key:=l.key
+	var shafts:=l.shafts
+	expect(shafts.multimesh.instance_count==shafts.OPENINGS.size()*shafts.RAYS.size(),"complete light clusters")
+	l.toggle_mist(false)
+	game.update_scene()
+	expect(not shafts.visible,"clear air removes beams")
+	l.toggle_mist(false)
+	game.clock.seek(12.)
+	game.update_scene()
+	var noon:Color=shafts.mist.get_shader_parameter("tint")
+	game.clock.seek(23.15)
+	game.update_scene()
+	var moon:Color=shafts.mist.get_shader_parameter("tint")
+	expect(shafts.visible and noon.r>noon.b and moon.b>moon.r,"warm sun and cool moonlight")
 	expect(not l.source_mode and game.vignette.visible,"classic grade starts active")
 	expect(key.light_angular_distance==0. and key.shadow_blur>=1.5,"constant sun shadow filter")
 	expect(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")>=4,"high quality sun filter")
@@ -146,6 +167,7 @@ func run() -> void:
 			game.set_shot(id)
 			game.update_scene()
 			sample(true)
+			expect(shafts.visible!=game.camera.is_overview(),"street-level shafts only: "+id)
 			var range_m:=key.directional_shadow_max_distance*key.directional_shadow_fade_start
 			expect(range_m>(171. if game.camera.is_overview() else 117.),"directional coverage "+id)
 			if game.camera.is_overview():

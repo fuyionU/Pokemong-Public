@@ -445,7 +445,8 @@ public class RulesTest {
         check(Roster.pool(heat).containsKey(315)&&!Roster.pool(heat).containsKey(56)&&Roster.pool(wash).containsKey(56),"洛托姆专属招式");
         invalid(()->Loadout.defaults(heat).put(0,56));
         invalid(()->Loadout.parse("unown-invalid:237"));
-        check(Roster.get(heat).has(Roster.Element.GHOST)&&Roster.get(wash).has(Roster.Element.GHOST),"形态表属性");
+        check(Roster.get(base).types().equals("电/幽灵")&&Roster.get(heat).types().equals("电/火")
+                &&Roster.get(wash).types().equals("电/水"),"洛托姆形态表属性");
         check(Roster.get(Roster.byKey("deoxys-attack")).attack()==200&&
               Roster.get(Roster.byKey("deoxys-defense")).defense()==180&&
               Roster.get(Roster.byKey("deoxys-speed")).speed()==200,"代欧奇希斯形态能力值");
@@ -473,7 +474,7 @@ public class RulesTest {
         check(view.self().species()==0,"换回后备");
         setupTeams("PICK "+Roster.byDex(132),"TEAM "+heated);
         act(0,0,1);act(1,3,0);
-        check(view.self().appearance()==heat&&view.self().pet().has(Roster.Element.GHOST),"变身保留目标形态");
+        check(view.self().appearance()==heat&&view.self().pet().types().equals("电/火"),"变身保留目标形态与属性");
         for(int item=298;item<=313;item++){
             var b=Loadout.defaults(Roster.byDex(493)).equip(item);
             setupTeams("TEAM "+b.encode(),"PICK "+FISH);

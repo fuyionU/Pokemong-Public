@@ -8,7 +8,7 @@ const Rig=preload("res://system/camera_rig.gd")
 const Motion=preload("res://map/train_motion.gd")
 const Online=preload("res://system/online.gd")
 const Desk=preload("res://arena/reception.gd")
-enum Mode { WALK, WAIT, BOARD, ARRIVE, ROAM, PREP, PLAY, LEAVE, RETURN }
+enum Mode { WALK, WAIT, READY, BOARD, ARRIVE, ROAM, PREP, PLAY, LEAVE, RETURN }
 var mode:=Mode.WALK
 var time:=0.
 var game:Node
@@ -46,8 +46,10 @@ func begin() -> void:
 		game.hud.message_until+=3.
 		return
 	game.stop_demo()
+	game.hud.clean=false
 	game.player.walk(0.,Vector2.UP)
 	start_foot=game.foot
+	game.saves.save()
 	start_eye=rig.position
 	message=""
 	requested=false
@@ -69,6 +71,13 @@ func _switch(next:Mode) -> void:
 func handle(event:InputEvent) -> void:
 	if mode in [Mode.PLAY,Mode.PREP]:battle.forward(event)
 	elif mode==Mode.ROAM:desk.handle(event)
+	elif mode==Mode.READY:
+		var key:bool=event is InputEventKey and event.pressed and not event.echo
+		var click:bool=event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT
+		if key and event.keycode==KEY_ESCAPE:
+			net.bridge.command("UNBOARD")
+		elif net.departure_host and ((key and event.keycode in [KEY_ENTER,KEY_KP_ENTER]) or (click and game.hud.DEPART.has_point(event.position))):
+			net.bridge.command("DEPART")
 	elif mode==Mode.WAIT and not requested and event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
 		game.hud.message_until=0.
 		game.sound.one("dp_button3")
@@ -76,7 +85,7 @@ func handle(event:InputEvent) -> void:
 		_switch(Mode.WALK)
 
 func failed(reason:String) -> void:
-	if mode==Mode.WAIT:
+	if mode in [Mode.WAIT,Mode.READY]:
 		_switch(Mode.WALK)
 		game.hud.say(reason)
 		game.hud.message_until+=3.
@@ -88,12 +97,18 @@ func server_view(screen:String,reason:String) -> void:
 			failed(reason)
 			return
 		desk.say(reason)
-	if mode==Mode.WAIT and net.zone==1:
-		game.hud.visible=net.delay<0.
-		_switch(Mode.BOARD)
+	if mode in [Mode.WAIT,Mode.READY]:
+		if net.zone==1 and net.delay>=0.:
+			game.hud.visible=false
+			_switch(Mode.BOARD)
+		elif mode==Mode.WAIT and net.zone==1:
+			_switch(Mode.READY)
+		elif mode==Mode.READY and net.zone==0:
+			game.sound.one("dp_button3")
+			_switch(Mode.WALK)
 	if mode==Mode.ARRIVE and net.zone==2:
 		battle=net.bridge
-		desk.page=Desk.FLOOR
+		desk.set_page(Desk.FLOOR)
 		desk.until=0
 		_show_floor()
 	if mode not in [Mode.ROAM,Mode.PREP,Mode.PLAY]:return
@@ -114,7 +129,7 @@ func server_view(screen:String,reason:String) -> void:
 		battle.visible=true
 	elif screen=="MAP" and mode!=Mode.ROAM:
 		if mode==Mode.PLAY:
-			desk.page=Desk.FLOOR
+			desk.set_page(Desk.FLOOR)
 			desk.say("已返回竞技场，找接待员可以再次参赛。")
 		_show_floor()
 
@@ -133,16 +148,13 @@ func advance(dt:float,input:Vector2,fast:bool) -> void:
 			game.update_scene()
 			if not requested and not net.boarding:failed("列车已开走，请等下一班")
 			else:_request_board()
+		Mode.READY:
+			game.update_scene()
 		Mode.BOARD:
 			if net.train!=net.group:
 				_arrive()
 				return
 			time=net.service_time
-			if not net.queue:
-				game.foot=net.waiting.get(net.me,start_foot)
-				game.update_scene()
-				return
-			game.hud.visible=false
 			_board()
 			if time>=9.95:_arrive()
 		Mode.ARRIVE:
@@ -155,6 +167,7 @@ func advance(dt:float,input:Vector2,fast:bool) -> void:
 		Mode.ROAM,Mode.PREP,Mode.PLAY:
 			arena.advance(dt)
 			if mode==Mode.ROAM:
+				desk.speech.tick(dt,fast)
 				arena.stroll(input if desk.page==Desk.FLOOR and not net.locked else Vector2.ZERO,dt,fast)
 				game.hud.queue_redraw()
 		Mode.LEAVE:

@@ -24,7 +24,7 @@ public final class FormatTest {
         for(int i=0;i<count;i++){
             int j=i;
             room.join(new Player("P"+i,packet->{
-                view[j]=State.decode(packet);check(view[j].encode().equals(packet),"STATE18");
+                view[j]=State.decode(packet);check(view[j].encode().equals(packet),"STATE20");
             }));
         }
         send(0,"FORMAT "+f);
@@ -182,6 +182,70 @@ public final class FormatTest {
         check(waiting.view[0].phase()==LOBBY&&!waiting.view[0].self().ready(),"选出掉线");
         System.out.println("PASS 三局两胜、五局三胜、局间锁定、确认与重置、选出掉线");
     }
+    static void surrender(){
+        var solo=new FormatTest(VGC);
+        solo.ready();
+        reject(()->solo.send(0,"SURRENDER 1 0 SOLO"));
+        solo.advance(90);
+        solo.play(0,"SWAP 1 "+solo.room.seats[0].party.get(2).species);
+        check(solo.view[0].me()==2,"双控已选首席");
+        solo.send(0,"SURRENDER 1 0 SOLO");
+        check(solo.view[0].winner()==1&&solo.view[1].contest().winsB()==1,"双控只计一人");
+        reject(()->solo.send(0,"SURRENDER 1 0 SOLO"));
+        solo.send(0,"NEXT 1");solo.send(1,"NEXT 1");
+        solo.advance(90);
+        reject(()->solo.send(0,"SURRENDER 1 0 SOLO"));
+        check(solo.view[1].phase()==BATTLE&&solo.view[1].contest().winsB()==1,"投降只结束当前局");
+        var x=new FormatTest(PARTNERS);
+        x.start();
+        reject(()->x.send(0,"SURRENDER 1 0 SOLO"));
+        x.send(0,"SURRENDER 1 0 START");
+        reject(()->x.send(0,"SURRENDER 1 1 YES"));
+        reject(()->x.send(1,"SURRENDER 1 1 YES"));
+        x.send(3,"SURRENDER 1 0 START");
+        x.send(0,"SURRENDER 1 1 CANCEL");
+        x.send(2,"SURRENDER 1 2 START");
+        reject(()->x.send(0,"SURRENDER 1 1 YES"));
+        check(x.view[1].contest().surrender()==State.Surrender.REQUEST,"双方投票独立");
+        x.room.leave(x.room.trainers[2]);
+        check(x.view[0].phase()==BATTLE&&x.view[0].contest().surrender()==State.Surrender.SOLO,"断线清票");
+        reject(()->x.send(0,"SURRENDER 1 3 YES"));
+        x.send(1,"SURRENDER 1 1 YES");
+        check(x.view[0].winner()==0&&x.view[0].contest().winsA()==1,"B 队投降");
+        System.out.println("PASS 双控直接投降、同时发起、撤回、断线、拒绝代投和过期票");
+    }
+    static void voteTimeout(){
+        var x=new FormatTest(PARTNERS);
+        x.start();
+        x.send(0,"SURRENDER 1 0 START");
+        check(x.view[0].contest().voteMs()==20000&&x.view[2].contest().voteMs()==20000,"双方看见 20 秒");
+        x.advance(5);
+        x.send(1,"SURRENDER 1 0 START");
+        var p=x.room.trainers[0];
+        var order=p.automatic(1);
+        x.play(0,"ACT 1 "+order.move()+" "+order.target());
+        check(x.view[2].contest().voteMs()==15000&&x.view[3].contest().voteMs()==20000,"行动不重置倒计时");
+        x.now.addAndGet(TimeUnit.MILLISECONDS.toNanos(14999));
+        x.room.expire(x.now.get());
+        check(x.view[2].contest().surrender()==State.Surrender.REQUEST,"19.999 秒仍可投票");
+        x.now.addAndGet(TimeUnit.MILLISECONDS.toNanos(1));
+        reject(()->x.send(2,"SURRENDER 1 1 YES"));
+        for(int i:new int[]{0,2}){
+            var s=x.view[i];
+            check(s.phase()==BATTLE&&s.winner()==-1&&s.contest().surrender()==State.Surrender.TEAM
+                    &&s.contest().voteMs()==State.NO_TIMER&&s.contest().voteId()==2,"满 20 秒自动拒绝");
+            check(s.at(0).locked()==(i==0)&&s.remainingMs()==25000&&s.events().isEmpty(),"投票超时保留回合行动和计时");
+        }
+        check(x.view[1].contest().surrender()==State.Surrender.WAITING,"两队独立倒计时");
+        x.advance(5);
+        check(x.view[3].contest().surrender()==State.Surrender.TEAM,"无输入也会超时");
+        x.send(0,"SURRENDER 1 2 START");
+        reject(()->x.send(2,"SURRENDER 1 1 YES"));
+        x.now.addAndGet(TimeUnit.MILLISECONDS.toNanos(19999));
+        x.send(2,"SURRENDER 1 3 YES");
+        check(x.view[0].winner()==1,"重新发起后截止前同意");
+        System.out.println("PASS 双方投降独立计时、20 秒自动拒绝、过期票失效、重新投票");
+    }
     static void lastMon(){
         Player p=new Player("甲",msg->{}),q=new Player("乙",msg->{});
         p.slot=0;q.slot=1;
@@ -217,7 +281,7 @@ public final class FormatTest {
         System.out.println("PASS "+f+" 整局 "+x.view[0].round()+" 回合");
     }
     public static void main(String[] args){
-        bans();dual();clauses();lastMon();multiGame();
+        bans();dual();clauses();lastMon();multiGame();surrender();voteTimeout();
         for(var f:Format.values())if(f!=FREE)run(f);
     }
 }

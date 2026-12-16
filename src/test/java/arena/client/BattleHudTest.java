@@ -129,7 +129,10 @@ public final class BattleHudTest {
             press(VK_L);press(VK_ENTER);
             press(VK_Q);save("practice-team");
             press(VK_RIGHT);press(VK_ESCAPE);
-            press(VK_ESCAPE);press(VK_ENTER); // 确认框初始焦点应当是取消
+            click(0,1050,31);save("settings-"+size);
+            press(VK_ENTER);press(VK_V);check(!p.hd,"设置未打开对战手册");
+            press(VK_V);press(VK_V);press(VK_ESCAPE);
+            press(VK_ESCAPE);press(VK_DOWN);press(VK_ENTER);save("leave-"+size);press(VK_ENTER); // 离开默认取消
             p.setSize(840,600); // 画布缩放到 75%，上下另有留白
             render(p);
             p.dispatchEvent(new java.awt.event.MouseEvent(p,java.awt.event.MouseEvent.MOUSE_PRESSED,
@@ -172,6 +175,13 @@ public final class BattleHudTest {
             press(VK_RIGHT);press(VK_ENTER);
         });
         waitUntil(s->s.self().active()==2,1);
+        finishPlayback(1);
+        SwingUtilities.invokeAndWait(()->{
+            check(get(0).contest().surrender()==State.Surrender.SOLO,"电脑搭档不参与投票");
+            click(0,1050,31);click(0,455,459);
+        });
+        waitUntil(s->s.phase()==State.Phase.END&&s.winner()==1,1);
+        check(get(0).events().stream().anyMatch(e->e.text().contains("投降")),"单人直接投降");
         SwingUtilities.invokeAndWait(()->panels[0].leave());
         System.out.println("PASS "+size+" 人练习赛、按键去重、换图、选招、选目标、记录和换人");
     }
@@ -200,6 +210,31 @@ public final class BattleHudTest {
         var store=new TeamStore("蓑衣测试");store.read();
         check(store.size()==1&&store.at(0)==sandy,"结草儿练习结果未保存");
         System.out.println("PASS 仓库发起洞窟单打、结草儿出场、战后更换蓑衣与读档");
+    }
+    private static void voteDisplay(){
+        var mate=BattleAudioTest.sample(4,0).at(2);
+        class VoteCanvas extends BattleCanvas {
+            int seconds;
+            boolean agree;
+            final BattleDialogs dialogs=new BattleDialogs(this);
+            @Override void draw(){dialogs.vote(mate,seconds,agree,()->{},()->{});}
+        }
+        var panel=new VoteCanvas();
+        panel.setSize(1120,700);
+        var image=new BufferedImage(1120,700,BufferedImage.TYPE_INT_RGB);
+        for(int seconds:new int[]{20,6,5,1,0}){
+            panel.seconds=seconds;
+            panel.agree=seconds==5;
+            var g=image.createGraphics();
+            try{panel.paint(g);}finally{g.dispose();}
+            for(int i=0;i<20;i++){
+                int color=image.getRGB(606+i*8,240)&0xffffff;
+                int expected=i>=seconds?0x414947:seconds>5?BattleHud.ACCENT:0xff8070;
+                check(color==expected,"投票倒计时分格或末五秒颜色错误 "+seconds+" / "+i);
+            }
+            check((image.getRGB(panel.agree?790:510,426)&0xffffff)==BattleHud.DEEP,"投票选中背景");
+        }
+        System.out.println("PASS 投票二十格倒计时、末五秒警示、拒绝和同意焦点");
     }
     private static void meter(){
         check(BattlePlate.health(101,200)==BattlePlate.GREEN&&BattlePlate.health(100,200)==BattlePlate.AMBER&&
@@ -232,7 +267,7 @@ public final class BattleHudTest {
         var saves=Files.createTempDirectory("practice-");
         System.setProperty("starisles.saves",saves.toString());
         if(args.length>0){folder=new File(args[0]);folder.mkdirs();}
-        spring();meter();
+        spring();meter();SwingUtilities.invokeAndWait(BattleHudTest::voteDisplay);
         practice(2);
         practice(4);
         try(var files=Files.list(saves)){check(files.findAny().isEmpty(),"练习不应写入存档");}

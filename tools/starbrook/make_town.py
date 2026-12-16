@@ -278,7 +278,9 @@ def frontwindow(x,y,z,width,height,lit):
     box(x,y-.13,z+.1,.06,.07,height,coal)
     for dz in [.33,.69]:box(x,y-.132,z+.1+height*dz,width,.05,.046,coal)
     box(x,y-.09,z-.04,width+.42,.36,.115,pick(slab),bevel=.02)
+street_fronts=[]
 def house(x,y,z,w,d,n,pal,far=False):
+    if not far:street_fronts.append((x,y,z,w,d,n,pal))
     h=n*2.69+.22; a=pick(plaster);t=pick(timber);k=w*.39
     box(x,y+d*.5,z,w,d,h,a)
     for dx in [-1,1]:
@@ -405,7 +407,21 @@ def stall(x,y,z,c):
     for j in range(13):
         u=x+(j-6)*.322;ma=c if j%4<2 else ivory
         geo([(u+dx,v,h) for dx in [-.163,.163] for v,h in [(y+.98,z+3.18),(y-.34,z+2.64),(y-1.02,z+2.61),(y-1.02,z+2.39)]],[(0,1,5,4),(1,2,6,5),(2,3,7,6)],ma)
-        beam((u-.162,y-1.018,z+2.393),(u+.162,y-1.018,z+2.393),.075,ma)
+        # Each strip ends in a rounded scallop with a narrow ochre hem.
+        def scallop(k):
+            a=pi*k/6
+            return (u-.161*cos(a),y-1.021,z+2.392-.162*sin(a))
+        for k in range(6):
+            geo([(u,y-1.021,z+2.394),scallop(k),scallop(k+1)],[(0,1,2)],ma)
+            beam(scallop(k),scallop(k+1),.014,gilt,n=4)
+        if j%2==0:
+            beam((u-.161,y+.979,z+3.19),(u-.161,y-.34,z+2.651),.013,ivory,n=4)
+            beam((u-.161,y-.34,z+2.651),(u-.161,y-1.028,z+2.619),.013,ivory,n=4)
+    for side in (-1,1):
+        u=x+side*1.78
+        beam((u,y-.73,z+1.788),(u-side*.55,y-.73,z+2.463),.056,wood[0],n=5)
+        for hz in (.11,.953,1.798,2.345):post(u,y-.73,z+hz,.089,.074,bronze,n=7)
+    for hz in (.13,.726):box(x,y-.728,z+hz,3.565,.074,.078,timber[0],bevel=.012)
     box(x,y,z+.8,3.95,1.48,.13,wood[1])
     for i in range(4):
         u=x+(i-1.5)*.9
@@ -485,6 +501,19 @@ def on_stair(x,y):
 # Wheel axle is parallel to north. Leave a full open channel between
 # the cut-back landing and the upstream pilings of the freight bridge.
 wx,wy,wz=5.04,-9.12,-.375
+deck_y,deck_depth,deck_base=-14.,3.53,-.22
+def clear_freight_deck(start):
+    # Lower whole bank clusters, including attached foliage. Use the actual
+    # crown and allow for the 9 mm wind sway along the river.
+    verts=batches[part][0]
+    cluster=verts[start:]
+    reach=deck_depth/2+.01
+    if min(v for _,v,_ in cluster)>deck_y+reach or max(v for _,v,_ in cluster)<deck_y-reach:
+        return
+    drop=max(h for _,_,h in cluster)-deck_base+.02
+    if drop>0:
+        verts[start:]=[(u,v,h-drop) for u,v,h in cluster]
+
 part='01 / Streets | west + east'
 # bank, southern boundary, northern boundary, height, stairs, top plaza span
 for sg,start,first,second,third in [(-1,-20,-14,-10,-19),(1,-20,20,14,12)]:
@@ -532,8 +561,10 @@ for sg,start,first,second,third in [(-1,-20,-14,-10,-19),(1,-20,20,14,12)]:
         if sg==1 and abs(y-wy)<.96+max(w*1.1,1.18):
             y=wy+copysign(.96+max(w*1.1,1.18),y-wy)
         z=min(-.05 if y<-3 else (2.4 if y<4 else 4),-2.21+1.2*(abs(x)-6))
+        start=len(batches[part][0])
         rock(x,y,z-w*1.26,w,w*.89,w*1.34,pick(rocks))
         if j%4==0:shrub(x,y,z,.79,cedar,22)
+        clear_freight_deck(start)
     for j in range(29):
         x=sg*R(29,39);y=R(-19,28);z=0 if y<-3 else (2.4 if y<4 else (4.8 if y<14 else 8))
         rock(x,y,z-1,3,2,R(1,5),pick(rocks),emit=y<=16.2);fir(x,y,z+1,R(5,14))
@@ -842,7 +873,7 @@ rnd.setstate(state)
 part='04 / Freight bridge | tide level'
 for i in range(64):
     x=i*.25-7.875
-    box(x,-14,-.22,.239,3.53,.24,pick(wood),bevel=.012)
+    box(x,deck_y,deck_base,.239,deck_depth,.24,pick(wood),bevel=.012)
 for y in [-15.59,-12.41]:
     rail(-8,y,-2.93,y,0,'wood',.72)
     rail(2.93,y,8,y,0,'wood',.72)
@@ -1104,7 +1135,9 @@ for sg in [-1,1]:
         x=sg*R(6.85,7.79)
         if y>3 and y<9 or sg==1 and -12<y<-3:continue
         roof=0 if y<-3 else (2.4 if y<4 else 4.8)
+        start=len(batches[part][0])
         shrub(x,y,R(-1.1,roof-.33),R(.57,1.23),cedar,43)
+        clear_freight_deck(start)
 for i in range(14):rock(R(-7,7),26.71,-3,2,2,R(4,8),pick(rocks))
 flush()
 # III / Cut ashlar, station metalwork, ridge details and plants at human scale.
@@ -1280,7 +1313,16 @@ for x,y,z,w,d,n in [(-12.36,9.67,4.82,6.27,4.17,2),(11.29,-9.1,.03,5.76,4.53,1),
     for q in [-1,1]:
         beam((u+q*.051,y-.826,z+1.934),(u+q*.069,y-.826,z+1.934),.278,patina[1],n=12)
         beam((u+q*.069,y-.826,z+1.934),(u+q*.092,y-.826,z+1.934),.164,gold,n=4)
-# Cast iron station timetable and glass awning.
+# The central eight bays rise into a segmental vault. Sample its section
+# once for the folded sheets, front fascia and raised standing seams.
+def canopy_height(i):
+    return 7.92+.89*max(0,1-((i-9)/4)**2)
+
+def canopy_panel(i,y,depth,offset,height,material):
+    section=[(17.405+j*.4,canopy_height(j)+offset) for j in (i,i+1)]
+    geo([(u,v,h+lift) for lift in (0,height) for (u,h),v in
+         [(section[0],y),(section[1],y),(section[1],y+depth),(section[0],y+depth)]],faces,material)
+
 for x in (17.87,24.13):
     for k in range(3):box(x,8.255,4.855+.128*k,.448-.052*k,.45-.046*k,.121,pick(trim),bevel=.014)
     post(x,8.255,5.21,.085,2.71,patina[0],n=8)
@@ -1288,8 +1330,8 @@ for x in (17.87,24.13):
     for q in (-1,1):
         beam((x,8.255,7.26),(x+.58*q,8.255,7.91),.039,copper[2],n=5)
 for i in range(18):
-    box(17.605+i*.4,8.53,7.92,.388,1.26,.096,pick(patina),bevel=.025)
-    box(17.605+i*.4,7.943,7.822,.39,.093,.118,pick(copper),bevel=.018)
+    canopy_panel(i,7.9,1.26,0,.096,pick(patina))
+    canopy_panel(i,7.86,.104,-.098,.118,pick(copper))
 # These plants leave the centre of the route free. Small broken highlights
 # around the bases give the character and steps a consistent scale.
 part='14 / Ferns and meadow'
@@ -1371,8 +1413,9 @@ for i in range(4):box(x+(i-1.5)*.255,-7.434,3.367,.225,.118,.069,pick(wood),beve
 # Station: brass-ribbed canopy, mullioned panels, laid stone & a star crest.
 for i in range(19):
     u=17.405+i*.4
-    box(u,8.54,8.012,.049,1.388,.056,copper[4],bevel=.011)
-    if i%3==0:post(u,7.884,7.759,.047,.276,copper[3],n=7)
+    spring=canopy_height(i)
+    box(u,8.54,spring+.092,.049,1.388,.056,copper[4],bevel=.011)
+    if i%3==0:post(u,7.884,spring-.161,.047,.276,copper[3],n=7)
 for i in range(5):
     w=3.8
     for j in range(7):
@@ -1398,11 +1441,12 @@ for i in range(24):
     beam((17.35+.559*cos(a),7.34,7.889+.559*sin(a)),(17.35+.559*cos(a),7.306,7.889+.559*sin(a)),.022,copper[3],n=6)
 for u in [-1,1]:
     beam((17.35,7.567,6.911),(17.35+.43*u,7.567,7.474),.052,patina[0])
-beam((21,7.784,8.086),(21,7.716,8.086),.392,bronze,n=24)
-beam((21,7.712,8.086),(21,7.676,8.086),.335,patina[1],n=24)
+crest_z=canopy_height(9)-.24
+beam((21,7.898,crest_z),(21,7.716,crest_z),.392,bronze,n=24)
+beam((21,7.712,crest_z),(21,7.676,crest_z),.335,patina[1],n=24)
 for i in range(8):
     a=i*pi/4;r=.273 if i%2==0 else .168
-    beam((21,7.66,8.086),(21+r*cos(a),7.66,8.086+r*sin(a)),.059,tiny,.003,6)
+    beam((21,7.66,crest_z),(21+r*cos(a),7.66,crest_z+r*sin(a)),.059,tiny,.003,6)
 flush()
 # A second river bank behind the railway. Retain a view down the centre
 # channel and gaps between the crowns, and never grow a branch over a track.
@@ -1450,6 +1494,271 @@ for sg in (-1,1):
     for j in range(5):
         rock(sg*(47.5+j*2.8),31.3,4.3,3.16,3.0,7.4+j*.88,pick(rocks),9)
 rnd.setstate(garden_seed)
+flush()
+# Street-level relief. Work after the garden, with its own seed, so the
+# original trees, lights, steps and moving parts keep their placements.
+rnd.seed(93047)
+part='Arcade / Station entrance'
+
+def fanlight(x,y,z,w,h,frame):
+    # A half ellipse with individually glazed lights, leading and an archivolt.
+    def point(i,scale=1,forward=0):
+        return (x+w*scale*cos(i*pi/12),y-forward,z+h*scale*sin(i*pi/12))
+    for i in range(12):
+        geo([(x,y,z),point(i),point(i+1)],[(0,1,2)],pane[2 if i%3 else 3])
+        beam(point(i,1,.03),point(i+1,1,.03),.061,frame,n=6)
+        beam(point(i,.92,.057),point(i+1,.92,.057),.018,copper[3],n=5)
+        if i%2==0:
+            beam((x,y-.026,z),point(i,1,.026),.025,frame,n=5)
+    box(x,y-.031,z-.04,w*2+.12,.094,.09,frame,bevel=.012)
+    beam((x,y-.05,z),(x,y-.1,z),.093,gilt,n=8)
+
+def station_entry():
+    # Open webs beneath the rolled edge of the vault, converging on the star.
+    for i in range(18):
+        def lip(j,dz):return (17.405+j*.4,7.833,canopy_height(j)+dz)
+        beam(lip(i,.042),lip(i+1,.042),.036,copper[3],n=6)
+        beam(lip(i,-.19),lip(i+1,-.19),.042,patina[2],n=6)
+        if 5<=i<13:
+            beam(lip(i,-.18),(17.605+i*.4,7.833,7.731),.029,bronze,n=5)
+            beam(lip(i+1,-.18),(17.605+i*.4,7.833,7.731),.029,bronze,n=5)
+    box(21,7.861,7.683,7.28,.141,.08,patina[1],bevel=.015)
+    box(21,7.778,7.691,7.29,.032,.033,gilt)
+    # Recessed door, glazed transom, two inset panels and bronze pulls.
+    box(21,10.138,5.583,2.16,.2,2.58,coal)
+    fanlight(21,9.965,7.47,1.009,.578,patina[0])
+    for side in (-1,1):
+        u=21+.482*side
+        box(u,9.987,5.594,.934,.103,1.851,patina[0],bevel=.019)
+        for dx in [-.393,.393]:
+            box(u+dx,9.923,5.62,.043,.046,1.783,copper[2])
+        for k in range(3):
+            box(u,9.911,5.65+k*.165,.668,.081,.147,wood[0],bevel=.02)
+        for k in range(2):
+            for j in range(3):
+                box(u+(k-.5)*.35,9.913,6.31+.353*j,.296,.058,.293,pane[(j+k)%3])
+        box(u,9.873,6.159,.791,.074,.066,gilt,bevel=.012)
+        post(21+.113*side,9.815,6.047,.032,.345,gold)
+        for h in (6.06,6.38):
+            beam((21+.113*side,9.823,h),(21+.113*side,9.94,h),.04,bronze,n=6)
+        # A dressed stone return on both sides and a stepped column foot.
+        u=21+side*1.178
+        for j in range(9):
+            box(u,10.075,5.595+j*.267,.343,.481,.258,pick(trim),bevel=.018)
+        for u,y in [(21+side*1.47,9.02),(21+side*3.13,8.255)]:
+            for h,r,finish in [(7.41,.172,copper[1]),(7.53,.214,gilt),(7.627,.25,patina[2])]:
+                post(u,y,h,r,.1,finish,n=10)
+        for j in range(3):
+            post(21+side*1.47,9.02,5.58+j*.153,.274-.036*j,.15,pick(trim),n=8)
+        u=21+side*1.688
+        box(u,8.225,4.957,.305,.307,.547,ashlar[3],bevel=.038)
+        box(u,8.225,5.484,.373,.373,.111,trim[2],bevel=.028)
+        beam((u,8.225,5.557),(u,9.025,6.231),.078,bronze,n=6)
+        beam((u,9.025,6.231),(21+side*1.47,9.025,6.231),.078,bronze,n=6)
+        # The wings have paired brick piers and segmental window heads.
+        for j in range(2):
+            u=21+side*(3.1+j*.973)
+            for k in range(7):
+                a=pi*k/7;b=pi*(k+1)/7
+                geo([(u+(.415+r)*cos(t),v,7.94+(.238+r)*sin(t)) for v in (10.23,10.54)
+                     for t,r in [(b,0),(a,0),(a,.155),(b,.155)]],faces,pick(trim))
+        for j in range(11):
+            box(21+side*4.724,10.487,4.84+j*.329,.39+.086*(j%2),.375,.32,pick(ashlar),bevel=.028)
+        # Fluted upper piers and a rail catching light above the canopy.
+        u=21+side*1.482
+        for dx in (-.105,0,.105):post(u+dx,9.074,8.125,.049,1.476,trim[1],n=6)
+        for h in (8.123,9.493):box(u,9.219,h,.62,.56,.154,trim[2],bevel=.03)
+        for h in (8.489,9.02):
+            beam((21,8.835,h),(u,9.288,h),.062,copper[4],n=6)
+            beam((u,9.288,h),(21+side*4.58,10.016,h),.061,copper[4],n=6)
+        box(21+side*3.031,9.68,8.371,3.233,.216,.136,patina[0],side*.23,.021)
+        for j in range(5):
+            q=(j+.5)/5
+            box(u+side*3.098*q,9.288+.728*q,8.219,.18,.214,.174,trim[j],bevel=.019)
+            beam((u+side*3.098*q,9.288+.728*q,8.283),
+                 (u+side*3.098*q,10.555,8.283),.076,timber[0],n=4)
+        for j in range(7):
+            q=(j+.5)/7
+            post(u+side*3.098*q,9.288+.728*q,8.489,.033,.531,patina[1],n=5)
+            post(u+side*3.098*q,9.288+.728*q,8.694,.074,.117,gilt,n=4)
+    box(21,9.419,5.601,1.47,1.047,.033,'852741')
+    for side in (-1,1):box(21+side*.657,9.419,5.634,.038,1.047,.008,copper[3])
+
+station_entry()
+part='Bakehouse / Market windows'
+
+def bakery_front(x):
+    # Recesses, glazed cabinets and narrow striped drip edges. All the
+    # stiles are outside the two animated doors and their hinge sweep.
+    for side in (-1,1):
+        u=x+side*1.981
+        box(u,-6.639,.612,1.677,.119,1.553,timber[1])
+        for i in range(4):
+            for j in range(3):
+                box(u+(i-1.5)*.408,-6.719,.69+j*.478,.361,.05,.415,pane[(i+j*2)%3])
+        for i in range(5):
+            box(u+(i-2)*.407,-6.783,.617,.055,.104,1.542,wood[0],bevel=.008)
+        for j in range(3):
+            box(u,-6.788,.605+.484*j,1.682,.123,.073,timber[2])
+        for j in range(9):
+            xx=u+(j-4)*.219
+            geo([(xx+dx,v,h+lift) for lift in (0,.073) for dx,v,h in
+                 [(-.109,-7.288,2.238),(.109,-7.288,2.238),(.109,-6.77,2.567),(-.109,-6.77,2.567)]],faces,pick(shingles[2]))
+            box(xx,-7.294,2.115,.215,.068,.146,patina[2],bevel=.013)
+            beam((xx,-7.323,2.12),(xx,-7.354,2.12),.033,copper[3],n=6)
+        box(u,-7.335,2.225,2.013,.049,.047,gilt)
+        for dx in [-.856,.856]:
+            beam((u+dx,-6.831,1.867),(u+dx,-7.242,2.244),.044,wood[1],n=5)
+        # Drainpipes bend round the outer ends of the eaves.
+        v=x+side*3.136
+        post(v,-6.854,.227,.062,2.363,patina[1],n=7)
+        for h in (.32,1.45,2.417):post(v,-6.854,h,.086,.076,copper[4],n=7)
+        beam((v,-6.854,.262),(v,-7.059,.095),.067,patina[2])
+        box(u,-6.975,2.59,2.45,.152,.102,copper[1],bevel=.023)
+        for j in range(6):
+            box(u+(j-2.5)*.372,-7.057,2.424,.143,.17,.169,pick(wood),bevel=.019)
+    # A hanging loaf on the gabled wing, clear of the door close-up.
+    u=x-4.044
+    for i in range(7):
+        box(u,-5.956,.122+.274*i,1.42,.162,.264,pick(plaster),bevel=.015)
+    for dx in [-.676,.676]:
+        box(u+dx,-6.05,.127,.131,.159,2.391,timber[0])
+        beam((u+dx,-6.128,1.871),(u+dx*.48,-6.128,2.327),.061,wood[0],n=5)
+    box(u,-6.143,2.336,1.648,.244,.143,timber[2],bevel=.027)
+    for dx in [-.321,.321]:post(u+dx,-6.192,1.891,.031,.481,bronze,n=5)
+    box(u,-6.182,1.183,1.107,.139,.794,copper[4],bevel=.047)
+    box(u,-6.263,1.237,1.016,.066,.678,patina[0],bevel=.025)
+    for i in range(5):
+        dx=(i-2)*.149
+        beam((u+dx-.061,-6.321,1.481),(u+dx+.064,-6.321,1.643),
+             .115-.023*abs(i-2),gold,.139-.019*abs(i-2),7)
+    # Copper flashing over the dormer and a recessed, glowing fan.
+    fanlight(x,-7.344,4.11,.526,.422,timber[2])
+    for i in range(12):
+        def lip(t):return (x+.724*cos(t*pi/12),-7.423,4.18+.696*sin(t*pi/12))
+        beam(lip(i),lip(i+1),.041,copper[4],n=6)
+    for j in range(5):
+        box(x+(j-2)*.211,-7.47,3.358,.207,.179,.197,wood[j],bevel=.014)
+    for j in range(24):
+        u=x+R(-.473,.473)
+        h=R(3.536,3.644)
+        rock(u,-7.482,h-.046,.091,.085,.102,pick(cedar),5)
+        if j%2:rock(u,-7.542,h+.018,.059,.056,.075,pick(flowers),5)
+    # Alternating fired-clay ridge caps, end disks and a flue above the oven.
+    for i in range(19):
+        u=x+(i-9)*.345
+        beam((u-.17,-4.49,5.528),(u+.17,-4.49,5.528),.142,pick(sienna),.119,8)
+    u=x-2.28
+    for j in range(7):
+        for side in (-1,1):
+            box(u+(.18*side if j%2 else 0),-4.94+(.146*side if not j%2 else 0),5.01+j*.156,
+                .35 if j%2 else .72,.586 if j%2 else .284,.149,pick(sienna),bevel=.015)
+    box(u,-4.94,6.086,.858,.714,.136,trim[1],bevel=.037)
+    for side in (-1,1):
+        post(u+.184*side,-4.94,6.222,.129,.271,wood[2],.103,8)
+        post(u+.184*side,-4.94,6.46,.148,.079,sienna[0],n=8)
+        post(u+.184*side,-4.94,6.538,.094,.008,coal,n=8)
+
+bakery_front(-23.47)
+part='Joinery / Street fronts'
+
+def dress_house(x,y,z,w,d,n,pal):
+    # Two side windows per floor were flush with the plaster. Give each
+    # opening a reveal, a drip hood, a projecting sill and a timber brace.
+    h=z+n*2.69+.22
+    for side in (-1,1):
+        u=x+side*w*.5
+        for level in range(n):
+            base=z+level*2.69
+            box(u,y+d*.52,base+.16,.17,.142,2.55,timber[0])
+            for v in (y+d*.29,y+d*.75):
+                for sg in (-1,1):
+                    box(u+side*.04,v+sg*.492,base+.867,.142,.106,1.264,timber[2])
+                    beam((u+side*.06,v,base+.201),(u+side*.06,v+sg*.61,base+.827),.062,timber[0],n=4)
+                box(u+side*.079,v,base+.774,.382,1.263,.126,pick(trim),bevel=.024)
+                box(u+side*.062,v,base+2.061,.228,1.184,.121,timber[0],bevel=.018)
+                box(u+side*.098,v,base+2.181,.331,1.266,.065,shingles[pal][3],bevel=.018)
+                box(u+side*.045,v,base+1.84,.061,.946,.048,wood[0])
+        box(u+side*.035,y+.247,h-.452,.215,.436,.162,timber[0],bevel=.021)
+        for i in range(7):
+            box(u+side*.026,y+.134,z+.186+i*.224,.247,.332+.17*(i%2),.216,pick(ashlar),bevel=.017)
+        # Carved barge board and projecting rafter tails on the gable.
+        beam((x,y-.505,h+.39*w-.128),(x+side*.55*w,y-.505,h-.039*w-.128),.057,wood[1],n=5)
+        for i in range(6):
+            ratio=(i+.5)/6
+            box(x+side*.55*w*ratio,y-.265,h+w*.39*(1-1.1*ratio)-.175,.132,.467,.145,timber[2],bevel=.019)
+    # Segmented ridge and paired chimney pots break up the roof silhouette.
+    count=ceil((d+.84)/.48)
+    for i in range(count):
+        v=y-.42+i*(d+.84)/count
+        beam((x,v,h+.39*w+.119),(x,v+(d+.84)/count,h+.39*w+.119),.153,pick(shingles[pal]),.129,7)
+    u=x+w*.29;v=y+d*.63
+    top=h+.39*w*1.03+.18
+    box(u,v,top-.287,.803,.803,.074,copper[1],bevel=.018)
+    for side in (-1,1):
+        post(u+side*.192,v,top,.139,.31,sienna[1],.123,7)
+        post(u+side*.192,v,top+.262,.165,.093,sienna[3],n=7)
+        post(u+side*.192,v,top+.355,.119,.008,coal,n=7)
+
+    # Projecting iron balconies only on the upper storeys facing the road.
+    if n<2 or w<5.3:return
+    base=z+2.69
+    box(x,y-.372,base+.048,2.169,.749,.138,timber[1],bevel=.029)
+    for i in range(9):
+        box(x+(i-4)*.231,y-.418,base+.186,.225,.706,.061,pick(wood))
+        post(x+(i-4)*.231,y-.737,base+.24,.026,.549,patina[0],n=5)
+    for side in (-1,1):
+        u=x+side*.94
+        beam((u,y-.05,base-.462),(u,y-.64,base+.06),.066,timber[2],n=5)
+        post(u,y-.737,base+.184,.047,.668,metal,n=6)
+        post(u,y-.737,base+.839,.071,.102,copper[3],.006,6)
+        beam((u,y-.742,base+.782),(u,y-.084,base+.782),.039,copper[1],n=5)
+    for dz in (.325,.786):box(x,y-.737,base+dz,1.927,.074,.052,copper[4],bevel=.013)
+    for i in range(4):
+        u=x+(i-1.5)*.462
+        for sign in (-1,1):
+            beam((u,y-.756,base+.336),(u+sign*.198,y-.756,base+.558),.022,gilt,n=4)
+            beam((u,y-.756,base+.775),(u+sign*.198,y-.756,base+.558),.022,gilt,n=4)
+
+for data in street_fronts:dress_house(*data)
+
+# Detail the two stone faces below the balustrade of the west shop.
+for h in (7.27,9.007,11.037):
+    for i in range(12):
+        box(-28.919+(i+.5)*.45,6.819,h,.439,.353,.144,pick(trim),bevel=.023)
+        box(-28.919+(i+.5)*.45,6.814,h-.124,.19,.271,.142,pick(ashlar),bevel=.017)
+for u in (-28.718,-23.714):
+    for i in range(18):
+        box(u,6.938,4.876+.336*i,.34+.123*(i%2),.319,.326,pick(ashlar),bevel=.022)
+
+part='Parapets / Lamp bridge'
+for y,sign in [(3.92,-1),(8.08,1)]:
+    # Short chamfered steps in the coping, with a shadow gap below each
+    # overhang. Keep the inner rail and the traveller's sightline clear.
+    for j in range(-2,2):
+        u=(j+.5)*3.59
+        for i in range(4):
+            v=u+(i-1.5)*.684
+            box(v,y,5.493,.671,.638,.103,pick(trim),bevel=.023)
+            box(v,y+sign*.249,5.273,.658,.094,.074,pick(ashlar),bevel=.016)
+        box(u,y,5.567,.719,.717,.092,slab[0],bevel=.021)
+        box(u,y+sign*.274,4.833,.368,.224,.648,pick(ashlar),bevel=.031)
+        box(u,y+sign*.29,5.365,.49,.246,.108,pick(trim),bevel=.018)
+        beam((u,y+sign*.392,5.139),(u,y+sign*.425,5.139),.122,patina[1],n=8)
+        beam((u,y+sign*.426,5.139),(u,y+sign*.459,5.139),.074,gilt,n=4)
+    for j in (-1,1):
+        x=7.27*j
+        # Seat the flashings along the diagonal hips of the four-sided posts.
+        for k in range(4):
+            a=pi*k/2+pi/4
+            beam((x+.906*cos(a),y+.906*sin(a),8.37),
+                 (x+.073*cos(a),y+.073*sin(a),9.752),.031,copper[4],.016,5)
+        post(x,y,9.71,.117,.083,copper[4],n=8)
+        post(x,y,9.795,.012,.134,gilt,.103,6)
+        post(x,y,9.929,.103,.195,copper[3],.007,6)
+        if sign>0:
+            for k in range(5):
+                box(x,y-.594,5.531+k*.406,.619,.126,.395,pick(ashlar),bevel=.029)
 flush()
 # The portable lantern is attached to a bone-free socket on the player's sprite.
 part='Lantern'

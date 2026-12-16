@@ -112,4 +112,5 @@ func finish():
 	game.camera.follow(Nav.SPAWN,0.,true)
 	shop.swing(0.,game.lights.lit)
 	game.clock.last_tick_usec=Time.get_ticks_usec()
+	game.saves.save()
 	game.update_scene()

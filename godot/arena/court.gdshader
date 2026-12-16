@@ -7,7 +7,9 @@ uniform bool painted=false;
 uniform float metal=0.;
 uniform float light=0.;
 uniform float rough=.8;
+#include "sightline.gdshaderinc"
 void fragment(){
+    if (blocks_trainer(VERTEX,FRAGCOORD.xy)) discard;
     vec3 col=pow(COLOR.rgb,vec3(2.2));
     if (painted){
         vec4 c=texture(tex,UV);

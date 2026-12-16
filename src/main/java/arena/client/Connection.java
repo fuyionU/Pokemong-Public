@@ -32,7 +32,7 @@ final class Connection {
                 while (!closed.get()) {
                     String msg = in.readUTF();
                     if (msg.equals("PING")) send("PONG");
-                    else if(msg.startsWith("MAP1\t")||msg.equals("RETURNED"))
+                    else if(msg.startsWith("MAP1\t")||msg.startsWith("PAIRED\t")||msg.equals("RETURNED"))
                         SwingUtilities.invokeLater(()->view.station(this,msg));
                     else if (msg.startsWith("ERROR\t"))
                         SwingUtilities.invokeLater(() -> view.error(this, msg.substring(6), false));

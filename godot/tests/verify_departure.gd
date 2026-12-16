@@ -16,6 +16,22 @@ func key(k:int):
 	e.keycode=k
 	e.pressed=true
 	root.push_input(e,true)
+# With a GPU, inspect the shelf between the jamb and pendant at the
+# end of the push-in. A hot fragment can bloom across the trainer's face.
+func check_shelf():
+	await RenderingServer.frame_post_draw
+	var image:=root.get_texture().get_image()
+	var hot:=0
+	var dark:=0
+	for y in range(168,360):
+		for x in range(504,650):
+			var c:=image.get_pixel(x,y)
+			if c.r>.96 and c.g>.94 and c.b>.86:hot+=1
+			# The right loaf on the middle shelf, before the trainer enters.
+			if x>=628 and x<640 and y>=247 and y<259 and c.r<.25:dark+=1
+	check(dark<72,"dark spot on middle shelf: %d pixels"%dark)
+	check(hot<100,"bakery shelf highlight spill: %d pixels"%hot)
+
 func run():
 	var scene=load("res://title.tscn")
 	for i in 4:
@@ -54,6 +70,8 @@ func run():
 		while d.playing and d.elapsed<D.END:
 			d.advance(dt)
 			frames+=1
+			if d.elapsed>=3.21 and d.elapsed-dt<3.21 and DisplayServer.get_name()!="headless":
+				await check_shelf()
 			angles=maxf(angles,d.shop.leaves[0].rotation.y)
 			check(g.foot.distance_to(last)<dt*3.+.01,"foot at %.3f  z %.3f height %.3f speed %.3f"%[d.elapsed,g.foot.z,g.foot.y,g.foot.distance_to(last)/dt])
 			last=g.foot

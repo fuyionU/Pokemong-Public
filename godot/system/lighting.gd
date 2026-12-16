@@ -7,6 +7,7 @@ var environment := Environment.new()
 var lens := CameraAttributesPractical.new()
 var key := DirectionalLight3D.new()
 var world := WorldEnvironment.new()
+var shafts := preload("res://system/light_shafts.gd").new()
 var lit := 1.0
 var night := 1.0
 var lamps: Array[OmniLight3D] = []
@@ -101,6 +102,8 @@ func build(town:Node3D, camera:Camera3D, from_blender:bool) -> void:
 	environment.volumetric_fog_sky_affect = 0.
 	environment.volumetric_fog_ambient_inject = .31
 	environment.volumetric_fog_anisotropy = .43
+	add_child(shafts)
+	shafts.build()
 	caster_material.shader=preload("res://materials/caster.gdshader")
 	for piece in town.get_children():
 		if piece.is_in_group("braziers"):
@@ -280,6 +283,7 @@ func update(cycle: DayCycle, t: float, camera: Rig, foot: Vector3, focus: float,
 	environment.volumetric_fog_enabled = mist_enabled and not overview
 	environment.volumetric_fog_density = lerpf(.0044,.0068,sky.moon)*(.45 if source_mode else 1.)
 	environment.volumetric_fog_albedo = Color("f7e1d3").lerp(Color("6b94ce"),sky.moon)
+	shafts.update(sky,environment.volumetric_fog_enabled,source_mode,t)
 	environment.fog_density = sky.density * .79
 	environment.fog_light_energy = lerpf(.56,.393,sky.moon)
 	environment.fog_depth_begin = focus + (1.22 if not overview else 2.5)

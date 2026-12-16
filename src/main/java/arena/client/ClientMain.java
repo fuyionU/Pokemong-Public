@@ -8,6 +8,7 @@ public final class ClientMain {
     static ArenaPanel open(String title,Rectangle bounds,Runnable closed) {
         JFrame frame=new JFrame(arena.model.State.GAME_NAME+"  /  "+title);
         ArenaPanel panel=new ArenaPanel();
+        if(bounds==null)panel.restorePreferences();
         frame.setContentPane(panel);
         // LocalDemo owns several simultaneous windows. Only the focused seat is audible.
         if(bounds!=null){
@@ -20,7 +21,7 @@ public final class ClientMain {
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter(){
             @Override public void windowClosed(WindowEvent e){
-                panel.leave();closed.run();
+                panel.savePreferences();panel.leave();closed.run();
             }
         });
         frame.pack();

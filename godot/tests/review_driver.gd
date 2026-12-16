@@ -42,7 +42,9 @@ func stills(destination:String,list:PackedStringArray):
 		if "follow" in parts:
 			game.hud.shot=-1
 			game.camera.follow(game.foot,0.,true)
-		if "talk" in parts: game.talk()
+		if "talk" in parts:
+			game.talk()
+			game.hud.chat.speech.reveal()
 		game.update_scene()
 		await settled(24 if get_viewport().use_taa else 6)
 		save_shot(destination.path_join(key+".png"))
@@ -175,11 +177,19 @@ func smoke():
 	check(game.camera.gallery=="" and game.foot.is_equal_approx(Nav.SPAWN),"return to saved position")
 	await tap(KEY_E)
 	check(game.hud.speaker=="红豆杉博士" and "白露" in game.hud.chat.line,"same-level contact")
+	game.simulate(.1)
+	check(game.hud.chat.speech.reading and game.hud.chat.speech.visible_text.length()>1,"text reveal")
+	await tap(KEY_SPACE)
+	await tap(KEY_ENTER)
+	check("研究所缺不缺人" in game.hud.chat.line,"Juniper brings up the lab")
+	await tap(KEY_E)
 	await tap(KEY_RIGHT)
 	await tap(KEY_SPACE)
-	check("三个人" in game.hud.chat.line,"second topic")
+	check("研究所几点关门" in game.hud.chat.line,"second topic")
+	await tap(KEY_E)
 	await tap(KEY_ENTER)
-	check(game.hud.chat.options.is_empty() and "礼物" in game.hud.chat.line,"follow-up answer")
+	check(game.hud.chat.options.is_empty() and "末班车" in game.hud.chat.line,"follow-up answer")
+	await tap(KEY_E)
 	await tap(KEY_SPACE)
 	check(game.hud.speaker=="","end conversation")
 	for i in range(15): game.simulate(1./60.,Vector2.RIGHT)
@@ -196,12 +206,17 @@ func smoke():
 		check(n>10 and Nav.xz(game.foot).distance_to(points.back())<.02,pair[0]+" walk through scene")
 		if pair[0]=="main":
 			check(game.hud.speaker=="阿戴克","arrive and talk")
+			await tap(KEY_SPACE)
+			await tap(KEY_E)
+			check("馆主" in game.hud.chat.line,"Alder brings up the journey")
+			for i in 2:
+				await tap(KEY_SPACE)
+				await tap(KEY_E)
+			check("门口" in game.hud.chat.line and game.hud.chat.options.is_empty(),"finish station branch")
+			await tap(KEY_SPACE)
 			await tap(KEY_E)
 			await tap(KEY_E)
-			check("有志气" in game.hud.chat.line and game.hud.chat.options.is_empty(),"finish station branch")
-			await tap(KEY_E)
-			await tap(KEY_E)
-			check(game.hud.speaker=="阿戴克" and "未来的冠军" in game.hud.chat.line,"remember station conversation")
+			check(game.hud.speaker=="阿戴克" and "第一扇门" in game.hud.chat.line,"remember station conversation")
 			await tap(KEY_ESCAPE)
 	await tap(KEY_H)
 	check(game.hud.clean,"hide UI")
@@ -210,6 +225,9 @@ func smoke():
 	await tap(KEY_ESCAPE)
 	check(not game.hud.help,"close help")
 	await settled(3)
+	# Let the mixer release active voices before ending this automated run.
+	game.sound.queue_free()
+	await get_tree().create_timer(.2).timeout
 	print("SCENE SMOKE FAILED ",failures)
 
 func source_checks():

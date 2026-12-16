@@ -18,6 +18,7 @@ func restore(view:Viewport) -> void:
 
 func select(view:Viewport,index:int) -> void:
 	apply(view,index)
+	if path.is_empty():return
 	config.set_value("graphics","antialiasing",IDS[mode])
 	saved=config.save(path)==OK
 

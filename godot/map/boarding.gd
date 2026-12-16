@@ -1,5 +1,5 @@
-## One immutable set of paths for the whole platform. Coordinates on the T
-## are measured from the head of the stairs. The negative Z arm is the door.
+## One immutable set of paths for the whole platform. Two lateral lanes
+## (landing and bridge) meet at the central stairs. Negative Z leads to the door.
 extends RefCounted
 const Nav=preload("res://map/walkways.gd")
 const Motion=preload("res://map/train_motion.gd")
@@ -10,7 +10,9 @@ const WINDOWS:=[1.24,2.73,4.92,6.40]
 const CENTRE:=Vector2(0.,Nav.LANDING_Z)
 const AISLE:=Vector2(0.,-23.70)
 const SLOTS:=[Vector2i.ZERO,Vector2i.LEFT,Vector2i.RIGHT,Vector2i.DOWN,
-	Vector2i(-2,0),Vector2i(2,0),Vector2i(0,2),Vector2i(-3,0),Vector2i(3,0)]
+	Vector2i(-2,0),Vector2i(2,0),Vector2i(0,2),Vector2i(-3,0),Vector2i(3,0),
+	Vector2i(0,3),Vector2i(-1,3),Vector2i(1,3),Vector2i(-2,3),Vector2i(2,3),
+	Vector2i(-3,3),Vector2i(3,3)]
 const ALIGN:=.84
 const LAST_STEP:=4.91
 var paths:Dictionary={}
@@ -50,14 +52,18 @@ static func places(people:Dictionary) -> Dictionary:
 	return cells
 
 # A close pair can already be touching when a network snapshot arrives.
-# Use the same free places during the countdown and the first queue frame.
+# Resolve overlapping snapshots before the first step of the queue.
 static func starts(people:Dictionary,cells:Dictionary) -> Dictionary:
 	var from:=people.duplicate()
 	for cell:Vector2i in cells:
 		var id:int=cells[cell]
 		var p:=Nav.xz(people[id])
 		var end:=spot(cell)
-		if (p.y> -21.50 and cell.x!=0) or (absf(p.x)>.76 and cell.y!=0):
+		# Align within one walkable strip. Never cut across the stair posts.
+		var landing:=p.y<=-21.50 and cell.y==0
+		var bridge:=p.y>=Nav.BRIDGE_EDGE and cell.y==3
+		var stairs:=absf(p.x)<=.76 and cell.x==0
+		if not (landing or bridge or stairs):
 			from[id]=Nav.support(end)
 	for pass_index in people.size():
 		var changed:=false
@@ -100,7 +106,7 @@ func _init(people:Dictionary,line:Array):
 		finish=maxf(finish,turn+seat)
 		cursor=turn
 		release=turn+GAP
-	# One speed for everyone, including a passenger admitted at the deadline.
+	# One speed for everyone, so everyone clears the door before it closes.
 	# Distances are the clock until this point. No per-client timers or snaps.
 	speed=maxf(speed,finish/(LAST_STEP-ALIGN))
 	window_shot=ALIGN+(release-.38)/speed
@@ -126,7 +132,8 @@ func _shift(cell:Vector2i,dir:Vector2i) -> void:
 func _advance_to_head(id:int) -> void:
 	var cell:Vector2i=occupants.find_key(id)
 	while cell!=Vector2i.ZERO:
-		var dir:=-cell.sign()
+		# Reach the stair axis along the bridge before climbing.
+		var dir:=Vector2i(-signi(cell.x),0) if cell.x!=0 else Vector2i.UP
 		if dir==Vector2i.UP and occupants.has(Vector2i.ZERO):
 			var side:=Vector2i.RIGHT if occupants.has(Vector2i.LEFT) else Vector2i.LEFT
 			_shift(Vector2i.ZERO,side)

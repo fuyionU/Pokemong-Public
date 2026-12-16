@@ -14,7 +14,7 @@
 
 从开发根目录运行 `python3 tools/starbrook/import_cast.py`，再用 Godot 4.8 执行 `--headless --path godot --import`。脚本比对[档案表](../data/宝可梦黑白_147人物档案.csv)的 147 个素材 ID 与地图清单，选取具名独立人物，生成 [cast.gd](../../godot/actors/cast.gd)，复制 10 张横条和 4 张特写并更新[来源](../../godot/art/sources.json)。先在副本复查差异，保留来源库。项目的地图索引将天桐与寇恩对调，天桐使用与绿色头发特写相符的 `cress_sheet.png`（原始索引 `leader1c`，正面第 2 帧，从 0 计）。保留逻辑 ID `cilan`。黑连、白露的纵向迈步帧以第 31 行为鞋底，其余玩家帧为第 30 行。
 
-[台词](../../godot/actors/stories.gd)按《黑／白》的经历单独编写，原始档案不进入游戏包。修改时核对角色在此时认识谁、经历过什么，不预设玩家的初始伙伴或版本。运行 [verify_lobby.gd](../../godot/tests/verify_lobby.gd) 检查全部 96 条路径，再按[操作与回归](../../godot/README.md)检查实机。走路与提灯检查覆盖四位玩家。
+[台词](../../godot/actors/stories.gd)按《黑／白》的经历单独编写，原始档案不进入游戏包。修改时核对角色在此时认识谁、经历过什么，不预设玩家的初始伙伴或版本。运行 [verify_lobby.gd](../../godot/tests/verify_lobby.gd) 检查 24 组角色的开场、96 条分支和 96 条重访接话、换人记忆与像素字宽，再按[操作与回归](../../godot/README.md)检查实机。走路与提灯检查覆盖四位玩家。
 
 ## 从布景生成 Godot 场景
 

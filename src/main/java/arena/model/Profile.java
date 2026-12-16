@@ -6,6 +6,7 @@ import java.util.*;
 public record Profile(int gender,int friendship,int item,int alternate) {
     public Profile(int gender,int friendship,int item){this(gender,friendship,item,0);}
     public int ability(Roster.Species pet){return alternate==0?traits(pet).ability():alternate;}
+    public Profile withAlternate(int id){return new Profile(gender,friendship,item,id);}
     public static int alternateFor(int dex){return SECOND.getOrDefault(dex,0);}
     private static final Map<Integer,Integer> SECOND=new HashMap<>();
     public record Traits(int weight,int ratio,int friendship,int ability){}
@@ -16,7 +17,7 @@ public record Profile(int gender,int friendship,int item,int alternate) {
     public static final List<HeldItem> CHOICES;
     static {
         ABILITIES[0]="特性失效";
-        for(var f:Roster.rows("weather-abilities"))SECOND.put(num(f[0]),num(f[1]));
+        for(var f:Roster.rows("second-abilities"))SECOND.put(num(f[0]),num(f[1]));
         for(var f:Roster.rows("abilities"))ABILITIES[num(f[0])]=f[1];
         for(var f:Roster.rows("traits"))TRAITS.put(num(f[0]),new Traits(num(f[1]),num(f[2]),num(f[3]),num(f[4])));
         for(var f:Roster.rows("form-traits")){

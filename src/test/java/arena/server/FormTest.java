@@ -28,6 +28,17 @@ public final class FormTest {
         if(p.pet().isForm())found.add(target);
         return b;
     }
+    private static int waterDamage(Forms forms,State.Effectiveness expected){
+        var source=new Player("甲",s->{});
+        var target=new Player("乙",s->{});target.slot=1;
+        source.configure(base(235).put(0,55).encode());
+        target.configure(Forms.change(base(479),forms.species(479,0)).encode(),forms,MORNING);
+        var battle=new Battle(new Player[]{source,target},new Random(9),new ArrayList<>());
+        check(battle.matchups(source).get(0).moves().get(0)==expected,"水枪预览 "+target.pet().name());
+        check(battle.percent(source,target,Element.GROUND)==0,"飘浮仍免疫地面招式");
+        check(new Damage(battle).hit(source,target,move(55),false,1,0),"水枪命中");
+        return target.maxHp()-target.current().hp;
+    }
     private static void visits(){
         var f=new Forms();
         reject(()->f.visit(ROOM,true));
@@ -38,12 +49,23 @@ public final class FormTest {
         for(var a:Appliance.values())if(a!=Appliance.NONE){
             f.investigate(a,true);
             var b=trigger(f,479);
-            check(b.ids().contains(a.move)&&get(b.species()).types().equals("电/幽灵"),a.label);
+            var pet=get(b.species());
+            check(b.ids().contains(a.move)&&pet.element()==Element.ELECTRIC
+                    &&pet.secondary()==move(a.move).type()&&pet.levitates(),a.label+" 属性、专属招式与飘浮");
             reject(()->f.validate(b.put(0,84),MORNING));
             reject(()->f.investigate(Appliance.FAN,true));
             f.investigate(Appliance.NONE,true);
-            check(!Forms.change(b,byDex(479)).ids().contains(a.move),"忘记专属招式");
+            var restored=Forms.change(b,f.species(479,0));
+            check(!restored.ids().contains(a.move)&&get(restored.species()).types().equals("电/幽灵"),
+                    "脱离"+a.label+"后恢复电/幽灵并忘记专属招式");
         }
+        f.investigate(Appliance.OVEN,true);
+        int heat=waterDamage(f,State.Effectiveness.SUPER);
+        f.investigate(Appliance.NONE,true);
+        f.investigate(Appliance.WASHER,true);
+        int wash=waterDamage(f,State.Effectiveness.RESISTED);
+        check(heat>wash&&wash>0,"水枪对加热洛托姆伤害高于清洗洛托姆");
+        f.investigate(Appliance.NONE,true);
         reject(()->f.investigate(Meteor.LEFT,false));
         for(var m:Meteor.values()){
             f.investigate(m,true);

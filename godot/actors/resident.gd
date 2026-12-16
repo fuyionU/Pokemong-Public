@@ -1,5 +1,6 @@
 @tool
 extends Node3D
+const Rig = preload("res://system/camera_rig.gd")
 const INK = preload("res://materials/figure.gdshader")
 const CONTACT = preload("res://materials/contact.gdshader")
 const UNIT := .053
@@ -96,10 +97,10 @@ func walk(distance:float,direction:Vector2) -> void:
 		frame += [0,1,0,2][floori(stride*4.)%4]
 	else: stride=0.
 
-func face_camera(cam:Camera3D, night:float, lamps:float, stairs:=Vector3.ZERO) -> void:
+func face_camera(cam:Rig, night:float, lamps:float, stairs:=Vector3.ZERO) -> void:
 	var eye := cam.global_basis.z
 	var yaw := atan2(eye.x,eye.z)
-	var b := Basis(Vector3.UP,yaw) * Basis(Vector3.RIGHT,-.227)
+	var b := Basis(Vector3.UP,yaw) * Basis(Vector3.RIGHT,cam.sprite_pitch)
 	var lift:=step_lag
 	if stairs.x>0.:
 		# Both shoe pixels must occupy the same tread, even when the follow

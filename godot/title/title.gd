@@ -117,7 +117,7 @@ func choice_rect(i:int) -> Rect2:
 	return Rect2(FIRST_ROW.position+Vector2(0,ROW_STEP*i),FIRST_ROW.size)
 
 func _input(event:InputEvent):
-	if not visible:return
+	if not visible or game.saves.picker:return
 	if not (event is InputEventKey or event is InputEventMouse):return
 	var k:=0
 	var button:=0
@@ -128,6 +128,7 @@ func _input(event:InputEvent):
 		k=event.keycode
 		if k==KEY_F8:
 			game.sound.toggle()
+			game.saves.save()
 			game.hud.queue_redraw()
 			return
 	else:
@@ -182,7 +183,8 @@ func paint(ui:Control):
 		ui.word("关于",252,179,36)
 		ui.wind(Rect2(849,119,185,86),true)
 		ui.rule(252,206,776)
-		ui.word("Pokémong",252,260,36,ui.PINE)
+		var version:String=ProjectSettings.get_setting("application/config/version")
+		ui.word("Pokémong v"+version.trim_suffix(".0"),252,260,36,ui.PINE)
 		ui.word("本作是玩家制作的非官方同人游戏，仅供非商业学习与交流。",252,320,23)
 		ui.word("本作与任天堂、宝可梦公司等权利方无隶属关系，",252,367,23)
 		ui.word("亦未获其赞助或认可。",252,399,23)
@@ -193,6 +195,9 @@ func paint(ui:Control):
 		ui.word("Esc   返回",62,666)
 		return
 	mark(ui,224,6)
+	if not game.saves.warning.is_empty():
+		ui.panel(Rect2(146,620,988,62))
+		ui.word(game.saves.warning,640,660,21,ui.PINE,HORIZONTAL_ALIGNMENT_CENTER)
 	# Keep the click targets unchanged. The cursor follows the label, never
 	# shifting the centre of the text when a different row takes focus.
 	var baseline:=roundf((menu_font.get_ascent(LABEL_SIZE)-menu_font.get_descent(LABEL_SIZE))*.5)

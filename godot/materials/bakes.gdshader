@@ -1,13 +1,15 @@
 shader_type spatial;
-render_mode diffuse_burley;
+render_mode specular_disabled;
 varying vec3 local;
 void vertex(){ local=VERTEX; }
 void fragment(){
 	vec3 sand=floor(local*224.);
 	float grain=fract(sin(dot(sand,vec3(21.35,17.34,43.71)))*365.304);
-	vec3 colour=pow(COLOR.rgb,vec3(2.2));
-	float glaze=UV.x;
-	float flour = glaze < .4 ? UV.y*smoothstep(.69,1.,grain) : 0.;
+	// At the edges of subpixel triangles a sample can extrapolate the
+	// vertex attributes. Keep powers and material weights in their domains.
+	vec3 colour=pow(clamp(COLOR.rgb,0.,1.),vec3(2.2));
+	float glaze=clamp(UV.x,0.,1.);
+	float flour = glaze < .4 ? clamp(UV.y,0.,1.)*smoothstep(.69,1.,grain) : 0.;
 	if (UV.y > 1.5) {
 		// Repeated lozenges with a fine double rim and separate foot ring.
 		float t=UV2.y;
@@ -26,9 +28,19 @@ void fragment(){
 	}
 	colour=mix(colour,vec3(1.,.82,.57),.65*flour);
 	colour*=1.+(grain-.5)*mix(.34,.036,glaze);
-	ALBEDO=colour;
-	EMISSION=colour*vec3(.134,.119,.107);
-	SPECULAR=mix(.15,.61,glaze);
+	ALBEDO=clamp(colour,0.,1.);
+	EMISSION=ALBEDO*vec3(.134,.119,.107);
 	ROUGHNESS=mix(.82,.245,glaze);
-	RIM=.11*glaze;
+}
+
+// The shelf sits close to the pendant. Bound the direct light before
+// depth of field and glow, with a broad highlight only on glazed pottery.
+void light(){
+	float diffuse=clamp(dot(NORMAL,LIGHT),0.,1.);
+	vec3 energy=clamp(LIGHT_COLOR*ATTENUATION/PI,vec3(0.),vec3(1.5));
+	DIFFUSE_LIGHT+=energy*diffuse;
+	if(ROUGHNESS<.4){
+		float shine=smoothstep(.92,1.,dot(reflect(-LIGHT,NORMAL),VIEW));
+		SPECULAR_LIGHT+=energy*(.32*shine*diffuse);
+	}
 }

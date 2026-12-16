@@ -147,13 +147,16 @@ final class FormView {
     }
     private void rotom(boolean party){
         guide("百代市  ·  洛托姆的房间","取得秘密钥匙，清空银河大厦，带洛托姆打开一楼隐藏门。",
-                "调查电器会学会专属招式。更换前先脱离，恢复普通形态和电器外的配招。");
+                "进入电器会改变副属性并学会专属招式。先脱离再更换，脱离后恢复原配招。");
         if(!forms.visited(ROOM)){
             visit(0,"领取秘密钥匙",SECRET_KEY);visit(1,"清空银河大厦",CLEARED);visit(2,"打开隐藏门",ROOM);
             return;
         }
-        for(var a:Appliance.values())option(a.ordinal(),a.label+(a.move==0?"":"  ·  "+Roster.move(a.move).name()),
-                a==forms.appliance(),()->forms.investigate(a,party));
+        for(var a:Appliance.values()){
+            String types=Roster.get(Roster.byKey(a.key)).types();
+            String label=a.label+" · "+types+(a.move==0?"":" · "+Roster.move(a.move).name());
+            option(a.ordinal(),label,a==forms.appliance(),()->forms.investigate(a,party));
+        }
     }
     private void unown(){
         guide("随意遗迹  ·  已见字母 "+forms.lettersSeen()+" / 26","主路依次向右上、左下、右上、左上、左上、左下。岔路随机遇见其余字母。",

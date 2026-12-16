@@ -8,10 +8,12 @@ import java.util.StringJoiner;
 public record State(String code, int size, Phase phase, int round, long remainingMs,
                     int winner, int me, List<Unit> units, List<Event> events, int backgroundId,
                     Climate.Setup setup, Weather.Sky sky, List<Matchup> matchups, Contest contest) {
+    public static final int VOTE_SECONDS=20;
+    public enum Surrender { NONE, SOLO, TEAM, WAITING, REQUEST }
     /** serial 对每局递增。me 是本次要操作的位置，64 中一个连接可轮流指挥同侧两席。 */
     public record Contest(Format format,int serial,int game,int winsA,int winsB,boolean continuing,
-                          boolean confirmed,int reserved,boolean undo,long gameMs) {
-        public static final Contest FREE=new Contest(Format.FREE,0,1,0,0,false,false,-1,false,-1);
+                          boolean confirmed,int reserved,boolean undo,long gameMs,Surrender surrender,int voteId,long voteMs) {
+        public static final Contest FREE=new Contest(Format.FREE,0,1,0,0,false,false,-1,false,-1,Surrender.NONE,0,NO_TIMER);
         public String score(){return "第 "+game+" 局    A "+winsA+" – "+winsB+" B";}
     }
     public Format format(){return contest.format();}
@@ -31,7 +33,7 @@ public record State(String code, int size, Phase phase, int round, long remainin
     public static final int BACKGROUND_COUNT=20;
     public static final String GAME_NAME="Pokémong";
     public static final String VERSION="v2.3 · 对战系统";
-    private static final String PROTOCOL="STATE18";
+    private static final String PROTOCOL="STATE20";
 
     // 准备阶段尚未抽图。对战与结算均使用同一张编号为 01–20 的本地图片。
     public State {
@@ -172,7 +174,8 @@ public record State(String code, int size, Phase phase, int round, long remainin
                 .add(setup.map().name()).add(setup.date().toString()).add(""+setup.host()).add(sky.encode());
         frame.add(contest.format.name()).add(""+contest.serial).add(""+contest.game)
                 .add(""+contest.winsA).add(""+contest.winsB).add(bit(contest.continuing))
-                .add(bit(contest.confirmed)).add(""+contest.reserved).add(bit(contest.undo)).add(""+contest.gameMs);
+                .add(bit(contest.confirmed)).add(""+contest.reserved).add(bit(contest.undo)).add(""+contest.gameMs)
+                .add(contest.surrender.name()).add(""+contest.voteId).add(""+contest.voteMs);
         for (Unit u : units) {
             frame.add("" + u.seat).add(u.name).add(bit(u.online)).add(bit(u.ready))
                     .add(bit(u.locked)).add("" + u.active).add("" + u.party.size()).add(""+u.hidden).add(bit(u.needsReplacement)).add(u.trainer.name());
@@ -196,13 +199,17 @@ public record State(String code, int size, Phase phase, int round, long remainin
     public static State decode(String frame) {
         String[] t = frame.split("\t", -1);
         boolean legacy=t[0].equals("STATE16");
-        boolean hasTrainer=t[0].equals(PROTOCOL);
+        boolean hasVoteClock=t[0].equals(PROTOCOL);
+        boolean hasVote=hasVoteClock||t[0].equals("STATE19");
+        boolean hasTrainer=hasVote||t[0].equals("STATE18");
         if (!legacy&&!t[0].equals("STATE17")&&!hasTrainer) throw new IllegalArgumentException("版本不兼容");
         int size=num(t[2]),me=num(t[7]),backgroundId = num(t[8]), n = num(t[9]), k = 14;
         var setup=new Climate.Setup(Climate.valueOf(t[10]),java.time.MonthDay.parse(t[11]),num(t[12]));
         var sky=Weather.Sky.decode(t[13]);
         Contest contest=new Contest(Format.parse(t[k++]),num(t[k++]),num(t[k++]),num(t[k++]),num(t[k++]),
-                t[k++].equals("1"),t[k++].equals("1"),num(t[k++]),t[k++].equals("1"),Long.parseLong(t[k++]));
+                t[k++].equals("1"),t[k++].equals("1"),num(t[k++]),t[k++].equals("1"),Long.parseLong(t[k++]),
+                hasVote?Surrender.valueOf(t[k++]):Surrender.NONE,hasVote?num(t[k++]):0,
+                hasVoteClock?Long.parseLong(t[k++]):NO_TIMER);
         List<Unit> units = new ArrayList<>();
         for (int i = 0; i < n; i++) {
             int start = k, active = num(t[k+5]), count = num(t[k+6]);

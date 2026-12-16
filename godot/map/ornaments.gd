@@ -5,6 +5,8 @@ extends Node3D
 const WATER_Y := -2.57
 const Lantern = preload("res://map/lantern.gd")
 var river := ShaderMaterial.new()
+const Reflection = preload("res://map/river_reflection.gd")
+var reflection:Reflection
 var motes := ShaderMaterial.new()
 var hour_hand: Node3D
 var minute_hand: Node3D
@@ -62,6 +64,20 @@ func build(town:Node3D) -> void:
 	river.shader=preload("res://materials/brook.gdshader")
 	water.material_override=river
 	add_child(water)
+	if DisplayServer.get_name()!="headless":
+		# Tileable slopes at three scales share a single mip chain.
+		var noise:=FastNoiseLite.new()
+		noise.seed=7919
+		noise.frequency=.049
+		noise.fractal_octaves=3
+		noise.fractal_gain=.31
+		var slopes:=noise.get_seamless_image(256,256,false,false,.25)
+		slopes.bump_map_to_normal_map(3.)
+		slopes.generate_mipmaps()
+		river.set_shader_parameter("slopes",ImageTexture.create_from_image(slopes))
+		reflection=Reflection.new()
+		add_child(reflection)
+		reflection.build(town,rail,river,WATER_Y)
 	add_motes()
 
 func update(t:float,hour:float,night:float,passenger:bool):
@@ -75,6 +91,8 @@ func update(t:float,hour:float,night:float,passenger:bool):
 	else:rail.service(maxf(0.,t-last_tick),passenger)
 	last_tick=t
 	wheel.rotation.z=t*.51
+	# The 24 blades pass the water once each per revolution.
+	river.set_shader_parameter("mill",Vector3(wheel.position.x,wheel.position.z,24.*wheel.rotation.z))
 
 func carry(grip:Vector3,pose:Basis,lit:float) -> void:
 	# Use the same pixel axes as the sleeves, even on angled staircases.

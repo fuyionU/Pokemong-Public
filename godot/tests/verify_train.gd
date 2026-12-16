@@ -98,6 +98,13 @@ func run():
 	check(net.train_time>=8.,"monotonic trip clock")
 	net._sync_train(2,.1)
 	check(net.train_time<1.,"new train has its own clock")
+	net.me=0
+	net.delay=0.
+	net.riders={0:{"zone":1,"group":2,"rank":0,"point":Vector3(0,9.646,-21.56)}}
+	net._plan()
+	check(net._on_path(0),"prepared passenger follows this queue")
+	net.riders[0]={"zone":0,"group":0}
+	check(not net._on_path(0),"new arrival cannot inherit a passenger path")
 	game.free()
 	print("TRAIN ",checks," checks, ",failures," failures")
 	quit(1 if failures else 0)

@@ -34,7 +34,20 @@ var queue:Boarding
 var waiting:Dictionary={}
 var yielding:=false
 var boarding:bool:
-	get:return train==0 or (delay<0. and train_time<=5.)
+	get:return train==0 or delay<0.
+var departure_host:=false
+var station_ready:int:
+	get:
+		var total:=0
+		for p in riders.values():
+			if p.zone==1 and p.group==train:total+=1
+		return total
+var station_total:int:
+	get:
+		var total:=0
+		for p in riders.values():
+			if p.zone==0 or (p.zone==1 and p.group==train):total+=1
+		return total
 var cooldown:=0.
 var last_position:=""
 var status:=""
@@ -44,6 +57,11 @@ var round_number:=0
 var locked:=false
 var ready_count:=0
 var host:=false
+# Seats A1, B1, A2, B2 are independent of both lobby IDs and boarding order.
+var seats:=PackedStringArray()
+var seat:=-1
+var doubles:bool:
+	get:return seats.size()==4
 var connected:bool:
 	get:return not room.is_empty()
 var crowd:int:
@@ -126,21 +144,23 @@ func disconnect_room() -> void:
 	me=-1
 	zone=0
 	group=0
+	departure_host=false
 	_sync_train(0,-1.)
 	locked=false
+	seats.clear()
+	seat=-1
 	last_position=""
 	game.stage.props.rail.charter=false
 	game.stage.shared_platform=false
 
-# A private map's timetable must not delay another player's five-second
-# window. Adopt the shared service only on entry or under the return fade.
+# Adopt the shared service only on entry or under the return fade.
 func place_service() -> void:
 	if solo or not connected:return
 	var rail:Motion=game.stage.props.rail
 	game.stage.shared_platform=true
 	rail.charter=false
 	rail.preview(12.)
-	if train!=0:
+	if train!=0 and delay>=0.:
 		rail.express(0.,0.)
 		rail.express(service_time,opening(service_time))
 
@@ -161,6 +181,9 @@ func _snapshot(data:String) -> void:
 	locked=info[2]=="1"
 	ready_count=int(info[3])
 	host=info[4]=="1"
+	seat=int(info[8]) if info.size()>=13 else -1
+	seats=info.slice(9,13) if seat>=0 else PackedStringArray()
+	game.journey.desk.sync_seats()
 	if info[0]=="CLOSED":
 		bridge.error=info[5]
 		return
@@ -173,17 +196,18 @@ func _snapshot(data:String) -> void:
 		riders.clear()
 		for i in range(5,fields.size()):
 			var row:=fields[i].split(",")
-			if row.size()<11:
+			if row.size()<12:
 				_failed("请使用同一版本的星涧驿服务器")
 				return
 			delay=float(row[9])*.001
-			riders[int(row[0])]={"key":row[1],"group":int(row[2]),"zone":int(row[3]),"rank":int(row[10]),
+			riders[int(row[0])]={"key":row[1],"group":int(row[2]),"zone":int(row[3]),"rank":int(row[10]),"leader":row[11]=="1",
 				"point":Vector3(float(row[4]),float(row[5]),float(row[6])),
 				"frame":int(row[7]),"since":float(row[8])*.001}
 		if not riders.has(me):return
 		zone=riders[me].zone
 		group=riders[me].group
-		if train!=0 and not queue:_plan()
+		departure_host=riders[me].leader
+		if train!=0 and delay>=0. and not queue:_plan()
 		if fresh:
 			place_service()
 			if dialog:toggle()
@@ -223,9 +247,6 @@ func _plan() -> void:
 		elif p.zone!=0 or not Nav.can_board(p.point):continue
 		people[id]=p.point
 	waiting=people
-	if delay<0.:
-		waiting=Boarding.starts(people,Boarding.places(people))
-		return
 	line.sort_custom(func(a,b):return riders[a].rank<riders[b].rank)
 	queue=Boarding.new(people,line)
 	service_time=maxf(0.,train_time-delay)
@@ -233,7 +254,9 @@ func _plan() -> void:
 # Approaching travellers must not walk back through a queue or through
 # somebody that just made space for them. Always allow motion away.
 func blocked(origin:Vector3,next:Vector3,automatic:bool) -> bool:
-	if not connected or next.z> -17.4 or absf(next.x)>4.8:return false
+	if not connected or next.z>Nav.BOARD_LIMIT or absf(next.x)>4.8:return false
+	# A traveller waiting at the edge must not block access to the E prompt.
+	if not Nav.can_board(origin):return false
 	for id in avatars:
 		if not is_instance_valid(avatars[id]) or riders.get(id,{}).get("zone",2)==2:continue
 		var p:Vector3=avatars[id].position
@@ -247,7 +270,8 @@ func blocked(origin:Vector3,next:Vector3,automatic:bool) -> bool:
 
 func _on_path(id:int) -> bool:
 	if not queue or not queue.paths.has(id):return false
-	if riders[id].zone==1:return riders[id].group==train
+	# A newly connected traveller may reuse a disconnected rider's lobby id.
+	if id in queue.order:return riders[id].zone==1 and riders[id].group==train
 	# A bystander only gives up control until the last necessary sidestep.
 	return service_time<=Boarding.ALIGN+queue.paths[id].back().z
 
@@ -257,7 +281,7 @@ func tick(dt:float) -> void:
 	var rail:Motion=game.stage.props.rail
 	service_time=maxf(0.,train_time-delay) if delay>=0. else 0.
 	if zone==0:
-		if train!=0:
+		if train!=0 and delay>=0.:
 			rail.express(service_time,opening(service_time))
 		elif rail.charter:
 			rail.express(Motion.NEXT_SERVICE,0.)
@@ -304,7 +328,7 @@ func _update_people(dt:float) -> void:
 		visible_ids.append(id)
 		if _on_path(id):
 			actor.position=queue.walk(actor,id,service_time,actor.position)
-		elif queue and queue.paths.has(id) and p.zone==0 and p.point==waiting.get(id):
+		elif queue and queue.paths.has(id) and id not in queue.order and p.zone==0 and p.point==waiting.get(id):
 			# Keep the final sidestep until the new POS arrives, even on a
 			# slow connection. The old platform snapshot predates the walk.
 			actor.position=queue.point(id,service_time)
@@ -369,4 +393,4 @@ func paint(ui:Control) -> void:
 		if i==0:ui.draw_rect(rect,Color.BLACK)
 		else:ui.draw_rect(rect,ui.LINE,false,2)
 		ui.word((["继续旅行","退出大厅"] if connected else ["创建大厅","加入大厅"])[i],rect.get_center().x,495,24,Color.WHITE if i==0 else Color.BLACK,HORIZONTAL_ALIGNMENT_CENTER)
-	ui.word(status if status else ("首人按 E 后有 5 秒加入，按离车门的距离排队。" if connected else "请先启动 Java 局域网服务器，最多 4 人。"),386,558,19,ui.PINE,HORIZONTAL_ALIGNMENT_LEFT,508)
+	ui.word(status if status else ("每班最多 4 人。按 E 准备，人齐或房主确认后出发。" if connected else "请先启动 Java 局域网服务器，最多 4 人。"),386,558,19,ui.PINE,HORIZONTAL_ALIGNMENT_LEFT,508)

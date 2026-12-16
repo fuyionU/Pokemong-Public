@@ -11,8 +11,8 @@ const Menu=preload("res://system/travel_menu.gd")
 const TITLES:=["西桥门","灯石桥","水岸灯台","星纹夜市","双段石阶","琴手街","站钟前庭","听车步道","水车磨坊","两岸全景","原稿全景"]
 const GALLERY=preload("res://system/camera_rig.gd").GALLERY
 const GUIDE:=[
-	["Esc","打开旅行菜单 / 返回上一级"],["WASD / 方向键","行走或选择"],["Shift","快步"],
-	["E / 空格 / 回车","交谈、登车或确认"],["1  2  3  4  5","清晨、正午、黄昏、入夜、深夜"],
+	["Esc","打开旅行菜单 / 返回上一级"],["WASD / 方向键","行走或选择"],["Shift","快步 / 对话中按住快读"],
+	["E / 空格 / 回车","交谈、显示全文、登车或确认"],["1  2  3  4  5","清晨、正午、黄昏、入夜、深夜"],
 	["T  /  P","时钟倍率 / 暂停或继续时钟"],["F  /  ←  →","定点取景 / 切换地点"],
 	["C   L   M","切换景深、灯火、雾气"],["J","前往站台"],["G  N  B","演示主路、北环、南环"],
 	["R","回到夜市"],["H  /  I","隐藏画面文字 / 操作说明"],["0  /  V  /  F8","原稿机位 / 原稿光照 / 静音"]
@@ -25,8 +25,10 @@ const LINE:=Color("d4dad2")
 const CONFIRM:=Rect2(922,536,208,56)
 const CONFIRM_LABEL:="Press Enter"
 const CONFIRM_SIZE:=24
+const REPLIES:=Rect2(892,522,356,166)
 const DIALOGUE:=Rect2(32,522,840,166)
 const EXIT_CHAT:=Rect2(734,524,126,46)
+const DEPART:=Rect2(994,628,254,60)
 const MENU_BTN:=Rect2(32,636,162,52)
 const HELP_BACK:=Rect2(740,619,220,60)
 var clock:Clock
@@ -152,7 +154,11 @@ func _draw():
 		draw_help()
 		return
 	if menu.visible:
-		if menu.page==Menu.HOME:draw_location()
+		if menu.page==Menu.HOME:
+			draw_location()
+			if not game.saves.warning.is_empty():
+				panel(Rect2(32,106,838,59))
+				word(game.saves.warning,54,143,20,PINE)
 		menu.paint(self,get_parent())
 		return
 	if speaker!="":
@@ -162,15 +168,23 @@ func _draw():
 	draw_location()
 	if shot<0:game.online.paint(self)
 	if game.online.train!=0 and shot<0:
-		var t:float=game.online.train_time
-		panel(Rect2(456,32,368,54))
-		var label:="等待同行玩家   %.1f 秒" if game.online.zone==1 else "登车倒计时   %.1f 秒"
-		label=label%maxf(0.,5.-t)
-		if game.online.delay>=0.:
-			var state:="正在登车" if game.online.service_time<game.online.Motion.EXPRESS_START else "列车已发车"
-			label="%s    下班车 %d 秒"%[state,maxi(0,ceili(game.online.Motion.NEXT_SERVICE-game.online.service_time))]
-		word(label,640,68,22,PINE,HORIZONTAL_ALIGNMENT_CENTER)
-		if game.online.zone==1:return
+		var net=game.online
+		if net.delay<0.:
+			var label:="星涧驿内的玩家%d / %d个已准备"%[net.station_ready,net.station_total]
+			var w:=width_of(label,20)+32
+			slab(Rect2(640-w*.5,490,w,38),Color("0a151dd9"))
+			word(label,640,516,20,WHITE,HORIZONTAL_ALIGNMENT_CENTER)
+			if net.zone==1:
+				hint("Esc  取消准备")
+				if net.departure_host:
+					panel(DEPART)
+					word("Enter   直接出发",DEPART.get_center().x,666,24,PINE,HORIZONTAL_ALIGNMENT_CENTER)
+				return
+		else:
+			panel(Rect2(456,32,368,54))
+			var state:="正在登车" if net.service_time<net.Motion.EXPRESS_START else "列车已发车"
+			var label:="%s    下班车 %d 秒"%[state,maxi(0,ceili(net.Motion.NEXT_SERVICE-net.service_time))]
+			word(label,640,68,22,PINE,HORIZONTAL_ALIGNMENT_CENTER)
 	if message_until>seconds:
 		var w:=clampf(width_of(message,21)+54,170,786)
 		var cx:=410 if station else 640
@@ -242,7 +256,8 @@ func draw_selection():
 		else:rule(634,r.end.y-1,181)
 		walker(Cast.PLAYERS.keys()[i],652,r.position.y+3)
 		word(Cast.PLAYERS.values()[i],738,r.position.y+43,24,WHITE if on else BLACK)
-	word("↑ ↓  选择",634,568,20,SUB)
+	var continued:bool=get_parent().saves.trips.has(Cast.PLAYERS.keys()[selection])
+	word("继续上次旅行" if continued else "↑ ↓  选择",634,568,20,SUB)
 	draw_rect(CONFIRM,LINE,false,1)
 	word(CONFIRM_LABEL,CONFIRM.get_center().x,CONFIRM.get_center().y+8,CONFIRM_SIZE,BLACK,HORIZONTAL_ALIGNMENT_CENTER)
 	word("1 – 4  快选",634,600,16,SUB)
@@ -251,6 +266,13 @@ func end_conversation():
 	if contact:contact.frame=contact.front_frame
 	contact=null
 	chat.finish()
+
+func reading_prompt():
+	panel(REPLIES)
+	draw_rect(response_rect(0),BLACK)
+	arrow(926,570)
+	word("E  显示全文",952,578,24,WHITE)
+	word("按住 Shift 快读",1070,650,20,SUB,HORIZONTAL_ALIGNMENT_CENTER)
 
 func draw_dialogue():
 	var id:=chat.guest
@@ -262,13 +284,16 @@ func draw_dialogue():
 	star(79,510)
 	word(speaker,102,519)
 	word("Esc  离开",839,554,18,SUB,HORIZONTAL_ALIGNMENT_RIGHT)
-	var lines:=chat.line.split("\n")
+	var lines:=chat.speech.visible_text.split("\n")
 	var longest:=0.
-	for line in lines:longest=maxf(longest,width_of(line,24))
+	for line in chat.line.split("\n"):longest=maxf(longest,width_of(line,24))
 	var room:=minf(190.,770.-longest)
 	if room>=76.:wind(Rect2(866-room,680-room*.48,room,room*.48),true)
 	for i in lines.size():word(lines[i],66,600+41*i,24,BLACK,HORIZONTAL_ALIGNMENT_LEFT,772)
-	panel(Rect2(892,522,356,166))
+	if chat.speech.reading:
+		reading_prompt()
+		return
+	panel(REPLIES)
 	if chat.options.is_empty():
 		draw_rect(Rect2(908,571,324,68),BLACK)
 		arrow(930,605)

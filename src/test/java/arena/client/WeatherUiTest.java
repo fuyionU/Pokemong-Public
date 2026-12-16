@@ -87,6 +87,32 @@ public final class WeatherUiTest {
         }
         System.out.println("PASS 五种天气默认绘制、特性屏蔽、动态选招与形态回放");
     }
+    static void abilityOptions()throws Exception{
+        int species=Roster.byDex(184);
+        var team=new TeamStore("特性选择");
+        team.toggle(species);
+        team.apply(team.build(species).equip(284),0);
+        team.write();
+        SwingUtilities.invokeAndWait(()->{
+            panels[0].leave();
+            var panel=panels[0]=new ArenaPanel(()->time);
+            panel.setSize(1120,700);
+            panel.name.setText(team.name);
+            click(0,395,653);
+        });
+        for(int option:new int[]{680,530}){
+            SwingUtilities.invokeAndWait(()->{
+                click(0,928,292);click(0,945,71);click(0,option,207);
+                if(option==680)save("ability-options");
+                click(0,955,73);click(0,930,614);
+            });
+            var saved=new TeamStore(team.name);
+            saved.read();
+            var original=team.build(species);
+            require(saved.build(species).equals(option==680?original.equip(original.profile().withAlternate(37)):original));
+        }
+        System.out.println("PASS 玛力露丽可选择大力士、改回厚脂肪并保留携带物");
+    }
     static void duelWeather(int port)throws Exception{
         var dir=java.nio.file.Path.of(System.getProperty("starisles.saves"));
         var old=dir.resolve("57.v2-557.team");
@@ -99,7 +125,7 @@ public final class WeatherUiTest {
                 panels[i].setSize(1120,700);
             }
             var p=panels[0];p.name.setText("W");click(0,395,653);
-            click(0,928,342);click(0,945,71);click(0,530,207);
+            click(0,928,342);click(0,945,71);click(0,680,207);
             click(0,570,137);click(0,195,137);click(0,435,375);
             save("weather-ability");
             click(0,955,73);click(0,930,614);click(0,901,639);

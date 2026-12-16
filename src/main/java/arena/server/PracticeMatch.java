@@ -61,6 +61,7 @@ public final class PracticeMatch implements AutoCloseable {
                     if(snapshot.phase()!=State.Phase.LOBBY)output.accept(snapshot);
                 }:packet->{});
                 p.trainer=cast[i];
+                p.computer=i!=0;
                 room.join(p);
                 if(format!=Format.FREE)p.configure(Loadout.encodeParty(ExampleTeams.forSeat(format,i)));
                 else if(training==null)for(int dex:teams[i])p.edit("PICK",Roster.byDex(dex));

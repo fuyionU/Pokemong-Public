@@ -30,6 +30,9 @@ final class Room {
     private int round, winner = -1;
     private int backgroundId;
     private Player host;
+    private final Player[] proposer=new Player[2];
+    private final int[] voteId=new int[2];
+    private final long[] voteDeadline=new long[2];
     private Climate map=Climate.STANDARD;
     private MonthDay date=MonthDay.now();
     private Climate.Setup setup(){return new Climate.Setup(map,date,host==null?-1:host.slot);}
@@ -76,6 +79,23 @@ final class Room {
             return;
         }
         throw new IllegalArgumentException("房间已满");
+    }
+
+    // 接待处分队只移动训练师，房主身份、连接和报名队伍都跟随本人。
+    void pair(Player requester,String target){
+        require(phase==Phase.LOBBY&&series.game==1&&trainers.length==4&&players().count()==4,
+                "只能在 2v2 开赛前分队");
+        require(players().noneMatch(q->q.ready),"请先让所有人取消开始，再调整分队");
+        var order=Arrays.asList(trainers);
+        if(target.equals("RANDOM")){
+            Collections.shuffle(order,random);
+        }else{
+            Player mate=players().filter(q->q!=requester&&q.name.equals(target)).findFirst()
+                    .orElseThrow(()->new IllegalArgumentException("请选择同场的其他训练家"));
+            Collections.swap(order,requester.slot^2,mate.slot);
+        }
+        for(int i=0;i<trainers.length;i++)trainers[i].slot=i;
+        broadcast();
     }
 
     private boolean everyoneReady(){return Arrays.stream(trainers).allMatch(q->q!=null&&q.ready);}
@@ -204,9 +224,52 @@ final class Room {
         checkClaim(p,reserve);
         p.requestSwap(reserve);
     }
+    // 按真人训练师计票。双控的两个场位只属于一个连接，电脑和离线席位不参与。
+    private Surrender surrenderState(Player p){
+        if(p.computer||phase!=Phase.BATTLE&&phase!=Phase.REPLACE)return Surrender.NONE;
+        if(trainers.length==2)return Surrender.SOLO;
+        Player mate=trainers[p.slot^2];
+        if(mate.computer||!mate.online)return Surrender.SOLO;
+        Player from=proposer[p.team()];
+        return from==null?Surrender.TEAM:from==p?Surrender.WAITING:Surrender.REQUEST;
+    }
+    private void surrender(Player p,String[] args){
+        int team=p.team();
+        require(args.length==4&&Integer.parseInt(args[1])==series.serial
+                &&Integer.parseInt(args[2])==voteId[team],"投降请求已过期");
+        Surrender status=surrenderState(p);
+        String action=args[3];
+        boolean allowed=switch(status){
+            case SOLO -> action.equals("SOLO");
+            case TEAM -> action.equals("START");
+            case WAITING -> action.equals("CANCEL");
+            case REQUEST -> action.equals("YES")||action.equals("NO");
+            case NONE -> false;
+        };
+        require(allowed,"当前无法进行该投降操作");
+        if(action.equals("SOLO")||action.equals("YES")){
+            end(1-team,(team==0?"A":"B")+" 队投降，本局结束。");
+            broadcast();
+            return;
+        }
+        updateVote(p,action.equals("START"));
+    }
+    private void updateVote(Player p,boolean start){
+        int team=p.team();
+        proposer[team]=start?p:null;
+        voteDeadline[team]=start?clock.getAsLong()+TimeUnit.SECONDS.toNanos(State.VOTE_SECONDS):0;
+        voteId[team]++;
+        // 未通过的投票仅同步给本队，不影响计时、行动和战斗旁白。
+        sendState(p);
+        sendState(trainers[p.slot^2]);
+    }
     void command(Player p,String[] args){
         expire(clock.getAsLong());
         require(p.online&&p.slot<trainers.length&&trainers[p.slot]==p,"无效的训练师");
+        if(args.length>0&&args[0].equals("SURRENDER")){
+            surrender(p,args);
+            return;
+        }
         if(phase==Phase.LOBBY)prepare(p,args);
         else if(phase==Phase.SELECT)selection(p,args);
         else if(phase==Phase.END){
@@ -253,6 +316,11 @@ final class Room {
         deadline=clock.getAsLong()+TimeUnit.MILLISECONDS.toNanos(presentationMs+(series.format.vgc()?60000L:TURN_SECONDS*1000L));
     }
     void expire(long now) {
+        // 与回合计时独立。处理指令前也会检查，到期的同意票不能结束本局。
+        for(int team=0;team<proposer.length;team++){
+            Player from=proposer[team];
+            if(from!=null&&now-voteDeadline[team]>=0)updateVote(from,false);
+        }
         if(landShaymin(gameTime.get()))broadcast();
         if(phase==Phase.SELECT&&now-deadline>=0){startBattle();broadcast();return;}
         if((phase==Phase.BATTLE||phase==Phase.REPLACE)&&series.format.vgc()&&now-gameDeadline>=0){
@@ -275,6 +343,8 @@ final class Room {
         return changed;
     }
     void leave(Player p) {
+        proposer[p.team()]=null;
+        voteDeadline[p.team()]=0;
         p.online = false;
         p.order = null;
         if(p.partner!=null){p.partner.online=false;p.partner.order=null;}
@@ -371,6 +441,9 @@ final class Room {
     private void end(int team, String text) {
         if(team<2)series.wins[team]++;
         series.staged.clear();
+        Arrays.fill(proposer,null);
+        Arrays.fill(voteId,0);
+        Arrays.fill(voteDeadline,0);
         winner = team;
         phase = Phase.END;
         events.add(new Event(-1, -1, 0, text));
@@ -395,10 +468,13 @@ final class Room {
             case SELECT->Math.max(0,(deadline-now)/1_000_000);
             case BATTLE->counting?Math.max(0,(deadline-now)/1_000_000):State.NO_TIMER;
         };
-        Contest info=series.format==Format.FREE?Contest.FREE:new Contest(series.format,series.serial,series.game,
+        int team=trainer.team();
+        long voteMs=proposer[team]==null?State.NO_TIMER:Math.max(0,(voteDeadline[team]-now+999_999)/1_000_000);
+        Contest info=new Contest(series.format,series.serial,series.game,
                 series.wins[0],series.wins[1],phase==Phase.END&&series.more(trainers),series.confirmed.contains(trainer),
                 p.partner==null?-1:p.partner.claimed(),series.staged.contains(trainer),
-                series.format.vgc()&&battle!=null?Math.max(0,(gameDeadline-now)/1_000_000):-1);
+                series.format.vgc()&&battle!=null?Math.max(0,(gameDeadline-now)/1_000_000):-1,
+                surrenderState(trainer),voteId[team],voteMs);
         trainer.send.accept(new State(code,seats.length,phase,round,left,winner,p.slot,units,List.copyOf(events),
                 battle==null?0:backgroundId,setup(),battle==null?Weather.Sky.CLEAR_SKY:battle.weather.snapshot(),
                 phase==Phase.BATTLE?battle.matchups(p):List.of(),info).encode());

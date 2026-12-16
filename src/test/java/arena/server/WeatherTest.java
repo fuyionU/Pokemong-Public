@@ -15,8 +15,8 @@ public final class WeatherTest {
     }
     private static Loadout pet(int dex){return Loadout.defaults(Roster.byDex(dex));}
     private static Loadout second(int dex){
-        var p=pet(dex).profile();
-        return pet(dex).equip(new Profile(p.gender(),p.friendship(),0,Profile.alternateFor(dex)));
+        var load=pet(dex);
+        return load.equip(load.profile().withAlternate(Profile.alternateFor(dex)));
     }
     private static Loadout dog(int... ids){
         var pool=new LinkedHashSet<Integer>();
@@ -54,14 +54,35 @@ public final class WeatherTest {
         check(Climate.SNOWPOINT.battle(MonthDay.of(2,29))==CLEAR,"钻石尘");
         check(Climate.ROUTE_212.battle(MonthDay.of(4,30))==CLEAR,"多云");
         check(Climate.ROUTE_213.battle(MonthDay.of(12,31))==RAIN,"指定雨日");
+    }
+    private void abilityOptions(){
         reject(()->pet(38).equip(new Profile(1,70,0,70)));
         reject(()->pet(54).equip(new Profile(1,70,0,76)));
-        int n=0;
-        for(int i=1;i<=493;i++)if(Profile.alternateFor(i)!=0){
-            var load=second(i).equip(284);
-            check(Loadout.parse(load.encode()).equals(load),"第二特性与携带物往返");n++;
+        int base=0,forms=0;
+        var available=new HashSet<Integer>();
+        for(int i=0;i<Roster.ALL.size();i++){
+            var species=Roster.get(i);
+            var load=Loadout.defaults(i);
+            int first=load.profile().ability(species),second=Profile.alternateFor(species.dex());
+            available.add(first);
+            if(second==0)continue;
+            check(first!=second&&Profile.abilityName(second)!=null,"第二特性无效 "+species.art());
+            available.add(second);
+            var next=load.equip(load.profile().withAlternate(second)).equip(284);
+            check(Loadout.parse(next.encode()).equals(next)&&next.profile().ability(species)==second,
+                    "第二特性与携带物往返 "+species.art());
+            if(species.isForm())forms++;else base++;
         }
-        check(n==33,"第四世代普通第二特性");
+        check(base==260&&forms==2&&available.size()==123,"第四世代普通特性覆盖");
+        check(Profile.alternateFor(468)==32&&Profile.alternateFor(422)==114&&Profile.alternateFor(423)==114,
+                "波克基斯天恩、无壳海兔和海兔兽引水");
+        start(pet(184),pet(143));
+        new Damage(b).hit(a,t,Roster.move(1),false,1,0);
+        int normal=t.maxHp()-t.current().hp;
+        start(second(184),pet(143));
+        new Damage(b).hit(a,t,Roster.move(1),false,1,0);
+        check(a.ability()==37&&normal>0&&t.maxHp()-t.current().hp>normal,"玛力露丽大力士提升物理伤害");
+        System.out.println("PASS 260 个基础条目与 2 个额外形态可选第二特性，覆盖全部 123 种特性");
     }
     private void sources(){
         for(var w:List.of(SUN,RAIN,SAND,HAIL)){
@@ -212,6 +233,6 @@ public final class WeatherTest {
     }
     public static void main(String[] args){
         var test=new WeatherTest();
-        calendar();test.sources();test.forms();test.accuracy();test.abilities();test.room();
+        calendar();test.abilityOptions();test.sources();test.forms();test.accuracy();test.abilities();test.room();
     }
 }

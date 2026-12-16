@@ -65,6 +65,13 @@ func _initialize():
 	expect(not Nav.sightline(Vector3(-20.39,.038,10.23),Vector3(-20.39,.038,11.92)),"post occludes")
 	expect(Nav.slide(Vector3(0,4.838,-6),Vector2(0,14)).z < -4.65,"bridge rail")
 	expect(Nav.slide(Nav.SPAWN,Vector2(0,-14)).z>9.1,"building wall")
+	# Upper east terrace: the station below projects through the paving.
+	var corner:=Nav.slide(Nav.support(Vector2(14.,-15.8)),Vector2(4.,0.))
+	expect(corner.x>14.7 and corner.x+.63<15.49,"clear station bay with carried lantern")
+	expect(Nav.floor_at(Vector2(15.45,-15.8))==Nav.VOID,"station wall blocks route planning")
+	var back:=Nav.slide(Nav.support(Vector2(17.,-18.)),Vector2(0.,3.))
+	expect(back.z< -17.55 and back.z> -17.8,"station rear wall")
+	path("behind station",[Vector2(12.,-16.),Vector2(12.,-18.),Vector2(18.,-18.)])
 	expect(Nav.slide(Vector3(-14,.038,8.),Vector2(0,-10.)).y>2.4,"climb")
 	print("CHECKS ",checks," FAILED ",errors)
 	quit(1 if errors else 0)

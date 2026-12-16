@@ -36,7 +36,9 @@ void vertex() {
     VERTEX += wind[0];
 }
 
+#include "sightline.gdshaderinc"
 void fragment() {
+    if (blocks_trainer(VERTEX,FRAGCOORD.xy)) discard;
     if (dot(NORMAL,VIEW)<0.) NORMAL = -NORMAL;
     float weave = texture(grain,UV*vec2(.15,.33)).r;
     vec3 dye = pow(COLOR.rgb, vec3(2.2)) * (.61 + .49*weave);

@@ -274,10 +274,10 @@ func tick(dt:float):
 	old_help=game.hud.help
 	if game.hud.speaker!="" and chat_option!=game.hud.chat.selected:one("se_confirm",.21)
 	chat_option=game.hud.chat.selected
-	if mode not in [Trip.Mode.WALK,Trip.Mode.WAIT,Trip.Mode.RETURN]:
+	if mode not in [Trip.Mode.WALK,Trip.Mode.WAIT,Trip.Mode.READY,Trip.Mode.RETURN]:
 		for key in ambient:_layer(key,0.,dt)
 	match mode:
-		Trip.Mode.WALK,Trip.Mode.WAIT,Trip.Mode.RETURN:
+		Trip.Mode.WALK,Trip.Mode.WAIT,Trip.Mode.READY,Trip.Mode.RETURN:
 			if entering and mode==Trip.Mode.RETURN:
 				previous_schedule=12.
 				day_set=false

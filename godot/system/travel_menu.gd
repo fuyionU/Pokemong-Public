@@ -6,10 +6,11 @@ const Nav=preload("res://map/walkways.gd")
 const Cast=preload("res://actors/cast.gd")
 const Stories=preload("res://actors/stories.gd").STORIES
 const AA=preload("res://system/antialiasing.gd")
-enum {CLOSED=-2,HOME=-1,PARTY,DEX,BAG,MAP,JOURNAL,SETTINGS,GRAPHICS,ANTIALIASING,RETURN_TITLE}
+enum {CLOSED=-2,HOME=-1,PARTY,DEX,BAG,MAP,JOURNAL,SETTINGS,GRAPHICS,ANTIALIASING,RETURN_TITLE,SAVES,IMPORT_CONFIRM}
 const LABELS:=["同行队伍","宝可梦图鉴","背包","地图","旅行记录","设置"]
 const ICONS:=["party","book","bag","map","journal","gear"]
 const SETTINGS_LABELS:=["浅绿风纹","游戏声音","画面","操作说明","返回标题界面"]
+const SAVE_ACTIONS:=["导出存档","导入存档","恢复自动备份","打开备份文件夹"]
 const RETURN_ACTIONS:=["取消","确认返回"]
 const GRAPHICS_LABELS:=["抗锯齿","景深","雾气"]
 const AA_NOTES:=["保留原始像素边缘","轻量平滑，保留清晰轮廓","减少奔跑时的砖缝闪烁","平滑物体边缘，耗用较多显卡资源"]
@@ -39,7 +40,11 @@ func back(game:Node):
 	if page==SETTINGS and from_title:
 		page=CLOSED
 		row=0
-	elif page==RETURN_TITLE:
+	elif page==IMPORT_CONFIRM:
+		game.saves.pending={}
+		page=SAVES
+		row=1
+	elif page in [RETURN_TITLE,SAVES]:
 		page=SETTINGS
 		row=SETTINGS_LABELS.size()-1
 	elif page==ANTIALIASING:
@@ -60,7 +65,9 @@ func count()->int:
 		HOME:return LABELS.size()
 		PARTY:return Data.TEAM.size()
 		DEX:return Data.DEX.size()
-		SETTINGS:return SETTINGS_LABELS.size()-int(from_title)
+		SETTINGS:return SETTINGS_LABELS.size()
+		SAVES:return SAVE_ACTIONS.size()
+		IMPORT_CONFIRM:return 2
 		RETURN_TITLE:return RETURN_ACTIONS.size()
 		GRAPHICS:return GRAPHICS_LABELS.size()
 		ANTIALIASING:return AA.LABELS.size()
@@ -74,7 +81,7 @@ func step_by(delta:int):
 		_:row=posmod(row+delta,count())
 
 func confirm(game:Node):
-	if page==RETURN_TITLE and row==0:
+	if page in [RETURN_TITLE,IMPORT_CONFIRM] and row==0:
 		back(game)
 		return
 	game.sound.one("dp_decide")
@@ -87,7 +94,9 @@ func confirm(game:Node):
 			dex_index=Data.TEAM[row]-1
 			page=DEX
 		DEX:step_by(1)
-		BAG:game.lights.lamps_enabled=not game.lights.lamps_enabled
+		BAG:
+			game.lights.lamps_enabled=not game.lights.lamps_enabled
+			game.saves.save()
 		MAP:
 			page=CLOSED
 			game.head_to_station()
@@ -101,8 +110,15 @@ func confirm(game:Node):
 					row=0
 				3:game.hud.help=true
 				4:
-					page=RETURN_TITLE
+					page=SAVES if from_title else RETURN_TITLE
+					game.saves.status=""
 					row=0
+			if page==SETTINGS and row in [0,1]:game.saves.save()
+		SAVES:game.saves.choose(row)
+		IMPORT_CONFIRM:
+			game.saves.install()
+			page=SAVES
+			row=1
 		RETURN_TITLE:game.return_to_title()
 		GRAPHICS:
 			match row:
@@ -111,8 +127,10 @@ func confirm(game:Node):
 					row=game.antialiasing.mode
 				1:game.lights.toggle_focus(false)
 				2:game.lights.toggle_mist(false)
+			if page==GRAPHICS:game.saves.save()
 		ANTIALIASING:
 			game.antialiasing.select(game.get_viewport(),row)
+			game.saves.save()
 			page=GRAPHICS
 			row=0
 
@@ -132,9 +150,9 @@ func item_rect(i:int)->Rect2:
 	match page:
 		HOME:return Rect2(920,177+i*66,312,60)
 		PARTY,DEX,JOURNAL:return Rect2(40,94+i*88,468,80)
-		RETURN_TITLE:return Rect2(366+i*282,374,266,60)
-		SETTINGS when not from_title:return Rect2(310,208+i*58,660,54)
-		SETTINGS,GRAPHICS,ANTIALIASING:return Rect2(310,208+i*72,660,66)
+		RETURN_TITLE,IMPORT_CONFIRM:return Rect2(366+i*282,374,266,60)
+		SETTINGS,SAVES:return Rect2(310,208+i*58,660,54)
+		GRAPHICS,ANTIALIASING:return Rect2(310,208+i*72,660,66)
 	return ACTION
 
 func click(game:Node,p:Vector2):
@@ -150,7 +168,7 @@ func click(game:Node,p:Vector2):
 			HOME:
 				focus=i
 				confirm(game)
-			SETTINGS,GRAPHICS,ANTIALIASING,RETURN_TITLE:
+			SETTINGS,GRAPHICS,ANTIALIASING,RETURN_TITLE,SAVES,IMPORT_CONFIRM:
 				row=i
 				confirm(game)
 			DEX:
@@ -174,7 +192,8 @@ func paint(ui:Control,game:Node):
 	match page:
 		PARTY,DEX:collection(ui)
 		JOURNAL:journal(ui)
-		SETTINGS,GRAPHICS,ANTIALIASING:settings(ui,game)
+		SETTINGS,GRAPHICS,ANTIALIASING,SAVES:settings(ui,game)
+		IMPORT_CONFIRM:confirm_import(ui,game)
 		RETURN_TITLE:confirm_return(ui,game)
 		BAG,MAP:utility(ui,game)
 
@@ -290,10 +309,17 @@ func journal(ui:Control):
 func settings(ui:Control,game:Node):
 	var aa:AA=game.antialiasing
 	var title:="设置"
-	var labels:=SETTINGS_LABELS
+	var labels:=SETTINGS_LABELS.duplicate()
+	if from_title:labels[4]="存档管理"
 	var values:=["开" if ui.patterned else "关","关" if game.sound.muted else "开","调整","查看",""]
 	var hint:="↑ ↓  选择      E / 回车  确认"
-	if page==GRAPHICS:
+	if page==SAVES:
+		title="存档管理"
+		labels=SAVE_ACTIONS
+		values=["保存为 ZIP","从 ZIP 读取","选择备份","查看"]
+		hint=game.saves.status
+		if hint.is_empty():hint="含所有训练家进度、游戏设置和本机队伍"
+	elif page==GRAPHICS:
 		title="设置  /  画面"
 		labels=GRAPHICS_LABELS
 		values=[AA.LABELS[aa.mode],"开" if game.lights.dof else "关","开" if game.lights.mist_enabled else "关"]
@@ -318,18 +344,38 @@ func settings(ui:Control,game:Node):
 			if i==aa.mode:ui.word("使用中",942,y,19,col,HORIZONTAL_ALIGNMENT_RIGHT)
 		else:
 			ui.word(values[i],933,y,24,col,HORIZONTAL_ALIGNMENT_RIGHT)
+	if page==SAVES:
+		var info:=["将存档带到另一台电脑。请使用新文件名。","导入前请先关闭其他游戏窗口。","每天保留一份，另有升级及导入前的备份。","可以手动复制备份，或将其保存到其他设备。"]
+		ui.word(info[row],330,478,20,ui.PINE)
 	if page==GRAPHICS:
 		var notes:=[AA_NOTES[aa.mode],"让焦点前后的景物逐渐模糊","显示远处的薄雾和灯光周围的雾气"]
 		ui.word(notes[row] if aa.saved else "保存失败，抗锯齿仅在本次游戏中生效",330,470,21,ui.PINE)
 	ui.rule(310,515,660)
-	ui.word(hint,330,565,20,ui.SUB)
+	ui.word(hint,330,565,20,ui.SUB,HORIZONTAL_ALIGNMENT_LEFT,620)
+
+func confirm_import(ui:Control,game:Node):
+	ui.panel(Rect2(324,170,632,316))
+	ui.word("导入存档？",366,234,36)
+	ui.wind(Rect2(739,180,175,81),true)
+	ui.rule(366,258,548)
+	var pending:Dictionary=game.saves.pending
+	ui.word(str(pending.file).get_file().left(36),366,293,19,ui.PINE,HORIZONTAL_ALIGNMENT_LEFT,540)
+	ui.word("将导入 %d 份队伍，并替换设置和旅行进度。"%pending.teams,366,326,20)
+	ui.word("同名队伍会被替换，导入前会自动备份。",366,354,20)
+	for i in 2:
+		var r:=item_rect(i)
+		if row==i:
+			ui.draw_rect(r,Color.BLACK)
+			ui.arrow(r.position.x+20,r.get_center().y)
+		else:ui.draw_rect(r,ui.LINE,false,2)
+		ui.word(["取消","确认导入"][i],r.get_center().x,r.get_center().y+8,24,Color.WHITE if row==i else Color.BLACK,HORIZONTAL_ALIGNMENT_CENTER)
 
 func confirm_return(ui:Control,game:Node):
 	ui.panel(Rect2(324,212,632,262))
 	ui.word("返回标题界面？",366,278,36)
 	ui.wind(Rect2(739,222,175,81),true)
 	ui.rule(366,302,548)
-	var note:="重新选择训练家后，将从星纹夜市出发。"
+	var note:="返回时保存进度，可重新选择训练家。" if game.saves.active and not game.saves.blocked else "返回后可重新选择训练家。"
 	if game.online.connected:note="你将退出联机大厅。"+note
 	ui.word(note,366,344,20,ui.SUB)
 	for i in RETURN_ACTIONS.size():

@@ -17,7 +17,7 @@ final class Player {
     Trainer trainer;
     final Consumer<String> send;
     int slot, active = -1;
-    boolean online = true, ready;
+    boolean online = true, ready, computer;
     Order order, followUp;
     // 仅 VGC 同一名训练师的两个场位共用四个 Member，临时状态和行动仍按位置独立。
     Player partner;

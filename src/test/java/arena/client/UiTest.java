@@ -18,9 +18,10 @@ public class UiTest {
         var image=new BufferedImage(1120,700,BufferedImage.TYPE_INT_RGB);
         var g=image.createGraphics();panel.doLayout();panel.paint(g);g.dispose();return image;
     }
-    static void save(String label){
+    static void save(String label){save(label,0);}
+    static void save(String label,int player){
         if(folder==null)return;
-        try {ImageIO.write(render(panels[0]),"png",new File(folder,label+".png"));}
+        try {ImageIO.write(render(panels[player]),"png",new File(folder,label+".png"));}
         catch(IOException e){throw new UncheckedIOException(e);}
     }
     private static void verifyArt(String key,int w,int h){
@@ -699,6 +700,30 @@ public class UiTest {
         }
         System.out.println("PASS 2v2: 四名玩家均能通过精灵或状态栏选择自己使用剑舞");
     }
+    private static void surrenderVote()throws Exception{
+        finishPlayback(4);
+        for(boolean agree:new boolean[]{false,true}){
+            SwingUtilities.invokeAndWait(()->{
+                click(2,1045,30);click(2,465,455);
+            });
+            waitUntil(s->s.contest().surrender()==switch(s.me()){
+                case 0 -> State.Surrender.REQUEST;
+                case 2 -> State.Surrender.WAITING;
+                default -> State.Surrender.TEAM;
+            },4);
+            SwingUtilities.invokeAndWait(()->{
+                if(!agree){
+                    save("surrender-vote");
+                    save("surrender-waiting",2);
+                }
+                click(0,agree?635:415,412);
+            });
+            if(!agree)waitUntil(s->s.phase()==State.Phase.BATTLE&&s.contest().surrender()==State.Surrender.TEAM,4);
+        }
+        waitUntil(s->s.phase()==State.Phase.END&&s.winner()==1&&s.events().size()==1
+                &&s.events().get(0).text().contains("投降"),4);
+        System.out.println("PASS TCP 四端设置菜单、队友拒绝后继续、再次投票一致通过与同步判负");
+    }
     private static void restore(int port)throws Exception{
         SwingUtilities.invokeAndWait(()->{
             for(var p:panels)p.leave();
@@ -938,10 +963,12 @@ public class UiTest {
                 selfTarget();
                 if(get(0).backgroundId()==firstScene)throw new AssertionError("2v2 再战没有换图");
                 System.out.println("PASS 2v2 四端整局同步，再战换图 "+firstScene+" -> "+get(0).backgroundId());
+                surrenderVote();
                 restore(server.port());
                 duel(server.port());
                 expandedDuel(server.port());
                 replacementDuel(server.port());
+                WeatherUiTest.abilityOptions();
                 WeatherUiTest.duelWeather(server.port());
                 System.out.println("PASS Swing: 建房、加入、翻页、编队、首发、换人、四人出招、战斗结束、返回房间");
             }finally{SwingUtilities.invokeAndWait(()->{for(var p:panels)if(p!=null)p.leave();});}

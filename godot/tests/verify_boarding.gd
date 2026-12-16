@@ -61,10 +61,10 @@ func sweep(people:Dictionary,line:Array,fps:int):
 
 func _initialize():
 	geometry()
-	for p in [Vector2(-4.6,-21.55),Vector2(4.6,-21.55),Vector2(0,-19.1),Nav.PLATFORM]:
+	for p in [Vector2(-4.6,-21.55),Vector2(4.6,-21.55),Vector2(0,-19.1),Vector2(0,-18.1),Vector2(-4.69,-17.59),Vector2(4.69,-16),Nav.PLATFORM]:
 		check(Nav.can_board(Nav.support(p)),"expanded prompt")
-	for p in [Vector2(1.8,-21.3),Vector2(0,-22.1),Vector2(0,-18.1)]:
-		check(not Nav.can_board(Nav.support(p)),"exclude posts, track and bridge")
+	for p in [Vector2(1.8,-21.3),Vector2(0,-22.1),Vector2(0,-15.96),Vector2(4.71,-17),Vector2(1.4,-17.8)]:
+		check(not Nav.can_board(Nav.support(p)),"exclude posts, track and distant bridge")
 	var landing:=Nav.support(Board.CENTRE)
 	var people:={0:landing,1:landing,2:landing,3:landing}
 	for fps in [15,30,60,120]:
@@ -73,10 +73,13 @@ func _initialize():
 		sweep(people,[3],fps)
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=8118
-	for trial in 360:
+	for trial in 720:
 		for id in 4:
 			var p:=Vector2(rng.randf_range(-4.69,4.69),rng.randf_range(-21.76,-21.51))
 			if rng.randf()<.44:p=Vector2(rng.randf_range(-.75,.75),rng.randf_range(-21.49,-18.71))
+			if trial>=360:
+				if rng.randf()<.5:p=Vector2(rng.randf_range(-4.69,4.69),rng.randf_range(-17.59,-16.01))
+				elif absf(p.x)<.76:p.y=rng.randf_range(-21.49,-17.6)
 			people[id]=Nav.support(p)
 		var line:=people.keys()
 		line.sort_custom(func(a,b):

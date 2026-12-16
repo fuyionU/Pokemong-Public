@@ -28,6 +28,60 @@ func click(point:Vector2):
 	event.pressed=true
 	root.push_input(event,true)
 
+func check_wing(side:float):
+	var arena:=trip.arena
+	var camera:=arena.camera
+	var start:=Vector3(10.*side,.05,4.)
+	for input:Vector2 in [Vector2.UP,Vector2.DOWN,Vector2.LEFT,Vector2.RIGHT,Vector2(1.,-1.)]:
+		arena.hero.position=start
+		arena.stroll(Vector2.ZERO,0.,false)
+		check(camera.global_basis.z.x*side>.4,"sideline faces inwards")
+		# Check against the last rendered view while the camera is turning.
+		var initial_x:=camera.unproject_position(start).x
+		var aligned:=true
+		var smooth:=true
+		for i in 32:
+			var dt:=1./60.
+			var old:=camera.global_basis
+			var before:=arena.hero.position
+			var fov:=camera.fov
+			arena.stroll(input,dt,true)
+			var forward:=Vector3(-old.z.x,0.,-old.z.z).normalized()
+			var expected:=(old.x*input.x-forward*input.y).normalized()*6.4*dt
+			aligned=aligned and (arena.hero.position-before).distance_to(expected)<.0001
+			var turn:=old.z.angle_to(camera.global_basis.z)
+			smooth=smooth and turn<deg_to_rad(22.1)*dt and absf(camera.fov-fov)<16.*dt
+		if input.y==0.:
+			var x:=camera.unproject_position(arena.hero.position).x
+			check((x-initial_x)*input.x>0.,"strafe leads the camera on screen")
+		check(aligned,"camera-relative sprint "+str(input))
+		check(smooth,"bounded turn and zoom during sprint")
+
+func check_roaming():
+	var arena:=trip.arena
+	var camera:=arena.camera
+	var spawn:=arena.hero.position
+	# The last simulated boarding tick can still carry movement input.
+	arena.stroll(Vector2.ZERO,1.,false)
+	var entry:=camera.global_transform
+	check(entry.origin.distance_to(spawn)<7. and entry.origin.y<3.,"third-person arrival")
+	var fan:=Vector3(10.,2.4,-21.)
+	var depth:float=(camera.position-fan).dot(camera.global_basis.z)
+	check(camera.is_position_in_frustum(fan) and depth<arena.lens.dof_blur_far_distance,"front row in focus")
+	# Walk south to the LED view, then let the camera settle.
+	for i in 20:arena.stroll(Vector2.DOWN,1./30.,false)
+	for i in 44:arena.stroll(Vector2.ZERO,1./30.,false)
+	for panel in [Vector3(-11.,22.,-15.),Vector3(0.,26.25,-17.66),Vector3(11.,22.,-15.)]:
+		var pixel:=camera.unproject_position(panel)
+		check(Rect2(32,90,1216,270).has_point(pixel),"LED above the field and clear of the HUD")
+	check(camera.unproject_position(arena.hero.position).y<630.,"shoes above walking hint")
+	await capture("ring")
+	check_wing(-1.)
+	check_wing(1.)
+	arena.hero.position=spawn
+	arena.stroll(Vector2.UP,0.,false)
+	check(camera.position.distance_to(entry.origin)<.01,"return to the same arrival shot")
+
 func check_projection():
 	var arena:=trip.arena
 	var camera:=arena.camera
@@ -37,6 +91,7 @@ func check_projection():
 		if "细砂面" in piece.name:floor_present=true
 		if "对阵位" in piece.name or "红白精灵球" in piece.name:markings+=1
 	check(floor_present and markings==0,"continuous floor with no painted battle discs")
+	check(is_equal_approx(arena.lens.dof_blur_amount,.10),"restore combat depth of field")
 	check(camera.position.is_equal_approx(Vector3(-19.7,4.5,12.75)),"low sideline shot")
 	var ground:=camera.unproject_position(Vector3(10.35,0.,0.))
 	check(absf(ground.y-284.)<18. and absf(ground.x-919.)<65.,"paving behind the far fighter")
@@ -67,6 +122,8 @@ func run():
 	var aa:=[root.use_taa,root.screen_space_aa,root.msaa_3d]
 	var original_aspect:=root.content_scale_aspect
 	trip=game.journey
+	var desk:=trip.desk
+	desk.history_path="user://test-reception-%d-%d.cfg"%[OS.get_process_id(),Time.get_ticks_usec()]
 	tap(KEY_J)
 	check(game.hud.choosing and not trip.busy,"trainer required")
 	tap(KEY_4)
@@ -145,6 +202,7 @@ func run():
 	check(not venue.near_clerk() and venue.people.visible and not trip.battle.visible,"free movement before battle")
 	tap(KEY_E)
 	check(trip.desk.page==trip.Desk.FLOOR,"cannot interact from spawn")
+	await check_roaming()
 	for i in 360:
 		var pos:=venue.solve(Vector2.from_angle(deg_to_rad(i))*60.)
 		if absf(pos.x)>17.681 or absf(pos.y)>10.681 or absf(pos.x)+absf(pos.y)>25.549:
@@ -152,12 +210,59 @@ func run():
 	for i in 20:game.simulate(.033,Vector2.UP)
 	check(venue.near_clerk(),"walk to centre")
 	await capture("court")
-	click(trip.desk.INTERACT.get_center())
-	check(trip.desk.page==trip.Desk.TALK,"click clerk prompt")
+	tap(KEY_ESCAPE)
+	check(desk.page==Trip.Desk.EXIT and desk.speech.reading,"exit question types out")
+	tap(KEY_2)
+	check(desk.page==Trip.Desk.EXIT and not desk.speech.reading and desk.index==0,"skip does not return to station")
+	tap(KEY_ESCAPE)
+	click(desk.INTERACT.get_center())
+	check(desk.page==Trip.Desk.SURPRISE and desk.count()==1,"click clerk prompt for the first time")
+	check(desk.speech.visible_text=="啊","first character from the trainer")
+	game.simulate(.1,Vector2.ZERO,true)
+	check(desk.speech.visible_text.length()>4 and desk.speech.reading,"fast reading at the desk")
+	click(desk.row(0).get_center())
+	check(not desk.speech.reading and desk.page==Trip.Desk.SURPRISE,"click only reveals question")
+	await capture("first-question")
+	tap(KEY_2)
+	check(desk.page==Trip.Desk.SURPRISE and not game.online.locked,"no premature entry or preparation")
+	click(desk.row(0).get_center())
+	check(desk.page==Trip.Desk.EXPLAIN and desk.count()==1,"click for explanation")
+	check(desk.speech.reading and not desk.has_met("bianca"),"explanation starts fresh")
+	for i in 30:game.simulate(.1)
+	check(not desk.speech.reading and desk.page==Trip.Desk.EXPLAIN,"natural finish does not advance")
+	await capture("first-explanation")
+	tap(KEY_ESCAPE)
+	check(desk.page==Trip.Desk.FLOOR and not desk.has_met("bianca"),"cancel before invitation")
+	tap(KEY_E)
+	check(desk.page==Trip.Desk.SURPRISE,"come back to unfinished introduction")
+	tap(KEY_SPACE)
+	tap(KEY_SPACE)
+	click(game.hud.DIALOGUE.get_center())
+	check(desk.page==Trip.Desk.EXPLAIN and not desk.has_met("bianca"),"reveal does not save early")
+	click(game.hud.DIALOGUE.get_center())
+	check(desk.page==Trip.Desk.INVITE and desk.has_met("bianca") and not game.online.locked,"invite only after explanation")
+	tap(KEY_ENTER)
+	check(desk.page==Trip.Desk.INVITE and not game.online.locked and not desk.speech.reading,"skip never starts battle")
+	await capture("first-invitation")
+	var reloaded:=Trip.Desk.new()
+	reloaded.history_path=desk.history_path
+	check(reloaded.has_met("bianca") and not reloaded.has_met("hilbert"),"saved per trainer across launches")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(desk.history_path))
+	tap(KEY_ESCAPE)
+	tap(KEY_E)
+	check(desk.page==Trip.Desk.TALK and desk.dialogue(venue.hero.key)=="嗨，白露。欢迎来星弧。你准备好了吗？","return visit")
+	tap(KEY_DOWN)
+	check(desk.speech.reading and desk.index==0,"no selection before the line finishes")
+	tap(KEY_2)
+	check(desk.page==Trip.Desk.TALK and desk.index==0 and not desk.speech.reading,"number key only reveals greeting")
 	await capture("reception")
 	tap(KEY_DOWN)
 	tap(KEY_ENTER)
 	check(trip.desk.page==trip.Desk.PREP,"preparation menu")
+	check(trip.desk.count()==4,"no grouping in solo battle")
+	check(desk.speech.reading,"preparation prompt types out")
+	click(game.hud.REPLIES.get_center())
+	check(desk.page==Trip.Desk.PREP and not desk.speech.reading,"reveal without opening editor")
 	await capture("prepare")
 	for i in 4:
 		click(trip.desk.row(i).get_center())
@@ -174,6 +279,7 @@ func run():
 		check(trip.mode==Trip.Mode.ROAM and trip.desk.page==trip.Desk.PREP,"return from editor")
 		check(root.content_scale_aspect==original_aspect and trip.battle.position==Vector2.ZERO,"restore camera aspect and input origin")
 	tap(KEY_ESCAPE)
+	tap(KEY_SPACE)
 	tap(KEY_UP)
 	tap(KEY_ENTER)
 	await wait_mode(Trip.Mode.PLAY)
@@ -197,6 +303,8 @@ func run():
 	while trip.mode==Trip.Mode.PLAY and trip.battle.frames<frame+3:await process_frame
 	await capture("battle")
 	click(Vector2(1236,41))
+	tap(KEY_DOWN) # 设置 → 离开
+	tap(KEY_ENTER)
 	tap(KEY_RIGHT)
 	tap(KEY_ENTER)
 	start=Time.get_ticks_msec()

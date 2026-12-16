@@ -36,7 +36,7 @@ def battle_release():
         for p in paths:
             out.write(p,prefix+p.relative_to(root).as_posix(),compress_type=ZIP_STORED if p==jar else ZIP_DEFLATED)
         out.writestr(prefix+'开始游戏.txt','完整解压后进入 launch/macos 或 launch/windows，打开「赛制对战」。需要 Java 17 或更高版本。\n'
-                    '训练师选角版使用 STATE18，请同步更新服务器与客户端。F8 切换静音。直接单人试打请选择「示例练习」。本机两人双打请打开「本机64双打」。\n'
+                    '对战设置版使用 STATE20，请同步更新服务器与客户端。F8 切换静音。直接单人试打请选择「示例练习」。本机两人双打请打开「本机64双打」。\n'
                     '操作和规则见 docs/battle/formats/启动指南.md 与 index.html。\n')
     with ZipFile(package) as z:
         assert not z.testzip()
@@ -56,10 +56,13 @@ app = plistlib.loads((root / 'tools/starbrook/Info.plist').read_bytes())
 version = app['CFBundleShortVersionString']
 if not re.fullmatch(r'\d+\.\d+\.\d+', version) or app['CFBundleVersion'] != version:
     raise ValueError('星涧驿应用版本号不一致')
-for file, field in [('project.godot', 'config/version'), ('export_presets.cfg', 'application/version'),
-                    ('export_presets.cfg', 'application/short_version')]:
-    if f'{field}="{version}"' not in project[file].read_text(encoding='utf-8').splitlines():
-        raise ValueError(f'{file} 的 {field} 与应用版本 {version} 不一致')
+for file, field, expected in [('project.godot', 'config/version', version),
+                              ('export_presets.cfg', 'application/version', version),
+                              ('export_presets.cfg', 'application/short_version', version),
+                              ('export_presets.cfg', 'application/file_version', version + '.0'),
+                              ('export_presets.cfg', 'application/product_version', version + '.0')]:
+    if f'{field}="{expected}"' not in project[file].read_text(encoding='utf-8').splitlines():
+        raise ValueError(f'{file} 的 {field} 应为 {expected}')
 release = root / f'dist/pokepang-{version}.zip'
 release.parent.mkdir(exist_ok=True)
 prefix = 'Poképong/'
@@ -85,7 +88,7 @@ with ZipFile(jar) as game:
     assert {name for name in game.namelist() if name.startswith('art/weather/') and name.endswith('.png')} == {
         f'art/weather/{w}.png' for w in ('sunny','rain','sandstorm','hail','fog')}
     assert all(f'art/landscapes/{n:02}.png' in game.namelist() for n in range(1,21))
-    assert len(game.read('weather-abilities.tsv').decode().splitlines()) == 34
+    assert len(game.read('second-abilities.tsv').decode().splitlines()) == 261
     assert not game.testzip()
     fx = [line.split('\t') for line in game.read('fx/catalog.tsv').decode().splitlines() if not line.startswith('#')]
     assert len(fx) == 387 and sum(int(row[4]) for row in fx) == 26199

@@ -4,6 +4,7 @@ extends SceneTree
 
 const Game = preload("res://main.gd")
 const Scene = preload("res://starbrook.tscn")
+const Desk = preload("res://arena/reception.gd")
 const Cast = preload("res://actors/cast.gd")
 const Nav = preload("res://map/walkways.gd")
 const FontFace = preload("res://system/interface.gd").PIXELS
@@ -17,7 +18,13 @@ var game:Game
 var checks:=0
 var errors:=0
 var paths:=0
+var continuations:=0
+var openings:Dictionary={}
+var leads:=0
+var invitations:=0
+var endings:Dictionary={}
 var glyphs:Dictionary={}
+var turns:=0
 
 func _initialize() -> void:
 	call_deferred("run")
@@ -51,12 +58,60 @@ func text_fits(value:String, size:int, width:int) -> void:
 			glyphs[c]=true
 			check(FontFace.has_char(c.unicode_at(0)),"missing glyph "+c)
 
+func check_typing() -> void:
+	var speech:=preload("res://system/typewriter.gd").new()
+	speech.start("甲乙，丙\n丁戊己庚辛")
+	check(speech.visible_text=="甲","first glyph appears immediately")
+	speech.tick(speech.LETTER_TIME,false)
+	check(speech.visible_text=="甲乙","one glyph per normal step")
+	speech.tick(speech.LETTER_TIME*2,false)
+	check(speech.visible_text=="甲乙，","comma pause")
+	speech.tick(.05,false)
+	check(speech.visible_text=="甲乙，丙","resume after punctuation")
+	speech.tick(speech.LETTER_TIME,false)
+	check(speech.visible_text=="甲乙，丙\n丁","no blank tick at a line break")
+	speech.tick(1.,false)
+	check(not speech.reading and speech.visible_text==speech.text,"natural completion")
+	speech.start("甲乙丙丁戊己庚辛")
+	speech.tick(speech.LETTER_TIME,true)
+	check(speech.visible_text=="甲乙丙丁戊","four times speed")
+	speech.start("甲乙丙丁戊己庚辛")
+	for i in 8:speech.tick(speech.LETTER_TIME*.5,false)
+	check(speech.visible_text=="甲乙丙丁戊","frame rate independent reveal")
+	check(speech.reveal() and not speech.reveal(),"skip once")
+	speech.start("")
+	check(not speech.reading and speech.visible_text=="","empty line")
+	text_fits("E  显示全文",24,268)
+	text_fits("按住 Shift 快读",20,268)
+
+func read_line() -> void:
+	var hud:=game.hud
+	var chat:=hud.chat
+	var line:=chat.line
+	var options:=chat.options.duplicate()
+	check(chat.speech.reading and chat.speech.visible_text==line.left(1),"restart at first character")
+	tap(KEY_RIGHT)
+	check(chat.selected==0,"no invisible selection")
+	match turns%5:
+		0:tap(KEY_E)
+		1:tap(KEY_SPACE)
+		2:tap(KEY_ENTER)
+		3:click(hud.DIALOGUE.get_center())
+		4:click(hud.response_rect(1).get_center())
+	turns+=1
+	check(not chat.speech.reading and chat.speech.visible_text==line,"reveal without advancing")
+	check(chat.line==line and chat.options==options and chat.selected==0,"skip preserves choices")
+
 func inspect_turn(guest:String, count:int) -> void:
 	var hud:=game.hud
 	check(hud.speaker==Cast.GUESTS[guest] and hud.contact.key==guest,"wrong speaker "+guest)
 	check(hud.chat.options.size()==count and hud.chat.selected==0,"option count or focus")
-	text_fits(hud.chat.line,24,958)
-	for reply in hud.chat.options: text_fits(reply,22,426)
+	read_line()
+	text_fits(hud.chat.line,24,772)
+	for reply in hud.chat.options:
+		check(not "\n" in reply,"single-line option")
+		text_fits(reply,24,268)
+	if count==2: check(hud.chat.options[0]!=hud.chat.options[1],"different choices")
 
 func visit(guest:String) -> void:
 	game.foot=Nav.support(CONTACTS[guest])
@@ -68,8 +123,14 @@ func visit(guest:String) -> void:
 	inspect_turn(guest,2)
 	var first:=hud.chat.line
 	check(game.player.nameplate in first,"greeting uses chosen name")
-	if guest=="alder" and game.player.key=="cheren": check("5号道路" in first,"Cheren's history")
-	if guest=="elesa" and game.player.key=="bianca": check("雷文市" in first,"Bianca's history")
+	var normalized:=first.replace(game.player.nameplate,"")
+	check(not openings.has(normalized),"trainer-specific opening "+guest)
+	openings[normalized]=true
+	check(not hud.chat.visited(guest),"first visit")
+	var initial:=hud.chat.options.duplicate()
+	var npc_leads:=guest not in ["cilan","elesa"]
+	if guest=="elesa" and game.player.key=="bianca":
+		check("爸爸" not in first and "爸爸" in initial[1],"Bianca chooses whether to bring up her father")
 	var foot:=game.foot
 	tap(KEY_G)
 	game.simulate(.1,Vector2.RIGHT)
@@ -78,16 +139,47 @@ func visit(guest:String) -> void:
 	tap(KEY_ESCAPE)
 	check(hud.speaker=="" and hud.chat.options.is_empty(),"cancel")
 	tap(KEY_E)
-	check(first==hud.chat.line,"cancelling leaves no memory")
+	check(first==hud.chat.line and not hud.chat.visited(guest),"cancelling leaves no memory")
+	check(hud.chat.options==initial,"greeting options restored")
+	game.simulate(.1)
+	var normal:=hud.chat.speech.visible_text.length()
+	check(normal>1 and normal<first.length(),"town ticks while speaking")
+	tap(KEY_ESCAPE)
+	check(not hud.chat.speech.reading and hud.speaker=="","cancel during reveal")
+	tap(KEY_E)
+	game.simulate(.1,Vector2.ZERO,true)
+	check(hud.chat.speech.visible_text.length()>normal,"Shift speeds up town speech")
+	if hud.chat.speech.reading:tap(KEY_E)
+	# A greeting is reversible. Both replies should get their own response.
+	if npc_leads:
+		var lead_lines:Dictionary={}
+		for i in 2:
+			click(hud.response_rect(i).get_center())
+			inspect_turn(guest,2)
+			check(hud.chat.options!=initial and not hud.chat.visited(guest),"small talk before the main topic")
+			if guest=="alder" and game.player.key=="cheren":
+				check("5号道路" in hud.chat.line,"Alder brings up Cheren's history")
+			lead_lines[hud.chat.line]=true
+			leads+=1
+			tap(KEY_ESCAPE)
+			tap(KEY_E)
+			check(hud.chat.line==first and hud.chat.options==initial,"restart without recording a greeting")
+			read_line()
+		check(lead_lines.size()==2,"distinct responses to both greetings")
+	else:
+		invitations+=1
 	var outcomes:Dictionary={}
 	var greetings:Dictionary={}
 	for topic in 2:
 		for reply in 2:
+			if topic==0 and reply==0 and npc_leads:
+				tap(KEY_E)
+				inspect_turn(guest,2)
 			if topic==1: tap(KEY_RIGHT)
 			tap(KEY_ENTER)
 			inspect_turn(guest,2)
 			if guest=="elesa" and game.player.key=="bianca" and topic==1:
-				check("白露" in hud.chat.line,"Elesa recalls Bianca's father")
+				check("雷文市" in hud.chat.line and "爸爸" in hud.chat.line,"Elesa recalls Bianca's father")
 			if guest=="alder" and game.player.key=="cheren" and topic==0:
 				check("黑连" in hud.chat.line,"Alder recalls the question")
 			click(hud.response_rect(reply).get_center())
@@ -100,9 +192,57 @@ func visit(guest:String) -> void:
 			check(hud.chat.line!=first,"revisit remembers response")
 			greetings[hud.chat.line]=true
 			paths+=1
+			var callback:=hud.chat.line
+			var choices:=hud.chat.options.duplicate()
+			# Switching topics and backing out must preserve the pending line.
+			click(hud.response_rect(1-topic).get_center())
+			inspect_turn(guest,2)
+			tap(KEY_ESCAPE)
+			tap(KEY_E)
+			check(hud.chat.line==callback and hud.chat.options==choices,"cancel preserves follow-up")
+			read_line()
+			if topic: tap(KEY_RIGHT)
+			tap(KEY_ENTER)
+			inspect_turn(guest,0)
+			check(not endings.has(hud.chat.line),"distinct follow-up ending "+guest)
+			endings[hud.chat.line]=true
+			continuations+=1
+			tap(KEY_E)
+			tap(KEY_E)
+			inspect_turn(guest,2)
+			check(hud.chat.visited(guest) and hud.chat.line!=callback and hud.chat.line!=first,"follow-up consumed")
+			check(hud.chat.options[topic]!=choices[topic] and hud.chat.options[1-topic]==choices[1-topic],"both topics available again")
 	check(outcomes.size()==4 and greetings.size()==4,"distinct replies and callbacks for "+guest)
 	click(hud.EXIT_CHAT.get_center())
 	check(hud.contact==null and hud.speaker=="","mouse exit")
+
+func check_trainer_memory() -> void:
+	# Same scene, as when returning to the title and selecting another trainer.
+	var chat:=preload("res://actors/conversation.gd").new()
+	var callbacks:Dictionary={}
+	for trainer in Cast.PLAYERS:
+		chat.begin("elesa",trainer)
+		check(Cast.PLAYERS[trainer] in chat.line,"fresh conversation after trainer change")
+		chat.advance()
+		chat.advance()
+		chat.finish()
+		chat.begin("elesa",trainer)
+		callbacks[trainer]=chat.line
+		chat.finish()
+	for trainer in Cast.PLAYERS:
+		chat.begin("elesa",trainer)
+		check(chat.line==callbacks[trainer],"recover trainer's own branch")
+		chat.selected=1
+		chat.advance()
+		check(chat.options.size()==2,"other topic available")
+		chat.advance()
+		chat.finish()
+		chat.begin("elesa",trainer)
+		check(chat.line!=callbacks[trainer],"new completed topic replaces prior callback")
+		chat.selected=1
+		chat.advance()
+		check(chat.options.is_empty(),"follow-up now on second topic")
+		chat.finish()
 
 func check_lantern(sheet:Texture2D) -> void:
 	var player:=game.player
@@ -151,6 +291,7 @@ func check_lantern(sheet:Texture2D) -> void:
 	game.update_scene()
 
 func run() -> void:
+	check_typing()
 	check(Cast.PLAYERS.values()==["斗也","斗子","黑连","白露"],"four fixed Chinese names")
 	for i in Cast.PLAYERS.size():
 		game=Scene.instantiate()
@@ -158,6 +299,19 @@ func run() -> void:
 		root.add_child(game)
 		var hud:=game.hud
 		var id:String=Cast.PLAYERS.keys()[i]
+		var desk:=game.journey.desk
+		desk.history_path=""
+		for page in [Desk.SURPRISE,Desk.EXPLAIN,Desk.INVITE,Desk.TALK]:
+			desk.page=page
+			var speech:=desk.dialogue(id)
+			text_fits(speech,24,772)
+			if page in [Desk.SURPRISE,Desk.EXPLAIN]:
+				check(speech.count("\n")==1 and desk.count()==1,"two spoken lines and only Continue")
+			if page==Desk.SURPRISE:check("小菊儿" in speech and "怎么" in speech,"trainer asks why")
+			if page==Desk.EXPLAIN:check("海报" in speech,"Elesa explains her appearance")
+			if page==Desk.INVITE:check(speech.ends_with("要来竞技吗？"),"invitation")
+			if page==Desk.TALK:check(speech=="嗨，%s。欢迎来星弧。你准备好了吗？"%Cast.PLAYERS[id],"exact repeat greeting")
+		desk.page=Desk.FLOOR
 		tap(KEY_G)
 		tap(KEY_F)
 		tap(KEY_ESCAPE)
@@ -202,5 +356,10 @@ func run() -> void:
 		game.enter_lobby()
 		check(hud.trainer==id and game.player.key==id and game.clock.phase==0,"no in-lobby reselection")
 		game.free()
-	print("LOBBY ",paths," paths, ",checks," checks, ",errors," failures")
+	check_trainer_memory()
+	check(paths==96 and continuations==paths,"all player/guest conversations")
+	check(leads==32 and invitations==8,"both styles of opening")
+	print("OPENINGS ",leads," NPC replies, ",invitations," player-led pairs")
+	print("TYPING ",turns," utterances")
+	print("LOBBY ",paths," paths, ",continuations," follow-ups, ",checks," checks, ",errors," failures")
 	quit(1 if errors else 0)

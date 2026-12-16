@@ -168,7 +168,6 @@ def add_forms(pokemon, moves, roster, pools, copies, source):
                 raise ValueError(f"形态习得表无效 {key}")
             initial = FORM_PRESETS.get(key, base[dex][11:])
             if dex == 479:
-                types = ["ELECTRIC", "GHOST"]  # 白金版家电形态仍为电／幽灵
                 special, = pool - set(pet["learnset"]["obtainable_move_ids"])
                 initial = [special, 85, 247, 86]
             if not set(initial) <= pool or len(set(initial)) != len(initial) or len(initial) != min(4, len(pool)):

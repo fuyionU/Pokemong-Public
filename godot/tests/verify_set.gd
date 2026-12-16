@@ -101,6 +101,48 @@ func check_skywalk_caps(town:Node3D) -> void:
 						area+=(b-a).cross(c-a).length()*.5
 			check(absf(area-size.x*size.z)<.001,"one pier cap surface at %s (%.4f m²)"%[centre,area])
 
+# Probe the visible surface across both plank-to-paving seams. A bank
+# rock can poke through the deck even when the walk field is flat.
+func check_freight_landings(town:Node3D) -> void:
+	for side in [-1,1]:
+		var centre:=Vector3(8.*side,0.,14.)
+		var area:=AABB(centre-Vector3(1.,.1,1.1),Vector3(2.,.5,2.2))
+		var faces:=PackedVector3Array()
+		for part in town.get_children():
+			if area.intersects(part.transform*part.get_aabb()):
+				faces.append_array(part.transform*part.mesh.get_faces())
+		var surface:=TriangleMesh.new()
+		check(surface.create_from_faces(faces),"freight landing geometry at "+str(centre))
+		var highest:=-INF
+		for x in range(-20,21):
+			for z in range(-22,23):
+				var point:=centre+Vector3(x,0,z)*.05
+				var hit:=surface.intersect_segment(point+Vector3.UP*.4,point+Vector3.DOWN*.1)
+				if hit:highest=maxf(highest,hit.position.y)
+		check(highest>=.019 and highest<=.025,"freight landing at %s, top %.4f m"%[centre,highest])
+
+# Probe the exported roof rather than the source control points. Check that
+# the new shopfront pieces leave room for the two swinging door leaves.
+func check_fronts(town:Node3D) -> void:
+	var canopy:=PackedVector3Array()
+	var doorway:=AABB(Vector3(-24.12,.21,6.45),Vector3(1.3,2.04,.88))
+	var clear:=true
+	for piece in town.get_children():
+		if piece.name.begins_with("15_") or piece.name.begins_with("13_"):
+			canopy.append_array(piece.transform*piece.mesh.get_faces())
+		if piece.name.begins_with("Bakehouse_"):
+			var faces:PackedVector3Array=piece.transform*piece.mesh.get_faces()
+			for i in range(0,faces.size(),3):
+				var bounds:=AABB(faces[i],Vector3.ZERO).expand(faces[i+1]).expand(faces[i+2])
+				if bounds.intersects(doorway):clear=false
+	check(clear,"new shopfront clear of both door leaves")
+	var roof:=TriangleMesh.new()
+	check(roof.create_from_faces(canopy),"station awning mesh")
+	for x in [19.,20.,21.,22.,23.]:
+		var hit:=roof.intersect_segment(Vector3(x,9.1,-8.44),Vector3(x,7.8,-8.44))
+		var rise:float=.89*maxf(0.,1.-pow((x-21.)/1.6,2.))
+		check(not hit.is_empty() and absf(hit.position.y-8.016-rise)<.09,"vault and standing seams at "+str(x))
+
 func _initialize() -> void:
 	var town:=Scene.instantiate()
 	if not town.has_meta("blender"):
@@ -163,6 +205,7 @@ func _initialize() -> void:
 	check(textures_ok and surfaces>0 and glowing>0,"textured landmarks and luminous windows")
 	check(flames>0,"braziers")
 	check(sizes_ok,"bowl radii from Blender sockets")
+	if town.has_node("Arcade_102"):check_fronts(town)
 	if spec.has("rail"):
 		check(tree_count==spec.rail.trees and tree_count==14 and tree_detail,"street oak detail behind the railway")
 		check(spec.rail.intersections==0 and spec.rail.leaves_m>.45,"full train path clear, including leaf motion")
@@ -184,6 +227,7 @@ func _initialize() -> void:
 		check(spec.points.size()==72 and spec.camera.lens_mm==43.,"Starbrook III lights and lens")
 	if town.has_node("LeftDoor") or town.has_node("MillFrame"):
 		check_frame(town)
+		check_freight_landings(town)
 	if args.is_empty() or spec.sha256==IIID or town.has_node("LeftDoor") or town.has_node("MillFrame"):
 		check_wheel(town)
 	if spec.sha256 in [IIID,"5734a94fcbc89395c5ad1117abc17ec8a9380c2f9f65d328709db7f746b3d31b",

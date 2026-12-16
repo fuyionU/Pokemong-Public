@@ -38,6 +38,7 @@ func run():
 	root.add_child(game)
 	var sound=game.sound
 	var trip=game.journey
+	trip.desk.history_path=""
 	check(sound.output_enabled,"pass -- verify-audio")
 	epoch=Time.get_ticks_msec()
 	sound.played.connect(func(key:String):
@@ -83,6 +84,11 @@ func run():
 		return
 	for i in 20:game.simulate(.033,Vector2.UP)
 	tap(KEY_E)
+	for i in 2:
+		tap(KEY_SPACE)
+		tap(KEY_ENTER)
+	tap(KEY_SPACE)
+	check(trip.desk.page==Trip.Desk.INVITE,"invited to battle")
 	tap(KEY_ENTER)
 	await play_for(.7)
 	check(trip.mode==Trip.Mode.PLAY,"connected Java match")
@@ -111,6 +117,8 @@ func run():
 	await play_for(10.)
 	tap(KEY_ESCAPE)
 	await play_for(.12)
+	tap(KEY_DOWN) # 设置 → 离开
+	tap(KEY_ENTER)
 	tap(KEY_RIGHT)
 	await play_for(.12)
 	tap(KEY_ENTER)

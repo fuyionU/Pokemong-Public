@@ -283,7 +283,7 @@ final class BattleHud {
         int width=MOVE_W+i*16+(selected?32:0);
         return new java.awt.Rectangle(W+inset-width,MOVE_Y+i*MOVE_STEP,width,MOVE_H);
     }
-    void duelHeader(State state,Playback playback,long deadline,String room,Runnable help,Runnable leave){
+    void duelHeader(State state,Playback playback,long deadline,String room){
         var sky=playback.active()?playback.sky:state.sky();
         if(sky.weather()!=arena.model.Weather.CLEAR){
             WeatherArt.badge(ui,sky,WEATHER_X);
@@ -291,7 +291,7 @@ final class BattleHud {
             BattleGlyph.cut(ui,WEATHER_X,13,151,38,15,15,DEEP);
             ui.center(room,WEATHER_X+75,32,18,PAPER);
         }
-        int x=690+ui.inset(), y=8, w=W+ui.inset()-x;
+        int x=726+ui.inset(), y=8, w=W+ui.inset()-x;
         BattleGlyph.cut(ui,x,y,30,50,21,21,ACCENT);
         BattleGlyph.cut(ui,x+14,y,w-14,50,21,0,DEEP);
         int turn=playback.active()?playback.round:state.round();
@@ -304,15 +304,14 @@ final class BattleHud {
             long t=Math.max(0,(deadline-System.nanoTime()+999_999_999)/1_000_000_000);
             secondsLeft.draw(String.format(java.util.Locale.ROOT,"%02d:%02d",t/60,t%60),timer,y+25,25,t>10?ACCENT:0xff8774,true);
         }
-        int edge=W+ui.inset();
-        ui.rect(edge-171,y+12,2,26,0x6b706b);
-        headButton(edge-165,y,"规则",help);
-        headButton(edge-85,y,"离开",leave);
     }
-    private void headButton(int x,int y,String text,Runnable action){
-        boolean over=ui.hot(x,y,78,50,action);
-        if(over)BattleGlyph.cut(ui,x,y+6,78,38,12,12,ACCENT);
-        ui.center(text,x+39,y+25,20,over?DEEP:PAPER);
+    void settingsButton(boolean duel,Runnable open){
+        int x=duel?W+ui.inset()-122:986,y=duel?8:6;
+        ui.rect(x-6,y+12,2,26,0x6b706b);
+        boolean over=ui.hot(x,y,116,50,open);
+        if(over)BattleGlyph.cut(ui,x,y+6,116,38,12,12,ACCENT);
+        BattleGlyph.gear(ui,x+33,y+25,over?DEEP:ACCENT);
+        ui.center("设置",x+76,y+25,20,over?DEEP:PAPER);
     }
     private void key(String key,String text,int x,int w,Runnable run){
         boolean over=ui.hot(x,KEYS_Y,w,46,run);

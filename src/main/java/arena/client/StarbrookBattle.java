@@ -120,7 +120,7 @@ public final class StarbrookBattle {
     }
 
     private void serve() throws Exception {
-        var in=new BufferedReader(new InputStreamReader(System.in,StandardCharsets.US_ASCII));
+        var in=new BufferedReader(new InputStreamReader(System.in,StandardCharsets.UTF_8));
         var out=new DataOutputStream(new BufferedOutputStream(new FileOutputStream(FileDescriptor.out)));
         var queue=new java.util.ArrayList<String>();
         try{

@@ -26,6 +26,14 @@ final class BattleGlyph {
         ui.rect(x+3,y+3,w-6,h-6,c);
         ui.rect(x,y+6,w,h-12,c);
     }
+    private static final int[] GEAR={
+        0b00001110000,0b01001110010,0b01111111110,0b00111111100,
+        0b11110001111,0b11110001111,0b11110001111,
+        0b00111111100,0b01111111110,0b01001110010,0b00001110000};
+    static void gear(CanvasPanel ui,int x,int y,int color){
+        for(int j=0;j<11;j++)for(int i=0;i<11;i++)
+            if((GEAR[j]&(1<<i))!=0)ui.rect(x-11+i*2,y-11+j*2,2,2,color);
+    }
     static void arrow(CanvasPanel ui,int x,int y,int c){
         for(int i=0;i<4;i++)ui.rect(x+i*3,y-10+i*3,3,21-6*i,c);
     }

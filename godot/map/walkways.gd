@@ -52,6 +52,9 @@ const BOXES := [
 	[23.66,26.21,-5.62,-4.31], [25.93,28.61,-9.28,-5.92],
 	[16.64,18.28,-8.27,-7.19], [23.94,25.27,-7.47,-6.74],
 	[-10.29,-7.91,-19.44,-18.1], [7.9,10.3,-19.44,-18.1],
+	# The station rises through the upper east terrace. Allow .63 m for
+	# the sprite and lamp around the projecting bay and the rear wall.
+	[14.85,16.26,-17.18,-14.], [15.63,19.,-17.68,-14.],
 ]
 # Radius includes the body. Fixed NPCs are supplied separately.
 const POSTS := [
@@ -89,9 +92,12 @@ const EXPRESS := [
 # Beyond the lamp posts the landing extends to both sides of the stair.
 # Keep the footprint and tread heights in sync with Station.Guest.atPlatform.
 const LANDING_Z := -21.56
-const BOARD_LIMIT := -18.70
+const BRIDGE_EDGE := -17.60
+const BOARD_LIMIT := -16.00
 static func can_board(p:Vector3) -> bool:
-	return p.z<=BOARD_LIMIT and p.z>=-21.77 and absf(p.x)<=4.70 and p.y>8. and absf(p.y-_height(xz(p)))<.01
+	if p.z>BOARD_LIMIT or p.z< -21.77 or absf(p.x)>4.70:return false
+	if p.z> -21.50 and p.z<BRIDGE_EDGE and absf(p.x)>.76:return false
+	return p.y>8. and absf(p.y-_height(xz(p)))<.01
 
 const SOUTH := [
 	Vector2(-23,12),Vector2(-20,14),Vector2(6.82,14),Vector2(20,14),Vector2(20,7),
