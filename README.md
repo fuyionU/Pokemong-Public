@@ -27,7 +27,7 @@ Pokémong 为爱好者独立制作的非官方同人作品，仅供个人学习�
 
 **五、权利异议与处理**
 
-如权利人或其授权代表认为本项目存在侵权、署名遗漏或来源标注错误，请通过[本仓库的 Issues](https://github.com/fuyionU/Pokemong/issues)联系维护者，说明涉及的内容、所在位置、权利依据及处理请求。维护者将及时核查，并视情况更正署名、替换或移除相关内容。请勿在公开留言中提交敏感个人信息。
+如权利人或其授权代表认为本项目存在侵权、署名遗漏或来源标注错误，请通过[本仓库的 Issues](https://github.com/fuyionU/Pokemong-Public/issues)联系维护者，说明涉及的内容、所在位置、权利依据及处理请求。维护者将及时核查，并视情况更正署名、替换或移除相关内容。请勿在公开留言中提交敏感个人信息。
 
 <!-- 维护约定：以上声明始终置于 README 首部。项目标题、版本更新、下载链接及其他内容均须置于本分隔线之后。 -->
 
@@ -35,7 +35,7 @@ Pokémong 为爱好者独立制作的非官方同人作品，仅供个人学习�
 
 # Pokémong · v3.5
 
-> **下载试玩**　请从 [GitHub Releases](https://github.com/fuyionU/Pokemong/releases) 选择 Windows x64 或 macOS Apple 芯片版，完整解压后按包内说明启动。
+> **下载试玩**　请从 [GitHub Releases](https://github.com/fuyionU/Pokemong-Public/releases) 选择 Windows x64 或 macOS Apple 芯片版，完整解压后按包内说明启动。
 >
 > 仓库保留 Java 和 Godot 源码、规则数据、测试、工具及素材来源说明。运行所需的图片、音频、字体和二进制场景随对应平台的游戏包提供。单独克隆源码无法运行完整游戏，部分预览链接也需要本地资源。
 
