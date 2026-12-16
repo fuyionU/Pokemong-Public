@@ -39,6 +39,11 @@ public final class HiddenAbilityTest {
             check(Loadout.parse(b.encode()).equals(b)&&b.profile().hidden(pet)&&b.profile().ability(pet)==h.id(),pet.art());
             check(!Profile.abilityHelp(h.id()).contains("暂无")&&!Profile.abilityHelp(h.id()).isBlank(),"说明 "+h.id());
             for(var f:Format.values()){
+                if(f.blackWhite()){
+                    if(h.unreleased()||f.bannedSpecies(i)||f.bannedAbility(h.id())||h.maleOnly()&&b.profile().gender()!=1)
+                        check(!f.problem(b).isEmpty(),"黑白隐藏特性限制 "+f+" "+pet.art());
+                    continue;
+                }
                 boolean eligible=f.houseRules()&&!f.bannedSpecies(i);
                 check(f.problem(b).isEmpty()==eligible,f+" "+pet.art());
             }

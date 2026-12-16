@@ -234,7 +234,7 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
     private final FormatView formats=new FormatView(this);
     private Format selectedFormat=Format.FREE;
     private long gameEnds;
-    boolean allowHidden(){return state==null||state.format().houseRules();}
+    Format teamFormat(){return state==null?Format.FREE:state.format();}
     void chooseFormat(Format f){
         if(state!=null){
             if(state.me()==state.setup().host())send("FORMAT\t"+f.name());

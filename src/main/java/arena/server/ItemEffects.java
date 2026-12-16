@@ -65,7 +65,7 @@ final class ItemEffects {
     }
     static int priority(Player p,Battle b){
         if(p.item()==217&&b.chance(20))return 1;
-        if(p.item()==279||p.item()==316)return b.format.houseRules()?-1:-2;
+        if(p.item()==279||p.item()==316)return b.format.gen5Mechanics()?-1:-2;
         return p.ability()==100?-1:0;
     }
     static boolean powerHerb(Player p,Battle b){

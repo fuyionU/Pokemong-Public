@@ -85,7 +85,7 @@ final class Series {
             if(viewer==p)party=p.view().party();
             else if(!format.preview)party=List.of();
             else party=p.party.stream().sorted(Comparator.comparingInt(m->Roster.get(m.species).dex()))
-                    .map(m->State.Member.shown(m.species,1,1,"",format==Format.UXIE&&m.item>0?"携带道具":"")).toList();
+                    .map(m->State.Member.shown(m.species,1,1,"",(format==Format.UXIE||format.blackWhite())&&m.item>0?"携带道具":"")).toList();
             return new State.Unit(p.slot,p.name,p.online,true,locked(p),party.isEmpty()?-1:0,party,0,false,p.trainer);
         }
         if(phase==State.Phase.LOBBY&&viewer!=p)

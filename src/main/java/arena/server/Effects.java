@@ -135,8 +135,8 @@ final class Effects {
             case 150 -> {b.note(p,"什么也没发生。");return;}
             case 156 -> {
                 if(p.ability()==15||p.ability()==72||b.uproar()&&p.ability()!=43
-                        ||b.format.houseRules()&&p.ability()==102&&b.weather.effective()==Weather.SUN){b.fail(p);return;}
-                b.cure(p);a.status="睡眠";a.sleep=2;b.heal(p,p,p.maxHp(),m.name());return;
+                        ||b.format.gen5Mechanics()&&p.ability()==102&&b.weather.effective()==Weather.SUN){b.fail(p);return;}
+                b.cure(p);a.status="睡眠";a.initialSleep=a.sleep=2;b.heal(p,p,p.maxHp(),m.name());return;
             }
             case 160,176,293 -> {
                 var user=p;
@@ -238,7 +238,7 @@ final class Effects {
             }
             case 272,285 -> {
                 int own=p.baseAbility(),target=t.baseAbility();
-                if(own==121||target==121||target==25||id==285&&own==25||id==272&&target==36&&b.format.houseRules()||own==target){b.fail(p);return;}
+                if(own==121||target==121||target==25||id==285&&own==25||id==272&&target==36&&b.format.gen5Mechanics()||own==target){b.fail(p);return;}
                 v.ability=target;
                 if(id==285)w.ability=own;
                 gained(p);
@@ -292,10 +292,10 @@ final class Effects {
             case 375 -> {
                 String sent=a.status;
                 if(!b.inflict(p,t,sent,true,Battlefield.Origin.SHIFT)){b.fail(p);return;}
-                z.sleep=a.sleep;
-                if(b.format.houseRules())b.abilities.synchronize(p,t,sent);
+                z.initialSleep=z.sleep=a.sleep;
+                if(b.format.gen5Mechanics())b.abilities.synchronize(p,t,sent);
                 b.cure(p);
-                if(!b.format.houseRules())b.abilities.synchronize(p,t,sent);
+                if(!b.format.gen5Mechanics())b.abilities.synchronize(p,t,sent);
                 return;
             }
             case 377 -> {if(w.healBlock>0){b.fail(p);return;}w.healBlock=5;}

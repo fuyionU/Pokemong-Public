@@ -155,7 +155,7 @@ final class FormView {
                 guide("达摩狒狒  ·  战斗中变化","选择隐藏特性「达摩模式」，回合结束时 HP 低于一半会切换为火／超能。","HP 恢复至一半或以上、换下或结束对战时恢复普通模式。");
                 for(int id:new int[]{0,161})option(id==0?0:1,id==0?"普通特性 · 强行":"隐藏特性 · 达摩模式",
                         build.profile().alternate()==id,()->{
-                            if(id!=0&&!ui.allowHidden())throw new IllegalArgumentException("历史赛制禁用隐藏特性");
+                            if(id!=0&&!ui.teamFormat().hiddenAllowed(pet))throw new IllegalArgumentException("本赛制不能使用该隐藏特性");
                             team.apply(build.equip(build.profile().withAlternate(id)),-1);
                         });
             }

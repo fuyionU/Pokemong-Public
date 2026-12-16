@@ -224,7 +224,8 @@ final class MoveEditor {
         if(abilitySlot(435,"普通 1",Profile.traits(pet).ability(),0,true))inspected=Profile.traits(pet).ability();
         if(abilitySlot(584,"普通 2",second,second,true))inspected=second;
         int h=Profile.hiddenFor(pet);
-        if(abilitySlot(733,"隐藏",h,h,ui.allowHidden()))inspected=h;
+        boolean allowed=ui.teamFormat().hiddenAllowed(pet);
+        if(abilitySlot(733,"隐藏",h,h,allowed))inspected=h;
         ui.tab("搜索道具",894,189,133,38,false,this::openPicker);
         var preview=held;
         for(int i=0;i<20&&itemPage*20+i<Profile.CHOICES.size();i++){
@@ -242,11 +243,11 @@ final class MoveEditor {
         ui.center((itemPage+1)+" / "+total,250,558,18,CYAN);
         ui.tab("下一页",314,539,100,38,false,itemPage+1>=total?null:()->scroll(1));
         boolean secret=hidden!=null&&inspected==h;
-        String label=secret?(ui.allowHidden()?"隐藏特性":"历史赛制禁用"):"普通特性";
-        if(secret&&hidden.unreleased())label+=ui.allowHidden()?" · 原版未解锁，本赛制可用":" · 原版未解锁";
-        if(secret&&hidden.maleOnly())label+=ui.allowHidden()?" · 原版仅雄性，本赛制不限":" · 原版仅雄性";
+        String label=secret?(allowed?"隐藏特性":"本赛制禁用"):"普通特性";
+        if(secret&&hidden.unreleased())label+=allowed?" · 原版未解锁，本赛制可用":" · 原版未解锁";
+        if(secret&&hidden.maleOnly())label+=ui.teamFormat().houseRules()?" · 原版仅雄性，本赛制不限":" · 仅限雄性";
         ui.fit(label+"  /  "+Profile.abilityName(inspected),451,543,16,573,
-                secret?(ui.allowHidden()?GOLD:PINK):CYAN);
+                secret?(allowed?GOLD:PINK):CYAN);
         ui.fit(Profile.abilityHelp(inspected),451,570,16,574,WHITE);
         ui.rect(85,592,945,2,LINE);
         ui.text(preview.name()+"    "+(preview.id()==0?"不携带道具":"投掷威力 "+preview.fling()),86,623,18,WHITE);

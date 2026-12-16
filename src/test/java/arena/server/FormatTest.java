@@ -49,7 +49,7 @@ public final class FormatTest {
             check(view[0].phase()==SELECT,"选出");
             check(view[0].at(1).party().size()==(f.preview?f.register:0),"预览");
             if(f.preview)for(var m:view[0].at(1).party())check(m.itemId()==0&&m.build().equals(Loadout.defaults(m.species())),"预览泄露配置");
-            for(int i=0;i<view.length;i++)choose(i,"0,1,2,3".substring(0,2*f.pick-1));
+            for(int i=0;i<view.length;i++)choose(i,"0,1,2,3,4,5".substring(0,2*f.pick-1));
         }
         check(view[0].phase()==BATTLE&&view[0].self().party().size()==f.pick,"实际数量");
         check(view[0].at(1).party().size()==1&&view[0].at(1).current().itemId()==0,"未上场成员或道具泄露");

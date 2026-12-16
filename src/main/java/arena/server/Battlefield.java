@@ -123,7 +123,7 @@ class Battlefield {
         if((stat==ATTACK||stat==SPECIAL)&&p.ability()==129&&p.current().hp*2<=p.maxHp())value=Math.max(1,value/2);
         if(stat==SPECIAL){
             if((p.ability()==57||p.ability()==58)&&(abilities.teammate(p,115-p.ability())
-                    ||format.houseRules()&&abilities.teammate(p,p.ability())))value=value*3/2;
+                    ||format.gen5Mechanics()&&abilities.teammate(p,p.ability())))value=value*3/2;
             if(p.ability()==138&&p.current().status.equals("灼伤"))value=value*3/2;
         }
         if(stat==ATTACK&&(p.ability()==55||p.ability()==137&&p.current().status.endsWith("毒")))value=value*3/2;
@@ -162,7 +162,7 @@ class Battlefield {
     }
     boolean uproar(){return active().anyMatch(p->p.v.forced!=null&&p.v.forced.id()==253);}
     void cure(Player t){
-        t.current().status="";t.current().externalSleep=false;t.current().sleep=t.current().poison=0;t.v.nightmare=false;
+        t.current().status="";t.current().externalSleep=false;t.current().initialSleep=t.current().sleep=t.current().poison=0;t.v.nightmare=false;
     }
     boolean status(Player t,String value,boolean external){return status(null,t,value,external);}
     enum Origin { MOVE, CONTACT, SYNCHRONIZE, SHIFT, FIELD }
@@ -204,7 +204,7 @@ class Battlefield {
             t.v.changedType=null;
             events.add(new Event(t.slot,t.slot,0,"谢米因冰冻变回了陆上形态。",Kind.FORM,t.current().battleForm));
         }
-        if(value.equals("睡眠"))t.current().sleep=1+random.nextInt(3);
+        if(sleep)t.current().initialSleep=t.current().sleep=1+random.nextInt(3);
         note(t,"陷入了"+value+"状态！",condition(value));
         if(origin==Origin.MOVE||origin==Origin.CONTACT)abilities.synchronize(source,t,value);
         return true;
@@ -273,7 +273,7 @@ class Battlefield {
             if(s.spikes>0&&p.ability()!=98)loss(p,p.maxHp()/new int[]{1,8,6,4}[s.spikes],"撒菱");
             if(p.alive()&&s.toxic>0){
                 if(p.has(POISON)){s.toxic=0;note(p,"吸收了毒菱。");}
-                else if(p.ability()!=98||format.houseRules())status(p,s.toxic==2?"剧毒":"中毒",true);
+                else if(p.ability()!=98||format.gen5Mechanics())status(p,s.toxic==2?"剧毒":"中毒",true);
             }
         }
         if(wish!=0&&p.alive()){
@@ -466,7 +466,7 @@ class Battlefield {
         if(p.v.sub>0){subDamage(p,damage);return;}
         if(a==136&&p.current().hp==p.maxHp())damage=Math.max(1,damage/2);
         if(p.current().hp==p.maxHp()&&damage>=p.maxHp()){
-            if(a==5&&format.houseRules()){
+            if(a==5&&format.gen5Mechanics()){
                 damage=p.maxHp()-1;note(p,"结实保住了 1 HP！");
             }else if(p.item()==275){consume(p);damage=p.maxHp()-1;}
         }

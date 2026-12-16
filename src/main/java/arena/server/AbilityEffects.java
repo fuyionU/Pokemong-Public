@@ -52,16 +52,16 @@ final class AbilityEffects {
     private boolean traceable(Player q){
         return switch(q.ability()){
             case 0,36,59,121,149,150,161 -> false;
-            case 122 -> !field.format.houseRules();
+            case 122 -> !field.format.gen5Mechanics();
             default -> true;
         };
     }
     void retryTrace(){
-        if(!field.format.houseRules())
+        if(!field.format.gen5Mechanics())
             field.active().filter(p->p.ability()==36&&!p.v.traced).forEach(this::trace);
     }
     private void trace(Player p){
-        if(!field.format.houseRules()&&p.v.traced)return;
+        if(!field.format.gen5Mechanics()&&p.v.traced)return;
         var choices=field.active().filter(q->q.team()!=p.team()&&traceable(q)).toList();
         if(choices.isEmpty())return;
         Player q=field.pick(choices);
@@ -77,7 +77,7 @@ final class AbilityEffects {
         return switch(m.id()){
             case 68,243,368 -> 120;
             case 237 -> 80;
-            case 251 -> field.format.houseRules()?80:10;
+            case 251 -> field.format.gen5Mechanics()?80:10;
             default -> m.power()==0?80:m.power();
         };
     }
@@ -151,9 +151,9 @@ final class AbilityEffects {
             case 157 -> type==LEAF;
             case 10,78 -> type==ELECTRIC;
             case 11,87 -> type==WATER;
-            case 18 -> type==FIRE&&(field.format.houseRules()||!t.current().status.equals("冰冻"));
-            case 31 -> field.format.houseRules()&&type==ELECTRIC;
-            case 114 -> field.format.houseRules()&&type==WATER;
+            case 18 -> type==FIRE&&(field.format.gen5Mechanics()||!t.current().status.equals("冰冻"));
+            case 31 -> field.format.gen5Mechanics()&&type==ELECTRIC;
+            case 114 -> field.format.gen5Mechanics()&&type==WATER;
             default -> false;
         };
     }
@@ -183,7 +183,7 @@ final class AbilityEffects {
     void synchronize(Player source,Player t,String status){
         if(source==null||source==t||t.ability()!=28||!source.alive())return;
         if(!status.endsWith("毒")&&!status.equals("灼伤")&&!status.equals("麻痹"))return;
-        String reflected=!field.format.houseRules()&&status.equals("剧毒")?"中毒":status;
+        String reflected=!field.format.gen5Mechanics()&&status.equals("剧毒")?"中毒":status;
         field.note(t,"发动了同步！");
         field.inflict(t,source,reflected,true,Battlefield.Origin.SYNCHRONIZE);
     }
@@ -238,7 +238,7 @@ final class AbilityEffects {
         int n=field.random.nextInt(100);
         if(n<30)return 79;
         if(n<90)return new int[]{78,27,25,2,28,50}[(n-30)/10];
-        if(field.format.houseRules())return n<94?80:n<98?81:n==98?278:231;
+        if(field.format.gen5Mechanics())return n<94?80:n<98?81:n==98?278:231;
         return n<94?108:n<98?107:n==98?38:214;
     }
     void rewards(Player winner){
@@ -247,7 +247,7 @@ final class AbilityEffects {
             var pet=Roster.get(member.species);
             int ability=member.build.profile().ability(pet);
             if(ability==53&&field.chance(10))member.item=pickupReward();
-            else if(ability==118&&field.format.houseRules()&&field.chance(25))member.item=HeldItem.HONEY.id();
+            else if(ability==118&&field.format.gen5Mechanics()&&field.chance(25))member.item=HeldItem.HONEY.id();
             else continue;
             String who=field.format==Format.FREE?"队伍中的"+pet.shortName():"所在队伍";
             field.note(winner,who+"通过"+Profile.abilityName(ability)
@@ -258,7 +258,7 @@ final class AbilityEffects {
     void recoverStatus(Player p){
         switch(p.ability()){
             case 61 -> {
-                if(!p.current().status.isEmpty()&&(field.format.houseRules()?field.random.nextInt(3)==0:field.chance(30))){
+                if(!p.current().status.isEmpty()&&(field.format.gen5Mechanics()?field.random.nextInt(3)==0:field.chance(30))){
                     field.cure(p);
                     field.note(p,"通过蜕皮解除了异常状态！");
                 }
@@ -280,7 +280,7 @@ final class AbilityEffects {
     }
     // 收获和捡拾竞争同一份消耗记录。换人清掉本次出场的顺序，回收则清掉物品。
     void recoverItems(){
-        var order=field.active().filter(p->p.ability()==139||p.ability()==53&&field.format.houseRules())
+        var order=field.active().filter(p->p.ability()==139||p.ability()==53&&field.format.gen5Mechanics())
                 .sorted(Comparator.comparingInt(field::speed).reversed()).toList();
         for(Player p:order){
             var m=p.current();

@@ -36,7 +36,15 @@ public final class FormatUiTest {
     }
     private static void practice()throws Exception{
         SwingUtilities.invokeAndWait(()->{
-            click(0,835,375);click(0,134,254);
+            click(0,835,375);
+            click(0,448,75);
+            for(int i=0;i<7;i++){
+                click(0,154+i%2*237,170+i/2*64);
+                save("format-bw-"+i);
+                click(0,932,150);save("format-bw-bans-"+i);
+                click(0,932,150);
+            }
+            click(0,305,75);click(0,134,254);
             check(!panels[0].name.isVisible());save("format-menu");
             click(0,639,612);
         });
@@ -70,7 +78,11 @@ public final class FormatUiTest {
             check(get(0).at(0).active()==2);panels[0].leave();
         });
         for(var f:Format.values())if(f!=Format.FREE&&f!=Format.VGC){
-            SwingUtilities.invokeAndWait(()->panels[0].trial(f));
+            SwingUtilities.invokeAndWait(()->{
+                if(f==Format.BW1_OU){
+                    panels[0].showFormats();click(0,455,76);click(0,650,610);
+                }else panels[0].trial(f);
+            });
             waitFor(()->get(0)!=null&&get(0).format()==f);
             if(f.select()){
                 SwingUtilities.invokeAndWait(()->choose(0,f.pick));
@@ -80,7 +92,7 @@ public final class FormatUiTest {
                 check(get(0).phase()==BATTLE);click(0,515,350);render(panels[0]);panels[0].leave();
             });
         }
-        System.out.println("PASS 九套练习界面、64 两席指挥、撤回和共享换人");
+        System.out.println("PASS 白金与黑白规则库切换、十六套练习、两席指挥、撤回和共享换人");
     }
     private static void network(int port,Format format)throws Exception{
         int count=format.multi()?4:2;
@@ -136,6 +148,9 @@ public final class FormatUiTest {
             new Thread(()->{try{server.serve();}catch(IOException e){throw new UncheckedIOException(e);}}).start();
             network(server.port(),Format.VGC);
             network(server.port(),Format.PARTNERS);
+            network(server.port(),Format.BW_OU);
+            network(server.port(),Format.VGC11);
+            network(server.port(),Format.BW_DOU);
         }finally{
             SwingUtilities.invokeAndWait(()->{for(var p:panels)p.leave();});
         }

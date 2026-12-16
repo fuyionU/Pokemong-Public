@@ -20,7 +20,7 @@ final class Player {
     int slot, active = -1;
     boolean online = true, ready, computer;
     Order order, followUp;
-    // 仅 VGC 同一名训练师的两个场位共用四个 Member，临时状态和行动仍按位置独立。
+    // 双控的两个场位共用参赛名单，临时状态和行动仍按位置独立。
     Player partner;
     Player secondPosition(){
         Player other=new Player(name,ignored->{});
@@ -49,17 +49,17 @@ final class Player {
     void stage(int i,int delta){stage(i,delta,false);}
     void stage(int i,int delta,boolean ignoreAbility){
         if(!ignoreAbility){
-            if(ability()==86&&format.houseRules())delta*=2;
+            if(ability()==86&&format.gen5Mechanics())delta*=2;
             if(ability()==126)delta=-delta;
         }
         stages[i]=Math.max(-6,Math.min(6,stages[i]+delta));
     }
     int effectiveStage(int i,boolean ignoreAbility){
         int n=stages[i];
-        return !ignoreAbility&&!format.houseRules()&&ability()==86?Math.max(-6,Math.min(6,2*n)):n;
+        return !ignoreAbility&&!format.gen5Mechanics()&&ability()==86?Math.max(-6,Math.min(6,2*n)):n;
     }
     boolean slowStart(){return ability()==112&&v.slowStartTurns<5;}
-    boolean normalizes(int move){return ability()==96&&Roster.normalizable(move,format.houseRules());}
+    boolean normalizes(int move){return ability()==96&&Roster.normalizable(move,format.gen5Mechanics());}
     int baseAbility(){return v.ability==0?current().build.profile().ability(originalPet()):v.ability;}
     int ability(){return v.suppressed?0:baseAbility();}
     boolean breaksAbility(){return ability()==104||ability()==163||ability()==164;}
@@ -140,7 +140,7 @@ final class Player {
             m.flowerDay=flowerDay;
             return m;
         }
-        int sleep,poison;
+        int sleep,initialSleep,poison;
         int hp;
         int[] pp;
         String status;
@@ -171,7 +171,7 @@ final class Player {
             battleForm=-1;
             moves=build.moves();
             item=build.profile().item();consumed=harvest=0;
-            status = ""; externalSleep=false;sleep=poison=0;
+            status = ""; externalSleep=false;initialSleep=sleep=poison=0;
             hp = build.stat(Stat.HP);
             pp = moves.stream().mapToInt(Roster.Move::uses).toArray();
         }
@@ -233,7 +233,7 @@ final class Player {
         active=party.isEmpty()?-1:0;
     }
     void cure(){
-        for(Member m:party){m.status="";m.externalSleep=false;m.poison=m.sleep=0;}
+        for(Member m:party){m.status="";m.externalSleep=false;m.poison=m.initialSleep=m.sleep=0;}
     }
     void reset() {
         partner=null;format=Format.FREE;
@@ -264,6 +264,7 @@ final class Player {
         current().revert();
         current().poison=0;
         active = position(species);
+        if(format.blackWhite()&&current().sleep>0)current().sleep=current().initialSleep;
         clearField();
     }
     boolean needsReplacement() {
@@ -305,7 +306,7 @@ final class Player {
     String tag() { return Roster.seat(slot) + " " + Roster.get(displayed()).name(); }
     State.Unit view() {
         boolean normal=active>=0&&ability()==96;
-        var traits=new State.FieldTraits(v.changedType,normal,normal&&!format.houseRules());
+        var traits=new State.FieldTraits(v.changedType,normal,normal&&!format.gen5Mechanics());
         return new State.Unit(slot, name, online, ready, order != null, active,
                 party.stream().map(m->m==current()?m.view(blocked,trapped,conditions,m.item!=item(),v.weatherForm,traits):m.view(0,false,"",false,-1,State.FieldTraits.NONE)).toList(),
                 0,needsReplacement(),trainer);

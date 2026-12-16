@@ -56,7 +56,7 @@ final class Battle extends Battlefield {
         weather.entrants(entering);
         queue.sort(Comparator.<Action>comparingInt(a->-priority(a.actor,a.move))
                 .thenComparingInt(a->-a.priority)
-                .thenComparingInt(a->(trick>0||!format.houseRules()&&a.priority==-1?1:-1)*speed(a.actor))
+                .thenComparingInt(a->(trick>0||!format.gen5Mechanics()&&a.priority==-1?1:-1)*speed(a.actor))
                 .thenComparingInt(a->Math.floorMod(a.actor.slot-round+1,seats.length)));
         for(var a:queue)if(a.move.id()==264)note(a.actor,"开始集中精神！");
         while(!queue.isEmpty()){
@@ -113,7 +113,7 @@ final class Battle extends Battlefield {
             }
         }
         if(v.love>=0&&seats[v.love].alive()&&chance(50)){note(p,"因着迷而无法行动！",Feedback.LOVE);return false;}
-        if(p.current().status.equals("麻痹")&&(format.houseRules()||p.ability()!=98)&&chance(25)){note(p,"麻痹，无法行动",Feedback.PARALYSIS);return false;}
+        if(p.current().status.equals("麻痹")&&(format.gen5Mechanics()||p.ability()!=98)&&chance(25)){note(p,"麻痹，无法行动",Feedback.PARALYSIS);return false;}
         return true;
     }
     private void execute(Player p,Move selected){

@@ -147,7 +147,7 @@ final class Damage {
     private Block block(Player p,Player t,int id,Element type,int percent){
         if(p.breaksAbility())return Block.NONE;
         return switch(t.ability()){
-            case 25 -> percent<=100&&id!=165&&(b.format.houseRules()||id!=117&&id!=251&&id!=424)
+            case 25 -> percent<=100&&id!=165&&(b.format.gen5Mechanics()||id!=117&&id!=251&&id!=424)
                     ?Block.WONDER_GUARD:Block.NONE;
             case 5 -> Weather.oneHit(id)?Block.STURDY:Block.NONE;
             default -> Block.NONE;
@@ -161,7 +161,7 @@ final class Damage {
         int id=m.id();
         if(m.category()==Category.STATUS||!m.canTarget(false,false)||missingItem(p,id))return Effectiveness.NONE;
         if((id==120||id==153)&&b.abilities.damp(p))return Effectiveness.IMMUNE;
-        if((id==248||id==353)&&!b.format.houseRules())return Effectiveness.NORMAL;
+        if((id==248||id==353)&&!b.format.gen5Mechanics())return Effectiveness.NORMAL;
         Element type=attackType(p,m);
         int percent=b.percent(p,t,type);
         if(b.abilities.redirect(p,t,m,type)!=t||b.abilities.absorbs(p,t,m,type)||percent==0
@@ -175,7 +175,7 @@ final class Damage {
             var f=b.futures[t.slot];
             if(f!=null&&f.round()>=b.round){b.fail(p);return false;}
             int dmg=(22*m.power()*b.combatStat(p,SPECIAL)/b.combatStat(t,RESIST)/50+2)*(85+b.random.nextInt(16))/100;
-            Element delayed=b.format.houseRules()?attackType(p,m):null;
+            Element delayed=b.format.gen5Mechanics()?attackType(p,m):null;
             b.futures[t.slot]=new Battlefield.Future(b.round+2,p.slot,dmg,id,delayed,p.breaksAbility());
             b.note(p,"预见了两回合后的攻击。");return true;
         }
@@ -252,7 +252,7 @@ final class Damage {
             int hits=hits(p,id);
             if(sheerForce(p,id))p.v.boostedMove=true;
             boolean hitBody=false;
-            boolean checkKicks=id==167&&(!b.format.houseRules()||p.ability()!=92);
+            boolean checkKicks=id==167&&(!b.format.gen5Mechanics()||p.ability()!=92);
             for(int i=0;i<hits&&p.alive()&&t.alive();i++){
                 if(i>0&&checkKicks&&b.missed(p,t,m))break;
                 double strike=id==167&&i>0?power*(Math.floor(raw*(i+1))+2)/first:power;
@@ -268,14 +268,14 @@ final class Damage {
                 deal(p,t,m,Math.max(1,(int)value),crit,percent,item);
                 if(t.current().hp<before){
                     hitBody=true;
-                    if(!b.format.houseRules()&&t.ability()==16){
+                    if(!b.format.gen5Mechanics()&&t.ability()==16){
                         b.abilities.colorChange(t,type);
                         percent=b.percent(p,t,type);
                         if(percent==0)break;
                     }
                 }
             }
-            if(hitBody&&b.format.houseRules())b.abilities.colorChange(t,type);
+            if(hitBody&&b.format.gen5Mechanics())b.abilities.colorChange(t,type);
             return true;
         }
         if(t.v.sub==0)t.v.lastType=type;
@@ -291,7 +291,7 @@ final class Damage {
         else{
             if(damage>=t.current().hp){
                 if(m.id()==206||t.v.endure)damage=t.current().hp-1;
-                else if(b.format.houseRules()&&t.ability()==5&&!p.breaksAbility()&&t.current().hp==t.maxHp()){
+                else if(b.format.gen5Mechanics()&&t.ability()==5&&!p.breaksAbility()&&t.current().hp==t.maxHp()){
                     damage--;b.note(t,"结实保住了 1 HP！",Feedback.ITEM);
                 }
                 else if(t.item()==275&&t.current().hp==t.maxHp()){b.consume(t);damage--;b.note(t,"气势披带保住了 1 HP！",Feedback.ITEM);}
@@ -314,7 +314,7 @@ final class Damage {
         }
         if(m.effect()==Effect.DRAIN){
             int drain=Math.max(1,damage/2)*(p.item()==296?13:10)/10;
-            if(t.ability()==64&&(m.id()!=138||b.format.houseRules()))b.indirect(p,drain,"污泥浆");
+            if(t.ability()==64&&(m.id()!=138||b.format.gen5Mechanics()))b.indirect(p,drain,"污泥浆");
             else b.heal(p,p,drain,"吸取");
         }
         boolean shielded=t.ability()==19&&!p.breaksAbility();
@@ -405,8 +405,8 @@ final class Damage {
             default -> 0;
         };
         if(flinch>0&&b.chance(flinch*rate))flinch(p,t);
-        if(flinch==0&&m.id()!=252&&!t.v.acted&&(p.ability()==1&&b.format.houseRules()||p.item()==221||p.item()==327)
-                &&b.chance(b.format.houseRules()?10*rate:10))flinch(p,t);
+        if(flinch==0&&m.id()!=252&&!t.v.acted&&(p.ability()==1&&b.format.gen5Mechanics()||p.item()==221||p.item()==327)
+                &&b.chance(b.format.gen5Mechanics()?10*rate:10))flinch(p,t);
         switch (m.id()) {
             case 490,523,527,549 -> b.drop(p,t,SPEED,1);
             case 491 -> b.drop(p,t,RESIST,2);

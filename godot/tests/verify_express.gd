@@ -112,6 +112,29 @@ func editor_frames():
 	while trip.mode==Trip.Mode.PREP and trip.battle.frames<target and Time.get_ticks_msec()<deadline:
 		await process_frame
 
+func check_rules():
+	var panel:=trip.battle
+	var origin:=panel.position+panel.INSET
+	var original:=game.online.format
+	click(origin+Vector2(454,75)) # 黑白
+	click(origin+Vector2(155,302)) # VGC 2011
+	await editor_frames()
+	check(game.online.format==original,"browsing a library does not change the room")
+	await capture("rules-bw")
+	click(origin+Vector2(934,151))
+	await editor_frames()
+	await capture("rules-bw-bans")
+	click(origin+Vector2(896,611))
+	await editor_frames()
+	check(game.online.format=="64 VGC 2011","apply Unova format in the station")
+	click(origin+Vector2(455,32))
+	await editor_frames()
+	click(origin+Vector2(294,75)) # 白金
+	click(origin+Vector2(411,536)) # 自由对战
+	click(origin+Vector2(888,612))
+	await editor_frames()
+	check(game.online.format==original and panel.search_kind=="BOX","restore free battle via Platinum")
+
 func check_warehouse():
 	var panel:=trip.battle
 	var input:=panel.search
@@ -351,7 +374,8 @@ func run():
 		check(bg!=null and bg.is_visible_in_tree() and bg.get_global_rect().encloses(root.get_visible_rect()),"menu covers the viewport")
 		check(root.content_scale_aspect==Window.CONTENT_SCALE_ASPECT_EXPAND,"no black bars in team editor")
 		await capture("editor-"+str(i))
-		if i==1:await check_warehouse()
+		if i==0:await check_rules()
+		elif i==1:await check_warehouse()
 		else:tap(KEY_ESCAPE)
 		tap(KEY_ESCAPE)
 		await wait_mode(Trip.Mode.ROAM)

@@ -20,8 +20,12 @@ public final class UnovaTest {
             check(byDex(n)==557+n-494,"保留旧键和全国编号 "+n);
             var pet=get(byDex(n));
             check(!pet.isForm()&&pet.dex()==n,"基础形态 "+n);
-            for(var format:Format.values())
-                check(format.problem(base(n)).isEmpty()==format.houseRules(),"世代范围 "+format+" "+n);
+            for(var format:Format.values()){
+                var build=base(n);
+                boolean eligible=format.gen5Mechanics()&&!format.bannedSpecies(build.species())
+                        &&!format.bannedAbility(build.profile().ability(pet))&&build.ids().stream().noneMatch(format::bannedMove);
+                check(format.problem(build).isEmpty()==eligible,"世代范围 "+format+" "+n);
+            }
         }
         for(var pet:ALL)if(pet.dex()>PLATINUM_DEX){
             entries++;

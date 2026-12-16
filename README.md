@@ -33,15 +33,17 @@ Pokémong 为爱好者独立制作的非官方同人作品，仅供个人学习�
 
 ---
 
-# Pokémong · v3.6
+# Pokémong · v3.6.1
 
 > **下载试玩**　请从 [GitHub Releases](https://github.com/fuyionU/Pokemong-Public/releases) 选择 Windows x64 或 macOS Apple 芯片版，完整解压后按包内说明启动。
 >
 > 仓库保留 Java 和 Godot 源码、规则数据、测试、工具及素材来源说明。运行所需的图片、音频、字体和二进制场景随对应平台的游戏包提供。单独克隆源码无法运行完整游戏，部分预览链接也需要本地资源。
 
+**[v3.6.1 更新说明与下载](docs/releases/v3.6.1.md)**　打开「选择赛制」，在顶部切换「白金」和「黑白」。新增七套第五世代赛制，含选出预览、示例队和[黑白禁表查询](docs/battle/formats/black-white.html)。联机玩家和服务器请一起升级到 v3.6.1。
+
 **[v3.6 更新说明与下载](docs/releases/v3.6.md)**　图鉴扩至 649 只，新增合众精灵和隐藏特性，完善普通特性判定。仓库支持中文输入和滚轮翻页，招式详情可翻页，标题新增退出选项，画面设置可切换全屏。
 
-**更新到 v3.6**　先退出游戏和局域网服务器，把新版完整解压到新文件夹。使用同一台电脑和同一系统账号，星涧驿选回原训练家，独立对战输入原昵称（区分大小写）。首次启动会自动备份并迁移旧档，可在「标题 → 设置 → 存档管理」导出或恢复。到星弧接待处的「准备 → 精灵仓库」核对个人队伍。旅行菜单展示的是固定的初始伙伴。联机时服务器和玩家请一起更新。[存档备份与换机](#存档备份与换机)
+**更新到 v3.6.1**　先退出游戏和局域网服务器，把新版完整解压到新文件夹。使用同一台电脑和同一系统账号，星涧驿选回原训练家，独立对战输入原昵称（区分大小写）。首次启动会自动备份并迁移旧档，可在「标题 → 设置 → 存档管理」导出或恢复。到星弧接待处的「准备 → 精灵仓库」核对个人队伍。旅行菜单展示的是固定的初始伙伴。联机时服务器和玩家请一起更新。[存档备份与换机](#存档备份与换机)
 
 macOS 本机版和联机试玩版都从「Pokémong.app」启动。[白底双龙图标](docs/starbrook/title/pokemong-macos.png)
 
@@ -75,17 +77,19 @@ macOS 本机版和联机试玩版都从「Pokémong.app」启动。[白底双龙
 
 ## Java 对战系统 v2.3 · 独立启动
 
-**九套竞技赛制**　[启动赛制菜单（macOS）](launch/macos/赛制对战.command) · [启动赛制菜单（Windows）](launch/windows/赛制对战.bat) · [操作指南](docs/battle/formats/启动指南.md) · [离线查禁表](docs/battle/formats/index.html) · [详细规则](docs/battle/formats/赛制手册.md)
+**白金与黑白规则库**　[启动赛制菜单（macOS）](launch/macos/赛制对战.command) · [启动赛制菜单（Windows）](launch/windows/赛制对战.bat) · [操作指南](docs/battle/formats/启动指南.md) · [离线查禁表](docs/battle/formats/index.html) · [白金手册](docs/battle/formats/赛制手册.md) · [黑白手册](docs/battle/formats/黑白赛制.md)
 
-| 人数 | 常用 | 自定义 |
+在「选择赛制」顶部点击 **白金** 或 **黑白**。星弧接待处可从「准备 → 选择规则」进入。切换规则库只改变浏览内容，房主点「应用赛制」才会同步。打开「黑白」可选 7 套新赛制，点击「禁用名单」查看各自限制。两库共用四人村规和自由对战。联机请使用同一份含黑白规则的客户端和服务器。
+
+| 人数 | 白金 | 黑白 |
 | --- | --- | --- |
-| 两人单打 | 66 白金复古、63 由克希杯 | 66 现行 OU |
-| 两人双打 | 64 白金预览 | 64 VGC 2009、64 VGC 2010 |
-| 四人双打 | 标准搭档，每人 3 选 2 | 全员双打 3 只全出、闪电双打每人 2 选 1 |
+| 两人单打 | 66 白金复古、63 由克希杯、66 现行 OU | 66 黑白初版 OU、66 黑白 OU、63 GBU 单打 |
+| 两人双打 | 64 白金预览、64 VGC 2009、64 VGC 2010 | 64 VGC 2011、2012、2013 及 66 黑白双打 OU |
+| 四人双打 | 标准搭档、全员双打、闪电双打 | 同左 |
 
-双击 [64 双打练习](launch/macos/64双打练习.command) 直接对电脑，或用 [本机 64 双打](launch/macos/本机64双打.command) 开两扇玩家窗口。前两只同时首发，后两只共享。选完第一席后自动切到下一席，可在第二席确认前撤回。64 使用 15 分钟局时及每回合共 60 秒行动时间。其他模式沿用原有回合时钟。竞技选出限时 90 秒。
+双击 [64 双打练习](launch/macos/64双打练习.command) 直接对电脑，或用 [本机 64 双打](launch/macos/本机64双打.command) 开两扇玩家窗口。前两只同时首发，后两只共享。选完第一席后自动切到下一席，可在第二席确认前撤回。两人双打使用 15 分钟局时及每回合共 60 秒行动时间。黑白双打 OU 有四只共享后备。其他模式沿用原有回合时钟。竞技选出限时 90 秒。
 
-[赛制菜单](docs/battle/formats/format-menu.png) · [双人 64 选出](docs/battle/formats/format-select-VGC.png) · [四人 2v2 选出](docs/battle/formats/format-select-PARTNERS.png) · [第二席指挥](docs/battle/formats/format-second.png)
+[白金菜单](docs/battle/formats/format-menu.png) · [黑白菜单](docs/battle/formats/format-bw.png) · [双人 64 选出](docs/battle/formats/format-select-VGC.png) · [四人 2v2 选出](docs/battle/formats/format-select-PARTNERS.png) · [第二席指挥](docs/battle/formats/format-second.png)
 
 **村规与命中率**　自由对战、标准搭档、全员双打和闪电双打使用村规。只按原有宝可梦禁表和图鉴去重规则限制参赛成员，招式、特性、道具不另设禁令，同队可重复携带道具。每只宝可梦仍须使用自身可学的招式。「暗黑洞」在所有模式的基础命中率均为 55%，双打对两个对手分别判定。原本禁用此招的赛制仍然禁用。
 
@@ -162,7 +166,7 @@ HP 条分十格，每格占体力上限的 10%。剩余一半时变黄，剩余�
 
 ## 精灵仓库与形态条件
 
-**黑白精灵**　打开「精灵仓库」，搜索「合众」或「黑白」可列出 #494–649 共 156 只。自由对战和四人村规可用，白金及历史赛制限前 493 号。新增精灵采用所给黑白技能表，含黑２／白２的补充形态和教学招式。联机双方和服务器都需要本次更新。
+**黑白精灵**　打开「精灵仓库」，搜索「合众」或「黑白」可列出 #494–649 共 156 只。黑白库按各赛制禁表开放。自由对战和四人村规可用，白金的六套双人赛制限前 493 号。新增精灵采用所给黑白技能表，含黑２／白２的补充形态和教学招式。联机双方和服务器都需要本次更新。
 
 [合众仓库](docs/screenshots/unova.png) · [合体操作](docs/screenshots/unova-splice.png) · [双打画面](docs/screenshots/unova-4-0.png) · [44 只精灵的 54 项数值校正](docs/battle/黑白能力值校正.md)
 
@@ -233,7 +237,7 @@ HP 条分十格，每格占体力上限的 10%。剩余一半时变黄，剩余�
 
 在精灵仓库搜索「梦特」或「隐藏特性」，也可以直接搜「唱反调」「踩影」等名称。精灵加入队伍后，进入「配置 → 携带设置·特性」，在普通 1、普通 2 和隐藏特性中选择一个，再点「返回配招 → 保存配置」。鼠标停留在选项上可预览说明。金色边框表示选中的隐藏特性。右键查看能力值可核对已保存的特性。
 
-自由对战、标准搭档、全员双打和闪电双打开放全部 120 种隐藏特性，包括原版未解锁和仅雄性标记的组合。全国 649 个编号中有 568 个基础个体、另有 13 个其他形态可选。其余 81 只保留原有特性。历史赛制继续执行原有禁表，报名时不得使用隐藏特性。请同步更新服务器和所有客户端。
+自由对战、标准搭档、全员双打和闪电双打开放全部 120 种隐藏特性，包括原版未解锁和仅雄性标记的组合。全国 649 个编号中有 568 个基础个体、另有 13 个其他形态可选。其余 81 只保留原有特性。白金的六套双人赛制禁止隐藏特性。黑白的七套赛制按版本、性别和禁用名单校验。请同步更新服务器和所有客户端。
 
 [全部效果和适用精灵](docs/battle/隐藏特性.md) · [君主蛇的唱反调](docs/screenshots/hidden-0.png) · [玛力露丽三种特性](docs/screenshots/hidden-1.png) · [水晶灯火灵的踩影](docs/screenshots/hidden-2.png)
 
@@ -433,7 +437,7 @@ HP 条分十格，每格占体力上限的 10%。剩余一半时变黄，剩余�
 
 - `Weather.java` 与 `Climate.java` 记录天气参数和地图日期。服务端 `BattleWeather.java` 负责来源、计时、屏蔽、回合末与形态。第二普通特性由 `tools/import_traits.py` 根据本地 CSV 生成到 `src/main/resources/second-abilities.tsv`。
 - 从提供的《宝可梦白金_天气美术资源》仅采用 `01_battle_arcade_weather_screens/cropped_128x80` 下的五张小图，原始素材来自 pret/pokeplatinum 的 Battle Arcade 画面。游戏资源版权归原权利方。持续天气由 `WeatherArt.java` 在战场上绘制，沿用仓库现有形态图、天气岩石和招式特效。
-- `sh build.sh test` 包含天气规则、日期、形态回放、双端天气切换及四端地图选择测试。可用 `sh build.sh test build/screenshots` 导出界面。选定的新截图可更新到 `docs/screenshots/`。运行 `python3 tools/package_release.py`（Python 3.11+）生成 `dist/pokepang-3.6.0.zip`，含可编辑 Godot 工程、Java 源码、JAR、工具、启动器与文档。
+- `sh build.sh test` 包含天气规则、日期、形态回放、双端天气切换及四端地图选择测试。可用 `sh build.sh test build/screenshots` 导出界面。选定的新截图可更新到 `docs/screenshots/`。运行 `python3 tools/package_release.py`（Python 3.11+）生成 `dist/pokepang-3.6.1.zip`，含可编辑 Godot 工程、Java 源码、JAR、工具、启动器与文档。
 
 ### 道具与特效资源
 
