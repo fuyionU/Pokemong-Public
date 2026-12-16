@@ -2,18 +2,18 @@ package arena.model;
 
 import java.util.*;
 
-/** 预设同时提供给编队提示和服务端。所有编号来自白金数据表，形态用独立键。 */
+/** 预设同时提供给编队提示和服务端。历史赛制保留第四世代范围，形态用独立键。 */
 public enum Format {
     FREE("自由对战","1–6 只，自选地图天气",0,0,false,false,1),
     PLATINUM("66 白金复古","六只全出 · 不预览 · 限睡一只",6,6,false,false,2),
     UXIE("63 由克希杯","互看六只 · 选三只 · 禁多催",6,3,true,true,1),
     VGC("64 白金预览","双首发 · 共享后备 · 禁暗黑洞",6,4,true,true,2),
-    PARTNERS("标准搭档","每人三选二 · 个人后备 · 禁催眠招",3,2,true,true,2),
+    PARTNERS("标准搭档","村规 · 每人三选二 · 个人后备",3,2,true,false,2),
     DPP("66 现行 OU","六只全出 · 禁催眠招 · 限冻一只",6,6,false,false,2),
     VGC09("64 VGC 2009","无预览 · 禁班基拉斯和洛托姆",6,4,false,true,2),
     VGC10("64 VGC 2010","无预览 · 限制级最多报四选二",6,4,false,true,2),
-    FULL("全员双打","每人三只全出 · 全队限睡一只",3,3,false,false,1),
-    FLASH("闪电双打","每人二选一 · 无后备 · 禁催眠招",2,1,true,true,3);
+    FULL("全员双打","村规 · 每人三只全出 · 不预览",3,3,false,false,1),
+    FLASH("闪电双打","村规 · 每人二选一 · 无后备",2,1,true,false,3);
 
     public final String title,summary;
     public final int register,pick,wins;
@@ -24,10 +24,11 @@ public enum Format {
         this.preview=preview;this.uniqueItems=uniqueItems;this.wins=wins;
     }
     public boolean multi(){return this==PARTNERS||this==FULL||this==FLASH;}
+    public boolean houseRules(){return this==FREE||multi();}
     public boolean vgc(){return this==VGC||this==VGC09||this==VGC10;}
     public boolean fits(int size){return this==FREE||size==(multi()?4:2);}
     public boolean select(){return register>pick;}
-    public boolean sleepLimit(){return this==PLATINUM||this==FULL||this==UXIE;}
+    public boolean sleepLimit(){return this==PLATINUM||this==UXIE;}
     public boolean selfKo(){return this==UXIE||vgc();}
     public String series(){return wins==1?"一局决胜":wins==2?"三局两胜":"五局三胜";}
     public String sizeLabel(){return multi()?"四人双打":vgc()?"双人双打":"双人单打";}
@@ -46,21 +47,18 @@ public enum Format {
             397,159,318,130,169,211,254,14,294,110);
     public boolean restricted(int species){return this==VGC10&&RESTRICTED.contains(Roster.get(species).dex());}
     public boolean bannedMove(int id){
-        if(this==FREE||this==VGC10)return false;
+        if(houseRules()||this==VGC10)return false;
         if(this==UXIE)return id==267||id==290||id==293;
         if(this==VGC09)return id==449;
         if(this==VGC)return id==464;
         if(switch(id){case 12,32,90,329,104,107->true;default->false;})return true;
-        if(this==PLATINUM)return false;
-        if(id==367||id==207)return true;
-        if(this!=FULL&&SLEEP.contains(id))return true;
-        if(multi()&&(id==120||id==153||id==464||id==86))return true;
-        return this==FLASH&&(id==194||id==195);
+        return this==DPP&&(id==367||id==207||SLEEP.contains(id));
     }
     public boolean bannedSpecies(int species){
         if(this==FREE)return false;
         var pet=Roster.get(species);
         int n=pet.dex();
+        if(n>Roster.PLATINUM_DEX)return !houseRules();
         boolean excluded;
         if(vgc()||this==UXIE){
             excluded=MYTHICAL.contains(n)||this!=VGC10&&RESTRICTED.contains(n)
@@ -72,12 +70,12 @@ public enum Format {
         return excluded;
     }
     public boolean bannedAbility(int a){
-        return (multi()||this==DPP)&&(a==8||a==81)||this==DPP&&a==71;
+        return this==DPP&&(a==8||a==81||a==71);
     }
     public boolean bannedItem(int item){
-        if(this==FREE)return false;
-        return item==225||(multi()||this==DPP)&&(item==213||item==217||item==255)
-                ||this==UXIE&&item==112||this==VGC09&&item>=210&&item<=212||this==FLASH&&item==275;
+        if(houseRules())return false;
+        return Forms.drive(item)||item==225||this==DPP&&(item==213||item==217||item==255)
+                ||this==UXIE&&item==112||this==VGC09&&item>=210&&item<=212;
     }
     public String problem(Loadout b){
         if(this==FREE)return "";
@@ -85,6 +83,8 @@ public enum Format {
         int item=b.itemId(),a=b.profile().ability(pet);
         String prefix=pet.shortName()+" · ";
         if(bannedSpecies(b.species()))return prefix+"本赛制禁止参赛";
+        if(!houseRules()&&b.profile().hidden(pet))
+            return prefix+"本赛制禁用隐藏特性「"+Profile.abilityName(a)+"」，请切换普通特性";
         if(bannedAbility(a))
             return prefix+"禁用特性「"+Profile.abilityName(a)+"」";
         if(bannedItem(item))

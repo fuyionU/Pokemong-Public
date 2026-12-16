@@ -39,7 +39,7 @@ public final class BattleAudioTest {
     }
     public static void main(String[] args)throws Exception{
         var cries=new HashSet<String>();
-        for(int i=0;i<Roster.ALL.size();i++)cries.add(BattleAudio.cryKey(i));
+        for(int i=0;i<Roster.ALL.size();i++)if(Roster.get(i).dex()<=Roster.PLATINUM_DEX)cries.add(BattleAudio.cryKey(i));
         check(cries.size()==494&&BattleAudio.cryKey(Roster.byKey("shaymin-sky")).equals("cry/492-sky"),"叫声");
         for(String cry:cries)resource(cry,1);
         Set<String> effects=new HashSet<>();
@@ -56,7 +56,7 @@ public final class BattleAudioTest {
         check(n==467&&voice==5&&follow==2&&effects.size()==262,"招式声音");
         for(String key:effects)resource("fx/"+key,1);
         for(String row:rows("music"))resource("music/"+row.split("\t")[0],2);
-        System.out.println("PASS 467 招、262 条招式序列、557 个形态、494 条叫声及背景音乐");
+        System.out.println("PASS 467 招、262 条招式序列、557 个原有形态、494 条叫声及背景音乐");
         for(int size:new int[]{2,4})for(int me=0;me<size;me++){
             State s=sample(size,me);
             log.clear();director.snapshot(null,s,true);

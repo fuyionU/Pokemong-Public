@@ -6,13 +6,14 @@ const Nav=preload("res://map/walkways.gd")
 const Cast=preload("res://actors/cast.gd")
 const Stories=preload("res://actors/stories.gd").STORIES
 const AA=preload("res://system/antialiasing.gd")
-enum {CLOSED=-2,HOME=-1,PARTY,DEX,BAG,MAP,JOURNAL,SETTINGS,GRAPHICS,ANTIALIASING,RETURN_TITLE,SAVES,IMPORT_CONFIRM}
+enum {CLOSED=-2,HOME=-1,PARTY,DEX,BAG,MAP,JOURNAL,SETTINGS,GRAPHICS,ANTIALIASING,RETURN_TITLE,SAVES,IMPORT_CONFIRM,QUIT_GAME}
 const LABELS:=["同行队伍","宝可梦图鉴","背包","地图","旅行记录","设置"]
 const ICONS:=["party","book","bag","map","journal","gear"]
 const SETTINGS_LABELS:=["浅绿风纹","游戏声音","画面","操作说明","返回标题界面"]
 const SAVE_ACTIONS:=["导出存档","导入存档","恢复自动备份","打开备份文件夹"]
 const RETURN_ACTIONS:=["取消","确认返回"]
-const GRAPHICS_LABELS:=["抗锯齿","景深","雾气"]
+const QUIT_ACTIONS:=["取消","确认退出"]
+const GRAPHICS_LABELS:=["抗锯齿","景深","雾气","全屏"]
 const AA_NOTES:=["保留原始像素边缘","轻量平滑，保留清晰轮廓","减少奔跑时的砖缝闪烁","平滑物体边缘，耗用较多显卡资源"]
 const BACK:=Rect2(32,628,188,60)
 const PREVIOUS:=Rect2(244,628,128,60)
@@ -37,7 +38,7 @@ func open(game:Node):
 
 func back(game:Node):
 	game.sound.one("dp_button3")
-	if page==SETTINGS and from_title:
+	if page==QUIT_GAME or (page==SETTINGS and from_title):
 		page=CLOSED
 		row=0
 	elif page==IMPORT_CONFIRM:
@@ -69,6 +70,7 @@ func count()->int:
 		SAVES:return SAVE_ACTIONS.size()
 		IMPORT_CONFIRM:return 2
 		RETURN_TITLE:return RETURN_ACTIONS.size()
+		QUIT_GAME:return QUIT_ACTIONS.size()
 		GRAPHICS:return GRAPHICS_LABELS.size()
 		ANTIALIASING:return AA.LABELS.size()
 		JOURNAL:return Cast.GUESTS.size()
@@ -81,7 +83,7 @@ func step_by(delta:int):
 		_:row=posmod(row+delta,count())
 
 func confirm(game:Node):
-	if page in [RETURN_TITLE,IMPORT_CONFIRM] and row==0:
+	if page in [RETURN_TITLE,IMPORT_CONFIRM,QUIT_GAME] and row==0:
 		back(game)
 		return
 	game.sound.one("dp_decide")
@@ -120,6 +122,7 @@ func confirm(game:Node):
 			page=SAVES
 			row=1
 		RETURN_TITLE:game.return_to_title()
+		QUIT_GAME:game.quit_game()
 		GRAPHICS:
 			match row:
 				0:
@@ -127,6 +130,7 @@ func confirm(game:Node):
 					row=game.antialiasing.mode
 				1:game.lights.toggle_focus(false)
 				2:game.lights.toggle_mist(false)
+				3:game.set_fullscreen(not game.fullscreen)
 			if page==GRAPHICS:game.saves.save()
 		ANTIALIASING:
 			game.antialiasing.select(game.get_viewport(),row)
@@ -150,9 +154,9 @@ func item_rect(i:int)->Rect2:
 	match page:
 		HOME:return Rect2(920,177+i*66,312,60)
 		PARTY,DEX,JOURNAL:return Rect2(40,94+i*88,468,80)
-		RETURN_TITLE,IMPORT_CONFIRM:return Rect2(366+i*282,374,266,60)
-		SETTINGS,SAVES:return Rect2(310,208+i*58,660,54)
-		GRAPHICS,ANTIALIASING:return Rect2(310,208+i*72,660,66)
+		RETURN_TITLE,IMPORT_CONFIRM,QUIT_GAME:return Rect2(366+i*282,374,266,60)
+		SETTINGS,SAVES,GRAPHICS:return Rect2(310,208+i*58,660,54)
+		ANTIALIASING:return Rect2(310,208+i*72,660,66)
 	return ACTION
 
 func click(game:Node,p:Vector2):
@@ -168,7 +172,7 @@ func click(game:Node,p:Vector2):
 			HOME:
 				focus=i
 				confirm(game)
-			SETTINGS,GRAPHICS,ANTIALIASING,RETURN_TITLE,SAVES,IMPORT_CONFIRM:
+			SETTINGS,GRAPHICS,ANTIALIASING,RETURN_TITLE,SAVES,IMPORT_CONFIRM,QUIT_GAME:
 				row=i
 				confirm(game)
 			DEX:
@@ -194,7 +198,7 @@ func paint(ui:Control,game:Node):
 		JOURNAL:journal(ui)
 		SETTINGS,GRAPHICS,ANTIALIASING,SAVES:settings(ui,game)
 		IMPORT_CONFIRM:confirm_import(ui,game)
-		RETURN_TITLE:confirm_return(ui,game)
+		RETURN_TITLE,QUIT_GAME:confirm_leave(ui,game)
 		BAG,MAP:utility(ui,game)
 
 func home(ui:Control):
@@ -233,7 +237,7 @@ func collection(ui:Control):
 	var party:=page==PARTY
 	var current:int=Data.TEAM[row]-1 if party else dex_index
 	var first:=0 if party else floori(dex_index/6.)*6
-	ui.word("06 / 06" if party else "%03d / 493"%(current+1),505,55,21,Color.WHITE,HORIZONTAL_ALIGNMENT_RIGHT)
+	ui.word("06 / 06" if party else "%03d / %03d"%[current+1,Data.DEX.size()],505,55,21,Color.WHITE,HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in 6:
 		var n:int=Data.TEAM[i]-1 if party else first+i
 		if n>=Data.DEX.size():break
@@ -322,7 +326,7 @@ func settings(ui:Control,game:Node):
 	elif page==GRAPHICS:
 		title="设置  /  画面"
 		labels=GRAPHICS_LABELS
-		values=[AA.LABELS[aa.mode],"开" if game.lights.dof else "关","开" if game.lights.mist_enabled else "关"]
+		values=[AA.LABELS[aa.mode],"开" if game.lights.dof else "关","开" if game.lights.mist_enabled else "关","开" if game.fullscreen else "关"]
 	elif page==ANTIALIASING:
 		title="画面  /  抗锯齿"
 		labels=AA.LABELS
@@ -348,8 +352,8 @@ func settings(ui:Control,game:Node):
 		var info:=["将存档带到另一台电脑。请使用新文件名。","导入前请先关闭其他游戏窗口。","每天保留一份，另有升级及导入前的备份。","可以手动复制备份，或将其保存到其他设备。"]
 		ui.word(info[row],330,478,20,ui.PINE)
 	if page==GRAPHICS:
-		var notes:=[AA_NOTES[aa.mode],"让焦点前后的景物逐渐模糊","显示远处的薄雾和灯光周围的雾气"]
-		ui.word(notes[row] if aa.saved else "保存失败，抗锯齿仅在本次游戏中生效",330,470,21,ui.PINE)
+		var notes:=[AA_NOTES[aa.mode],"让焦点前后的景物逐渐模糊","显示远处的薄雾和灯光周围的雾气","切换全屏与窗口模式，保持画面比例"]
+		ui.word(notes[row] if aa.saved else "保存失败，画面设置仅在本次游戏中生效",330,470,21,ui.PINE)
 	ui.rule(310,515,660)
 	ui.word(hint,330,565,20,ui.SUB,HORIZONTAL_ALIGNMENT_LEFT,620)
 
@@ -370,21 +374,24 @@ func confirm_import(ui:Control,game:Node):
 		else:ui.draw_rect(r,ui.LINE,false,2)
 		ui.word(["取消","确认导入"][i],r.get_center().x,r.get_center().y+8,24,Color.WHITE if row==i else Color.BLACK,HORIZONTAL_ALIGNMENT_CENTER)
 
-func confirm_return(ui:Control,game:Node):
+func confirm_leave(ui:Control,game:Node):
+	var quitting:=page==QUIT_GAME
+	var actions:=QUIT_ACTIONS if quitting else RETURN_ACTIONS
 	ui.panel(Rect2(324,212,632,262))
-	ui.word("返回标题界面？",366,278,36)
+	ui.word("退出游戏？" if quitting else "返回标题界面？",366,278,36)
 	ui.wind(Rect2(739,222,175,81),true)
 	ui.rule(366,302,548)
 	var note:="返回时保存进度，可重新选择训练家。" if game.saves.active and not game.saves.blocked else "返回后可重新选择训练家。"
-	if game.online.connected:note="你将退出联机大厅。"+note
+	if quitting:note="下次启动时，选择原训练家即可继续旅行。"
+	elif game.online.connected:note="你将退出联机大厅。"+note
 	ui.word(note,366,344,20,ui.SUB)
-	for i in RETURN_ACTIONS.size():
+	for i in actions.size():
 		var r:=item_rect(i)
 		if row==i:
 			ui.draw_rect(r,Color.BLACK)
 			ui.arrow(r.position.x+20,r.get_center().y)
 		else:ui.draw_rect(r,ui.LINE,false,2)
-		ui.word(RETURN_ACTIONS[i],r.get_center().x,r.get_center().y+8,24,Color.WHITE if row==i else Color.BLACK,HORIZONTAL_ALIGNMENT_CENTER)
+		ui.word(actions[i],r.get_center().x,r.get_center().y+8,24,Color.WHITE if row==i else Color.BLACK,HORIZONTAL_ALIGNMENT_CENTER)
 
 func utility(ui:Control,game:Node):
 	ui.panel(Rect2(166,104,948,512))

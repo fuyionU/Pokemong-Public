@@ -12,7 +12,7 @@ import static arena.client.CanvasPanel.*;
 final class BattleHud {
     static final int PAPER=0xffffff, TEXT=0x000000, MUTED=0x50564f, PINE=0x284c34,
             DEEP=0x101411, ACCENT=0xffde44, RULE=0xc8d0c6, HOVER=0xedf4e8, RUST=0xac3518;
-    static final int SLOT=258, TOP=553, SLOT_H=120, BADGE_Y=44, EFFECT_Y=83;
+    static final int SLOT=258, TOP=524, SLOT_H=103, BADGE_Y=34, EFFECT_Y=69;
     private final BattleCanvas ui;
     private long now;
     private final Spring focus=new Spring(), sheet=new Spring();
@@ -58,8 +58,9 @@ final class BattleHud {
             return value;
         }
     }
-    BattleHud(BattleCanvas ui){this.ui=ui;}
-    void reset(){focus.reset();secondsLeft.visible=null;}
+    final MoveRibbon ribbon;
+    BattleHud(BattleCanvas ui){this.ui=ui;ribbon=new MoveRibbon(ui);}
+    void reset(){focus.reset();ribbon.reset();secondsLeft.visible=null;}
     void begin(long nanos){now=nanos;}
     void sheetMotion(boolean open){
         slide=(int)Math.round(sheet.follow(open?0:14,now));
@@ -201,7 +202,7 @@ final class BattleHud {
             if(Math.abs(left(i)-cursor)<SLOT)slot(state,member,state.sky().effective(),moves,i,struggle,true,true,highlighted);
         }
         ui.g.setClip(clip);
-        if(Math.abs(cursor-left(selected))<7)BattleGlyph.chevron(ui,cursor+SLOT-34,TOP+26,1,ACCENT);
+        if(Math.abs(cursor-left(selected))<7)BattleGlyph.chevron(ui,cursor+SLOT-34,TOP+19,1,ACCENT);
     }
     private void matchups(State state,int id,int highlighted,boolean inverse){
         var targets=state.matchups();
@@ -249,7 +250,8 @@ final class BattleHud {
     }
     private void slot(State state,Member member,arena.model.Weather weather,List<Move> moves,int id,boolean struggle,
                       boolean act,boolean inverse,int highlighted){
-        int x=left(id),y=TOP;
+        // 回放的前 94 像素留给旁白，等待期间也不绘制选招详情。
+        int x=left(id),y=act?TOP:553;
         if(id>=member.pp().size()){
             if(!inverse)ui.rect(x,y,SLOT,SLOT_H,HOVER);
             ui.center("空招式槽",x+SLOT/2,y+SLOT_H/2,18,inverse?RULE:MUTED);
@@ -264,7 +266,7 @@ final class BattleHud {
             ui.rect(x+1,y+1,SLOT-2,SLOT_H-2,over?HOVER:PAPER);
         }
         int fg=inverse?PAPER:usable?TEXT:MUTED;
-        ui.fit(m.name(),x+16,y+26,24,208,fg);
+        ui.fit(m.name(),x+16,y+18,23,208,fg);
         GameArt.moveType(ui,m,x+15,y+BADGE_Y+14);
         ui.art(GameArt.categoryKey(m.category()),x+84,y+BADGE_Y,64,28);
 
@@ -334,16 +336,6 @@ final class BattleHud {
         int base=SWAP_X-ui.inset(),right=W+ui.inset();
         var member=state.self().current();
         var moves=member.moves();
-        ui.bold(hint,base+2,620,25,DEEP);
-        ui.bold(hint,base,618,25,PAPER);
-        key("Q","换人",base,94,swap);
-        key("L","记录",base+106,94,log);
-        key("Enter",aiming?"确认":"选目标",base+212,138,enabled?confirm:null);
-        if(member.itemId()!=0){
-            int x=base+369;
-            GameArt.item(ui,member.item(),x,646,36);
-            ui.fit(member.item().name(),x+40,665,17,108,member.suppressed()?RULE:PAPER);
-        }
         // 选中行向左伸出，右侧徽章、PP 和相性始终对齐。
         Move current=null;
         for(int i=0;i<4;i++){
@@ -385,24 +377,65 @@ final class BattleHud {
             if(!usable&&enabled)ui.center(member.pp().get(i)==0?"PP 耗尽":"本回合受限",right-80,y+46,17,RUST);
             else if(effect!=Effectiveness.NONE)affinity(right-80,y+47,effect,on);
         }
-        int x=right-447;
-        BattleGlyph.cut(ui,x,634,447,49,22,0,DEEP);
-        if(current!=null){
-            stat(x+44,"威力",current.category()==Category.STATUS||current.power()==0?"—":""+current.power());
-            stat(x+174,"命中",current.accuracy()==0?"免判定":current.accuracy()+"%");
-            stat(x+324,"先制",(current.priority()>0?"+":"")+current.priority());
-        }else ui.center("等待本回合结算",x+224,658,21,ACCENT);
-        String conditions=member.conditions(),weather=state.sky().condition();
-        if(!weather.isBlank()&&conditions.startsWith(weather))conditions=conditions.substring(weather.length()).stripLeading();
-        if(!conditions.isBlank()){
-            int start=base+ui.g.getFontMetrics(font(25,true)).stringWidth(hint)+20;
-            int span=W+ui.inset()-590-start;
-            ui.fit(conditions,start,618,16,span,ACCENT);
-        }
+        // 给第四格的双箭头留空，即使状态文字很长也不能伸入技能列表。
+        int limit=right-650;
+        String conditions=conditions(state);
+        int space=limit-base;
+        int hintWidth=conditions.isBlank()?space:Math.min(space*2/3,ui.g.getFontMetrics(font(25,true)).stringWidth(hint));
+        ui.fit(hint,base+2,614,25,hintWidth,DEEP);
+        ui.fit(hint,base,612,25,hintWidth,PAPER);
+        int start=base+hintWidth+14;
+        String extra=conditions.isBlank()?"":status(conditions,start,612,limit-start,ACCENT);
+        footer(state,current,swap,log,enabled?confirm:null,aiming,extra);
     }
-    private void stat(int x,String key,String value){
-        ui.bold(key,x,658,20,PAPER);
-        ui.bold(value,x+51,658,22,ACCENT);
+    private String conditions(State state){
+        String text=state.self().current().conditions(),weather=state.sky().condition();
+        return !weather.isBlank()&&text.startsWith(weather)?text.substring(weather.length()).stripLeading():text;
+    }
+    private String status(String text,int x,int y,int width,int color){
+        var fm=ui.g.getFontMetrics(font(14,true));
+        if(fm.stringWidth(text)<=width){
+            ui.fit(text,x,y,16,width,color);
+            return "";
+        }
+        // 状态过多时留在自己的区域，完整列表放在效果页之后。
+        int end=text.length();
+        while(end>0&&fm.stringWidth(text.substring(0,end)+"…")>width)end--;
+        ui.bold(text.substring(0,end).stripTrailing()+"…",x,y,14,color);
+        return "场上状态  "+text;
+    }
+    void pairedFooter(State state,Move move,Runnable swap,Runnable log,Runnable confirm,boolean aiming){
+        String extra=status(conditions(state),425,503,298,PAPER);
+        footer(state,move,swap,log,confirm,aiming,extra);
+    }
+    private void footer(State state,Move move,Runnable swap,Runnable log,Runnable confirm,boolean aiming,String extra){
+        boolean pair=state.size()==4;
+        int base=SWAP_X-ui.inset(),right=W+ui.inset();
+        var member=state.self().current();
+        boolean item=!pair&&member.itemId()!=0;
+        int gap=item?88:106;
+        if(pair)ui.rect(-ui.inset(),634,W+2*ui.inset(),H+ui.topInset()-634,DEEP);
+        key("Q","换人",base,gap-4,swap);
+        key("L","记录",base+gap,gap-4,log);
+        key("Enter",aiming?"确认":"选目标",base+2*gap,132,confirm);
+        if(item){
+            int x=base+314;
+            GameArt.item(ui,member.item(),x,646,36);
+            ui.fit(member.item().name(),x+40,665,17,108,member.suppressed()?RULE:PAPER);
+        }
+        if(move==null){
+            BattleGlyph.cut(ui,right-447,634,447,49,22,0,DEEP);
+            ui.center("等待本回合结算",right-223,658,21,ACCENT);
+            return;
+        }
+        int pageX=base+(item?466:365);
+        int w=Math.min(644,right-pageX-129);
+        ribbon.draw(state,move,right-w,pair?634:630,w,pair?66+ui.topInset():66+ui.topInset()/2,extra);
+        String counter=ribbon.counter();
+        if(!counter.isEmpty()){
+            key("V",ribbon.hint()+counter,pageX,123,ribbon::next);
+            ui.hot(right-w+MoveRibbon.LEFT,666,w-MoveRibbon.LEFT,30,ribbon::next);
+        }
     }
     private void affinity(int x,int y,Effectiveness effect,boolean on){
         String text=effectText(effect);

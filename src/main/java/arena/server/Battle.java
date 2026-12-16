@@ -26,10 +26,24 @@ final class Battle extends Battlefield {
             return new Matchup(t.slot,List.copyOf(row));
         }).toList();
     }
-    static boolean pivot(int id){return id==226||id==369||id==361||id==461;}
+    private final List<Action> queue=new ArrayList<>();
+    private int previousHit,chainPledge;
+    private Player pledgePartner;
+    private static boolean pledge(int id){return id>=518&&id<=520;}
+    private static int priority(Player p,Move m){
+        return m.priority()+(p.ability()==158&&m.category()==Category.STATUS?1:0);
+    }
+    boolean afterYou(Player target){
+        for(int i=0;i<queue.size();i++)if(queue.get(i).actor==target&&queue.get(i).member==target.current()){
+            queue.add(0,queue.remove(i));
+            return true;
+        }
+        return false;
+    }
+    static boolean pivot(int id){return id==226||id==521||id==369||id==361||id==461;}
     void play(List<Player> players,int number){
         round=number;
-        var queue=new ArrayList<Action>();
+        queue.clear();previousHit=0;pledgePartner=null;
         var entering=new ArrayList<Player>();
         for(Player p:players){
             if(p.resting){
@@ -40,12 +54,13 @@ final class Battle extends Battlefield {
             }else queue.add(new Action(p,p.current(),p.move(),ItemEffects.priority(p,this)));
         }
         weather.entrants(entering);
-        queue.sort(Comparator.<Action>comparingInt(a->-a.move.priority())
+        queue.sort(Comparator.<Action>comparingInt(a->-priority(a.actor,a.move))
                 .thenComparingInt(a->-a.priority)
-                .thenComparingInt(a->(trick>0?1:-1)*speed(a.actor))
+                .thenComparingInt(a->(trick>0||!format.houseRules()&&a.priority==-1?1:-1)*speed(a.actor))
                 .thenComparingInt(a->Math.floorMod(a.actor.slot-round+1,seats.length)));
         for(var a:queue)if(a.move.id()==264)note(a.actor,"开始集中精神！");
-        for(var a:queue){
+        while(!queue.isEmpty()){
+            var a=queue.remove(0);
             Player p=a.actor;
             if(!p.alive()||p.current()!=a.member)continue;
             if(a.priority>0)note(p,"的先制之爪发动了！",Feedback.ITEM);
@@ -64,21 +79,29 @@ final class Battle extends Battlefield {
         }
         endTurn();
     }
+    boolean lastActor(){
+        return queue.stream().noneMatch(a->a.actor.alive()&&a.actor.current()==a.member);
+    }
     int backup(Player p){
         if(p.order!=null&&p.reserve(p.order.reserve()))return p.order.reserve();
         return p.reserves().stream().findFirst().orElse(-1);
     }
     private boolean canAct(Player p,Move m){
         var v=p.v;
+        if(active().anyMatch(q->q.v.carried==p.current())){note(p,"被带到空中，无法行动。");return false;}
         if(p.ability()==54&&v.turns%2==1){note(p,"因懒惰而没有行动。");return false;}
-        if(p.flinched&&p.ability()!=39){note(p,"畏缩，无法行动");return false;}
+        if(p.flinched&&(p.ability()!=39||p.v.forcedFlinch)){
+            if(p.ability()==80){p.boost(SPEED,1);note(p,"不屈之心提高了速度！",Feedback.UP);}
+            note(p,"畏缩，无法行动");return false;
+        }
         v.wasAsleep=p.current().sleep>0;
         if(v.wasAsleep){
-            if(--p.current().sleep==0)cure(p);
-            if(m.id()!=173&&m.id()!=214){note(p,"还在睡觉，无法行动",Feedback.SLEEP);return false;}
+            p.current().sleep=Math.max(0,p.current().sleep-(p.ability()==48?2:1));
+            if(p.current().sleep==0)cure(p);
+            if(m.id()!=173&&m.id()!=214&&!(p.ability()==48&&p.current().sleep==0)){note(p,"还在睡觉，无法行动",Feedback.SLEEP);return false;}
         }
         if(p.current().status.equals("冰冻")){
-            if(m.id()!=394&&m.id()!=172&&m.id()!=221&&!chance(20)){note(p,"冰冻，无法行动",Feedback.FREEZE);return false;}
+            if(m.id()!=503&&m.id()!=394&&m.id()!=172&&m.id()!=221&&!chance(20)){note(p,"冰冻，无法行动",Feedback.FREEZE);return false;}
             cure(p);note(p,"解冻了。");
         }
         if(restricted(p,m,false)){note(p,m.name()+"受限，无法使用。");return false;}
@@ -90,7 +113,7 @@ final class Battle extends Battlefield {
             }
         }
         if(v.love>=0&&seats[v.love].alive()&&chance(50)){note(p,"因着迷而无法行动！",Feedback.LOVE);return false;}
-        if(p.current().status.equals("麻痹")&&chance(25)){note(p,"麻痹，无法行动",Feedback.PARALYSIS);return false;}
+        if(p.current().status.equals("麻痹")&&(format.houseRules()||p.ability()!=98)&&chance(25)){note(p,"麻痹，无法行动",Feedback.PARALYSIS);return false;}
         return true;
     }
     private void execute(Player p,Move selected){
@@ -101,23 +124,25 @@ final class Battle extends Battlefield {
         int slot=p.order.move();
         Move m=selected;
         if(!returning&&v.encoreUntil>0&&pp(p,v.encore)>0&&m!=Roster.STRUGGLE){
-            m=Roster.move(v.encore);slot=p.current().moves.indexOf(m);
+            slot=p.current().moveSlot(v.encore);m=p.current().moves.get(slot);
         }
-        if(!canAct(p,m)){v.fury=v.guardChain=0;return;}
+        if(!canAct(p,m)){v.carried=null;v.fury=v.guardChain=0;return;}
         int id=m.id();
         Player t=seats[p.order.target()];
         if(id==270)t=active().filter(q->q!=p&&q.team()==p.team()).findFirst().orElse(p);
         else if(id==367&&(!t.alive()||p.team()!=t.team()))t=p;
         else if(m.ally()&&id!=367||id==174&&!p.has(GHOST))t=p;
         else if(!t.alive()||!m.canTarget(t==p,t.team()==p.team()))t=enemy(p);
-        if(t==null&&id!=117)return;
+        if(t==null&&id!=117){v.carried=null;return;}
+        if(t!=null&&side(t).swapped&&t!=p&&!m.area()&&hasPartner(t))t=seats[t.slot^2];
         if(!returning&&m!=Roster.STRUGGLE){
             if(p.current().pp[slot]==0){fail(p);return;}
-            p.current().pp[slot]--;
+            if(t!=null)t=abilities.redirect(p,t,m,damage.attackType(p,m));
+            p.current().pp[slot]=Math.max(0,p.current().pp[slot]-abilities.ppCost(p,t,m));
             if(p.held().choice())v.choice=slot;
         }
         if(id!=210)v.fury=0;
-        if(id!=182&&id!=197&&id!=203)v.guardChain=0;
+        if(id!=182&&id!=197&&id!=203&&id!=469&&id!=501)v.guardChain=0;
         if(v.lastMove!=id)v.repeats=0;
         v.lastMove=id;v.used.add(id);
         int previous=lastMove;
@@ -132,8 +157,7 @@ final class Battle extends Battlefield {
         if(depth>4){fail(p);return;}
         int id=m.id();
         var v=p.v;
-        if(!m.area()&&!m.ally()&&t.team()!=p.team()&&id!=191&&id!=390&&id!=446)
-            for(Player q:seats)if(q.alive()&&q.team()!=p.team()&&q.v.followMe){t=q;break;}
+        if(depth>0||returning)t=abilities.redirect(p,t,m,damage.attackType(p,m));
         if(id==174)t=p.has(GHOST)?(t.team()!=p.team()?t:enemy(p)):p;
         if(t==null)return;
         if(id==37||id==80||id==200||id==253){
@@ -142,6 +166,7 @@ final class Battle extends Battlefield {
             t=pick(targets);
         }
         events.add(new Event(p.slot,t.slot,0,p.tag()+" 使用了"+m.name()+"！",Kind.ACTION,p.current().species,id));
+        if((id==120||id==153)&&abilities.damp(p)){note(p,"湿气阻止了爆炸！");return;}
         if(id==173&&!v.wasAsleep||id==214&&!v.wasAsleep||id==252&&v.turns!=0||id==264&&v.hitBody
                 ||id==389&&!attacking(t)||id==387&&(p.current().moves.size()<2||
                 p.current().moves.stream().anyMatch(move->!v.used.contains(move.id())))){fail(p);return;}
@@ -171,7 +196,11 @@ final class Battle extends Battlefield {
                 case 19,91,291,340,467 -> {
                     if(ItemEffects.powerHerb(p,this))break;
                     p.hidden=true;repeat(p,m,t);note(p,"暂时离开了视野！");return;}
-                case 13,76,130,143 -> {
+                case 507 -> {
+                    if(t.v.sub>0||t.hidden||missed(p,t,m)){fail(p);return;}
+                    p.hidden=true;v.carried=t.current();repeat(p,m,t);note(t,"被带到空中！");return;
+                }
+                case 13,76,130,143,553,554 -> {
                     if(id==76&&weather.effective()==Weather.SUN)break;
                     if(id==130)p.boost(DEFENSE,1);
                     if(ItemEffects.powerHerb(p,this))break;
@@ -189,27 +218,63 @@ final class Battle extends Battlefield {
                 effects.apply(q,q,m,slot);return;
             }
             if(m.area()){
-                for(Player q:seats)if(q.alive()&&q!=p&&(id==298||q.team()!=p.team()))effects.apply(p,q,m,slot);
+                for(Player q:seats)if(q.alive()&&q!=p&&(m.includesPartner(format)||q.team()!=p.team()))effects.apply(p,q,m,slot);
             }else effects.apply(p,t,m,slot);
             return;
         }
         if(m.area()){
-            boolean hitsAlly=id==222||format!=Format.FREE&&(id==57||id==89||id==120||id==153||id==435||id==436);
-            var targets=active().filter(q->q!=p&&(hitsAlly||q.team()!=p.team())).toList();
+            boolean hitsAlly=m.includesPartner(format);
+            var targets=active().filter(q->q!=p&&(hitsAlly||q.team()!=p.team()))
+                    .filter(q->id!=485||Arrays.stream(Element.values()).anyMatch(e->p.has(e)&&q.has(e))).toList();
             int magnitude=0;
             if(id==222){
                 int roll=random.nextInt(100);
                 int level=roll<5?4:roll<15?5:roll<35?6:roll<65?7:roll<85?8:roll<95?9:10;
                 magnitude=new int[]{10,30,50,70,90,110,150}[level-4];note(p,"震级 "+level+"！");
             }
-            for(Player q:targets)if(p.alive())damage.hit(p,q,m,targets.size()>1,scale,magnitude);
+            boolean affected=false;
+            for(Player q:targets)if(p.alive()&&(q.team()!=p.team()||q.ability()!=140||p.breaksAbility()))
+                affected|=damage.hit(p,q,m,targets.size()>1,scale,magnitude);
+            if(id==547&&affected&&p.originalPet().dex()==648&&p.ability()!=125)
+                changeForm(p,p.originalPet().isForm()?Roster.byDex(648):Roster.byKey("meloetta-pirouette"));
             if(id==120||id==153){
                 if(p.alive())loss(p,p.current().hp,m.name());
                 if(format.selfKo()&&eliminated(0)&&eliminated(1))losingSide=p.team();
             }
             return;
         }
-        boolean hit=damage.hit(p,t,m,false,scale,0);
+        if(id==507){
+            var carried=v.carried;v.carried=null;
+            if(t.current()!=carried||t.has(FLY)){fail(p);return;}
+        }
+        if(id==497){
+            if(echoTurn!=round)echoPower=echoTurn==round-1?Math.min(200,echoPower+40):40;
+            echoTurn=round;
+        }
+        if(id==496){
+            if(previousHit==496)scale*=2;
+            var singer=queue.stream().filter(a->a.move.id()==496).findFirst();
+            if(singer.isPresent())afterYou(singer.get().actor);
+        }
+        if(id==558&&previousHit==559||id==559&&previousHit==558)scale*=2;
+        boolean combo=pledge(id)&&p==pledgePartner;
+        if(pledge(id)&&!combo){
+            for(var a:List.copyOf(queue))if(a.actor.team()==p.team()&&a.actor.alive()&&pledge(a.move.id())&&a.move.id()!=id&&afterYou(a.actor)){
+                pledgePartner=a.actor;chainPledge=id;note(p,"等待队友合用誓约！");return;
+            }
+        }
+        boolean substitute=t.v.sub>0;
+        boolean hit=damage.hit(p,t,m,false,combo?scale*3:scale,0);
+        previousHit=hit?id:0;
+        if(combo&&hit){
+            int missing=518+519+520-id-chainPledge;
+            if(missing==518){side(t).sea=4;note(t,"陷入火海！");}
+            if(missing==519){side(t).swamp=4;note(t,"陷入湿地！");}
+            if(missing==520){side(p).rainbow=4;note(p,"一侧出现了彩虹！");}
+        }
+        if(hit&&id==515)loss(p,p.current().hp,m.name());
+        if(hit&&!substitute&&(id==509||id==525)&&t.alive()&&!t.v.rooted&&(t.ability()!=21||p.breaksAbility())&&!t.reserves().isEmpty())
+            switchIn(t,pick(t.reserves()),false);
         if(id==255&&v.stock>0)clearStock(p);
         if(!p.alive())return;
         if(id==210)v.fury=hit?Math.min(v.fury+1,4):0;
@@ -218,7 +283,7 @@ final class Battle extends Battlefield {
         }else if(id==37||id==80||id==200||id==253){
             if(--v.chain>0&&hit)repeat(p,m,t);
             else if(id!=253&&v.chain==0)confuse(p,true);
-        }else if(id==369&&hit&&backup(p)>=0&&Arrays.stream(seats).anyMatch(q->q.team()!=p.team()&&q.totalHp()>0))
+        }else if((id==369||id==521)&&hit&&backup(p)>=0&&Arrays.stream(seats).anyMatch(q->q.team()!=p.team()&&q.totalHp()>0))
         {
             ItemEffects.afterMove(this,p,p.item());
             if(p.alive())switchIn(p,backup(p),false);
@@ -237,7 +302,7 @@ final class Battle extends Battlefield {
     }
     private boolean callable(int id,int via){
         if(!Roster.enabled(id)||id==via)return false;
-        if(via==214)return switch(id){case 13,19,76,91,117,130,143,253,264,274,291,340,382,448,467 -> false;default -> true;};
+        if(via==214)return switch(id){case 13,19,76,91,117,130,143,253,264,274,291,340,382,448,467,507,553,554 -> false;default -> true;};
         return switch(id){
             case 68,102,118,119,166,182,197,203,214,243,264,266,270,271,274,277,289,343,364,382,383,415,448 -> false;
             default -> true;
@@ -246,7 +311,7 @@ final class Battle extends Battlefield {
     private Move call(Player p,Player t,int via,int previous){
         List<Move> choices=new ArrayList<>();
         switch(via){
-            case 118 -> {for(int i=1;i<=467;i++)if(callable(i,via)&&!p.current().moves.contains(Roster.move(i)))choices.add(Roster.move(i));}
+            case 118 -> {for(int i=1;i<=467;i++)if(callable(i,via)&&p.current().moveSlot(i)<0)choices.add(Roster.move(i));}
             case 119 -> {if(callable(p.v.lastIncoming,via))return Roster.move(p.v.lastIncoming);}
             case 214 -> {for(Move m:p.current().moves)if(callable(m.id(),via))choices.add(m);}
             case 267 -> {return Roster.move(161);}
@@ -262,22 +327,30 @@ final class Battle extends Battlefield {
     }
     boolean missed(Player p,Player t,Move m){
         int id=m.id();
+        if(id!=364&&((side(t).wideGuard&&m.area()&&m.category()!=Category.STATUS)
+                ||side(t).quickGuard&&m.priority()>0&&t.team()!=p.team())){note(t,"受到队伍防守的保护！");return true;}
         if(t.protectedTurn&&id!=467&&id!=364&&id!=272&&id!=248&&id!=353){note(t,"守住了攻击！");return true;}
         if(p.v.lockTarget==t.current()&&p.v.lockUntil==round||p.ability()==99||t.ability()==99)return false;
         int hiding=t.hidden&&t.v.forced!=null?t.v.forced.id():0;
-        boolean hidden=t.hidden&&!(hiding==91&&(id==89||id==222)||hiding==291&&(id==57||id==250)
-                ||(hiding==19||hiding==340)&&(id==16||id==87||id==239||id==327));
+        boolean hidden=active().anyMatch(q->q.v.carried==t.current())||t.hidden&&!(hiding==91&&(id==89||id==222)||hiding==291&&(id==57||id==250)
+                ||(hiding==19||hiding==340||hiding==507)&&(id==479||id==542||id==16||id==87||id==239||id==327));
         Weather sky=weather.effective();
         int acc=sky.accuracy(m);
-        if(!hidden&&acc==0)return false;
+        if(!hidden&&(acc==0||t.v.telekinesis>0&&!Weather.oneHit(id)))return false;
         if(!Weather.oneHit(id)){
-            int ev=t.stages[Player.EVA];
+            int ev=id==533||id==498||p.ability()==109?0:t.effectiveStage(Player.EVA,p.breaksAbility());
             if(t.v.foresight||t.v.miracle)ev=Math.min(ev,0);
-            int n=Math.max(-6,Math.min(6,p.stages[Player.ACC]-ev+(gravity>0?2:0)));
+            int targetAbility=p.breaksAbility()?0:t.ability();
+            int aim=targetAbility==109?0:p.effectiveStage(Player.ACC,false);
+            int n=Math.max(-6,Math.min(6,aim-ev+(gravity>0?2:0)));
+            if(targetAbility==147&&m.category()==Category.STATUS)acc=Math.min(acc,50);
             acc=n>=0?acc*(3+n)/3:acc*3/(3-n);
             acc=ItemEffects.accuracy(p,t,acc);
+            if(targetAbility==77&&t.v.confusion>0)acc/=2;
+            if(p.ability()==55&&m.category()==Category.PHYSICAL)acc=acc*4/5;
+            if(active().anyMatch(q->q.team()==p.team()&&q.ability()==162))acc=acc*11/10;
             if(p.ability()==14)acc=acc*13/10;
-            if(t.ability()==8&&sky==Weather.SAND||t.ability()==81&&sky==Weather.HAIL)acc=acc*4/5;
+            if(targetAbility==8&&sky==Weather.SAND||targetAbility==81&&sky==Weather.HAIL)acc=acc*4/5;
             acc=sky.adjustAccuracy(id,acc);
         }
         if(!hidden&&chance(acc))return false;

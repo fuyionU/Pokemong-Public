@@ -53,10 +53,31 @@ public record State(String code, int size, Phase phase, int round, long remainin
     public enum Effectiveness { NONE, IMMUNE, RESISTED, NORMAL, SUPER }
     /** 收件人当前招式对一个在场对手的效果，按招式槽排列。NONE 表示不显示提示。 */
     public record Matchup(int seat,List<Effectiveness> moves) {}
+    /** 临时属性与一般皮肤。只在对战快照中传输，保留原配置、真实招式编号和 PP。 */
+    public record FieldTraits(Roster.Element type,boolean normalize,boolean classic){
+        public static final FieldTraits NONE=new FieldTraits(null,false,false);
+        // STATE20 的招式位图低四位为禁用槽，高位附带临时效果。旧端只读取低四位。
+        int flags(){return (normalize?16:0)|(classic?32:0)|(type==null?0:(type.ordinal()+1)<<6);}
+        static FieldTraits read(int flags){
+            if(flags>>>4==0)return NONE;
+            int element=flags>>>6;
+            return new FieldTraits(element==0?null:Roster.Element.values()[element-1],(flags&16)!=0,(flags&32)!=0);
+        }
+        public Roster.Move apply(Roster.Move m){
+            if(!normalize||!Roster.normalizable(m.id(),!classic)||m.type()==Roster.Element.NORMAL)return m;
+            String help=m.help();
+            if(m.type()!=null&&help.startsWith(m.type().label))help=Roster.Element.NORMAL.label+help.substring(m.type().label.length());
+            return new Roster.Move(m.name(),m.effect(),m.power(),m.priority(),m.uses(),help,m.id(),Roster.Element.NORMAL,m.category(),m.accuracy());
+        }
+    }
     // 变身临时复制外形、招式和非 HP 能力。原始配置决定 HP 上限。
     public record Member(Loadout build, int hp, String status, List<Integer> pp, Loadout copied,
                          List<Integer> actual,int blocked,boolean trapped,String conditions,
-                         int itemId,boolean suppressed,int weatherForm,int publicMax) {
+                         int itemId,boolean suppressed,int weatherForm,int publicMax,FieldTraits traits) {
+        public Member(Loadout build,int hp,String status,List<Integer> pp,Loadout copied,
+                      List<Integer> actual,int blocked,boolean trapped,String conditions,int itemId,boolean suppressed,int weatherForm,int publicMax){
+            this(build,hp,status,pp,copied,actual,blocked,trapped,conditions,itemId,suppressed,weatherForm,publicMax,FieldTraits.NONE);
+        }
         public Member(Loadout build,int hp,String status,List<Integer> pp,Loadout copied,
                       List<Integer> actual,int blocked,boolean trapped,String conditions,int itemId,boolean suppressed,int weatherForm){
             this(build,hp,status,pp,copied,actual,blocked,trapped,conditions,itemId,suppressed,weatherForm,0);
@@ -69,7 +90,7 @@ public record State(String code, int size, Phase phase, int round, long remainin
         }
         public int appearance(){return weatherForm<0?activeBuild().species():weatherForm;}
         public Member withForm(int form){
-            return new Member(build,hp,status,pp,copied,actual,blocked,trapped,conditions,itemId,suppressed,form,publicMax);
+            return new Member(build,hp,status,pp,copied,actual,blocked,trapped,conditions,itemId,suppressed,form,publicMax,traits);
         }
         public HeldItem item(){return HeldItem.get(itemId);}
         public Member {
@@ -89,10 +110,12 @@ public record State(String code, int size, Phase phase, int round, long remainin
         public int maxHp(){return publicMax>0?publicMax:build.stat(Training.Stat.HP);}
         public Loadout activeBuild(){return copied==null?build:copied;}
         public List<Roster.Move> moves(){
-            var moves=actual.isEmpty()?activeBuild().moves():actual.stream().map(Roster::move).toList();
-            if(pet().dex()!=493&&(suppressed||!Forms.plate(itemId)))return moves;
-            var held=suppressed?HeldItem.NONE:item();
-            return moves.stream().map(m->held.applyPlate(m,pet())).toList();
+            var moves=actual.isEmpty()?activeBuild().moves():actual.stream().map(id->Roster.moveFor(pet().dex(),id)).toList();
+            if(pet().dex()==493||!suppressed&&(Forms.plate(itemId)||Forms.drive(itemId))){
+                var held=suppressed?HeldItem.NONE:item();
+                moves=moves.stream().map(m->held.applyPlate(m,pet())).toList();
+            }
+            return traits.normalize()?moves.stream().map(traits::apply).toList():moves;
         }
         public Roster.Species pet() { return Roster.get(appearance()); }
     }
@@ -182,7 +205,7 @@ public record State(String code, int size, Phase phase, int round, long remainin
             for (Member m : u.party) {
                 frame.add(m.build.encode()+(m.copied==null?"":"~"+m.copied.encode())).add("" + m.hp).add(m.status);
                 frame.add(String.join(",",m.actual.stream().map(Object::toString).toList()))
-                        .add(""+m.blocked).add(bit(m.trapped)).add(m.conditions).add(""+m.itemId).add(bit(m.suppressed)).add(""+m.weatherForm).add(""+m.publicMax);
+                        .add(""+(m.blocked|m.traits.flags())).add(bit(m.trapped)).add(m.conditions).add(""+m.itemId).add(bit(m.suppressed)).add(""+m.weatherForm).add(""+m.publicMax);
                 // 线上始终保留四个 PP 字段，空槽不进入配招。
                 for (int i=0;i<4;i++) frame.add(i<m.pp.size()?""+m.pp.get(i):"0");
             }
@@ -224,7 +247,8 @@ public record State(String code, int size, Phase phase, int round, long remainin
                 List<Integer> actual=t[k+3].isEmpty()?List.of():java.util.Arrays.stream(t[k+3].split(",")).map(Integer::valueOf).toList();
                 int slots=actual.isEmpty()?(copied==null?build:copied).ids().size():actual.size();
                 List<Integer> pp=List.of(num(t[k+11]), num(t[k+12]), num(t[k+13]), num(t[k+14]));
-                party.add(new Member(build,num(t[k+1]),t[k+2],pp.subList(0,slots),copied,actual,num(t[k+4]),t[k+5].equals("1"),t[k+6],num(t[k+7]),t[k+8].equals("1"),num(t[k+9]),num(t[k+10])));
+                int flags=num(t[k+4]);
+                party.add(new Member(build,num(t[k+1]),t[k+2],pp.subList(0,slots),copied,actual,flags&15,t[k+5].equals("1"),t[k+6],num(t[k+7]),t[k+8].equals("1"),num(t[k+9]),num(t[k+10]),FieldTraits.read(flags)));
             }
             units.add(new Unit(num(t[start]), t[start+1], t[start+2].equals("1"), t[start+3].equals("1"),
                     t[start+4].equals("1"), active, List.copyOf(party),num(t[start+7]),t[start+8].equals("1"),trainer));

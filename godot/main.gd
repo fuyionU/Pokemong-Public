@@ -41,6 +41,25 @@ var station_walk:=false
 var blocked_time:=0.
 var scene_ready := false
 var vignette:=ColorRect.new()
+var fullscreen:=false:
+	get:
+		# The OS can also change the window mode without going through the menu.
+		if DisplayServer.get_name()=="headless":return fullscreen
+		return get_window().mode in [Window.MODE_FULLSCREEN,Window.MODE_EXCLUSIVE_FULLSCREEN]
+var windowed_mode:=Window.MODE_WINDOWED
+
+func set_fullscreen(enabled:bool) -> void:
+	if enabled==fullscreen:return
+	if DisplayServer.get_name()=="headless":
+		fullscreen=enabled
+		return
+	var window:=get_window()
+	if enabled:
+		windowed_mode=Window.MODE_MAXIMIZED if window.mode==Window.MODE_MAXIMIZED else Window.MODE_WINDOWED
+		# Windows uses borderless fullscreen and keeps the desktop resolution.
+		window.mode=Window.MODE_FULLSCREEN
+	else:
+		window.mode=windowed_mode
 
 func _ready():
 	vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -100,6 +119,12 @@ func return_to_title() -> void:
 	update_scene()
 	sound.play_title()
 	open_title()
+
+func quit_game() -> void:
+	# Run _exit_tree (including the final save), then let the mixer release playing streams.
+	var tree:=get_tree()
+	queue_free()
+	tree.create_timer(.25).timeout.connect(tree.quit)
 
 func enter_lobby() -> void:
 	if not hud.choosing or (title and title.visible): return
@@ -275,17 +300,18 @@ func _unhandled_input(event:InputEvent) -> void:
 				return
 		if HUD.CONFIRM.has_point(point): enter_lobby()
 	elif hud.speaker!="":
-		var in_chat:=HUD.DIALOGUE.has_point(point) or HUD.REPLIES.has_point(point)
-		if not HUD.EXIT_CHAT.has_point(point) and in_chat and hud.chat.speech.reveal():return
-		if HUD.EXIT_CHAT.has_point(point) or (hud.chat.options.is_empty() and in_chat):
+		if HUD.EXIT_CHAT.has_point(point):
 			sound.one("dp_button3")
 			hud.end_conversation()
 			return
 		for i in hud.chat.options.size():
 			if hud.response_rect(i).has_point(point):
 				hud.chat.selected=i
-				talk()
+				talk() # The first press during playback only reveals the line.
 				return
+		if HUD.DIALOGUE.has_point(point) or HUD.REPLIES.has_point(point):
+			if hud.chat.options.is_empty():talk()
+			else:hud.chat.speech.reveal()
 	elif not hud.clean and hud.shot<0 and online.BTN.has_point(point):online.toggle()
 	elif not hud.clean and hud.shot<0 and waypoint<0 and HUD.MENU_BTN.has_point(point) and hud.message_until<=seconds:
 		hud.menu.open(self)
@@ -324,7 +350,7 @@ func _unhandled_key_input(event:InputEvent) -> void:
 			sound.one("dp_button3")
 			hud.end_conversation()
 		elif confirm: talk()
-		elif direction and not hud.chat.speech.reading and not hud.chat.options.is_empty():
+		elif direction and not hud.chat.options.is_empty():
 			hud.chat.selected=posmod(hud.chat.selected+direction,hud.chat.options.size())
 		return
 	if key>=KEY_1 and key<=KEY_5:

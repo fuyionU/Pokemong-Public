@@ -1,11 +1,13 @@
 package arena.client;
 
 import arena.model.Roster.Move;
+import arena.model.Roster;
+import arena.model.State;
 import arena.model.Weather;
 import arena.model.State.Member;
 import arena.model.Roster.Category;
 
-/** 配招页的完整说明。新增招式使用白金版说明，个别对战规则在此补充。 */
+/** 配招页与对战共用说明，目标范围以当前赛制和在场席位为准。 */
 final class MoveDetails {
     private MoveDetails() {}
 
@@ -14,11 +16,11 @@ final class MoveDetails {
                 w.ballType,m.category(),m.accuracy());
     }
     static Move battleMove(Move m,Weather w,Member user){
-        if(m.id()==311)return weatherBall(m,w);
+        if(m.id()==311)m=weatherBall(m,w);
         if(m.id()==363&&!user.suppressed()&&user.item().berry())
-            return new Move(m.name(),m.effect(),user.item().power(),m.priority(),m.uses(),m.help(),m.id(),
+            m=new Move(m.name(),m.effect(),user.item().power(),m.priority(),m.uses(),m.help(),m.id(),
                     user.item().type(),m.category(),m.accuracy());
-        return m;
+        return user.traits().apply(m);
     }
     static String summary(Move m) {
         String accuracy=m.accuracy()==0?"免判定":m.accuracy()+"%";
@@ -28,13 +30,45 @@ final class MoveDetails {
     }
 
     static String effect(Move m) {
-        String target=m.area()?"敌方全体，":"";
+        return effect(m,m.area()?"敌方全体，":"");
+    }
+
+    static boolean partnerInRange(State s,Move m){
+        return s.size()==4&&m.includesPartner(s.format())&&s.at(s.me()^2).alive();
+    }
+    static String scope(State s,Move m) {
+        boolean pair=s.size()==4;
+        if(partnerInRange(s,m))return "波及队友";
+        if(m.area())return pair?"敌方全体":"单体";
+        switch(m.id()){
+            case 114,195,201,240,241,258,356,433,472,478: return "全场";
+            case 54,113,115,215,219,312,366,381,469,501: return "己方";
+            case 191,390,446: return "敌方场地";
+            case 270: return pair&&s.at(s.me()^2).alive()?"队友":"无队友";
+            case 367: return pair?"己方单体":"自身";
+            case 174: return s.self().pet().has(Roster.Element.GHOST)?"单体":"自身";
+        }
+        if(m.ally())return "自身";
+        if(!pair)return "单体";
+        return m.canTarget(false,true)?"指定单体":"敌方单体";
+    }
+    static String battleEffect(Move m){
+        // 范围另有常驻标签，避免把“敌方全体”写进会波及队友的效果或翻页后丢失范围。
+        return switch(m.id()){
+            case 57,250 -> "可击中潜水中的目标，造成 2 倍伤害。";
+            case 89 -> "可击中挖洞中的目标，造成 2 倍伤害。";
+            case 165 -> "造成无属性伤害，自身损失最大 HP 的 1/4。";
+            case 298 -> "使范围内除自己以外的宝可梦陷入混乱。";
+            case 546 -> "招式属性随携带的卡带改变。";
+            default -> effect(m,"");
+        };
+    }
+    private static String effect(Move m,String target) {
         String note=m.help().substring(m.type()==null?3:m.type().label.length()).strip();
         if(arena.model.Roster.added(m.id()))return switch(m.id()){
             case 267 -> "根据地形调用招式。本作采用通信对战场地，调用三重攻击。";
             case 293 -> "属性随场地改变。本作采用通信对战场地，变为一般属性。";
             case 270 -> "使双打队友当回合的攻击威力提升 50%。没有队友时失败。";
-            case 272,285,380,388 -> note+" 仅已实现的特性效果参与结算。";
             default -> note;
         };
         if(m.category()==Category.STATUS)return target+switch(m.id()){
@@ -57,9 +91,23 @@ final class MoveDetails {
             case 9,84,85 -> "10% 概率使目标麻痹。";
             case 13 -> "蓄力一回合后攻击，容易击中要害。";
             case 19,91,291 -> "第一回合隐身，第二回合攻击。";
-            case 23,27,29,44,157,310,403,442 -> "30% 概率使目标畏缩。";
+            case 16 -> "可击中飞翔或弹跳中的目标，造成 2 倍伤害。";
+            case 23,27,29,44,157,302,310,403,442 -> "30% 概率使目标畏缩。";
+            case 26 -> "攻击落空时自身受伤，最多损失目标最大 HP 的 1/2。";
+            case 60,93,324,448 -> "10% 概率使目标混乱。";
+            case 146,352,431 -> "20% 概率使目标混乱。";
+            case 161 -> "20% 概率使目标随机陷入灼伤、冰冻或麻痹。";
+            case 223 -> "命中后使目标混乱。";
+            case 189 -> "使目标命中率降低 1 级。";
+            case 190 -> "50% 概率使目标命中率降低 1 级。";
+            case 330,426,429 -> "30% 概率使目标命中率降低 1 级。";
+            case 211 -> "10% 概率使自身物防提高 1 级。";
+            case 232 -> "10% 概率使自身物攻提高 1 级。";
+            case 451 -> "70% 概率使自身特攻提高 1 级。";
+            case 327 -> "可以击中飞翔或弹跳中的目标。";
+            case 129,185,233,325,332,345,351,396,443 -> "跳过常规命中判定，造成伤害。";
             case 87 -> "雨天必中，晴天基础命中 50%。可击中飞翔或弹跳中的目标，30% 概率麻痹。";
-            case 34,122,209,225,395,435 -> "30% 概率使目标麻痹。";
+            case 34,122,209,225,290,395,435 -> "30% 概率使目标麻痹。";
             case 36,66 -> "自身承受所造成伤害的 1/4。";
             case 38,413,452 -> "自身承受所造成伤害的 1/3。";
             case 40,124,188,398,441 -> "30% 概率使目标中毒。";
@@ -80,7 +128,7 @@ final class MoveDetails {
             case 127,239,399,407,428 -> "20% 概率使目标畏缩。";
             case 130 -> "蓄力时自身物防提高 1 级，第二回合攻击。";
             case 143 -> "蓄力一回合后攻击，容易击中要害，30% 概率使目标畏缩。";
-            case 158,326 -> "10% 概率使目标畏缩。";
+            case 125,158,326 -> "10% 概率使目标畏缩。";
             case 172 -> "解除自身冰冻，10% 概率使目标灼伤。";
             case 173 -> "仅睡眠时可用，30% 概率使目标畏缩。";
             case 192 -> "命中后使目标麻痹。";
@@ -119,7 +167,7 @@ final class MoveDetails {
             case 457 -> "自身承受所造成伤害的 1/2。";
             case 465 -> "40% 概率使目标特防降低 2 级。";
             case 467 -> "第一回合隐身，第二回合突破守住和看穿。";
-            default -> "造成伤害，无附加效果。";
+            default -> "对目标造成伤害。";
         };
     }
 }

@@ -15,12 +15,15 @@ final class MoveEditor {
     private int position,slot,page,filter,itemPage;
     private boolean profileOpen;
     private ItemPicker picker;
+    private boolean formPicker;
+    private final java.util.ArrayDeque<Runnable> parents=new java.util.ArrayDeque<>();
     private final Runnable cancel,save;
 
-    MoveEditor(ArenaPanel ui,TeamStore team,int species,Runnable cancel,Runnable save){
+    MoveEditor(ArenaPanel ui,TeamStore team,int species,boolean train,Runnable cancel,Runnable save){
         this.ui=ui;this.team=team;this.cancel=cancel;this.save=save;
         draft=team.build(species);
         position=team.position(species);
+        if(train)training=new TrainingView(ui,this);
     }
     private List<Integer> choices(){
         var pool=Roster.pool(draft.species());
@@ -42,9 +45,28 @@ final class MoveEditor {
         try{draft=Forms.equipped(draft.equip(id));}
         catch(IllegalArgumentException e){ui.note(e.getMessage());}
     }
-    void showTraining(){training=new TrainingView(ui,this);}
+    void showTraining(int stats){
+        parents.push(()->{
+            training=null;
+            if(stats>=0)ui.showStats(stats);
+        });
+        training=new TrainingView(ui,this);
+    }
     void train(Training next){draft=draft.train(next);}
-    void showMoves(int index){slot=index;training=null;}
+    void showMoves(int index){
+        var previous=training;
+        parents.push(()->training=previous);
+        slot=index;training=null;
+    }
+    void back(){
+        if(picker!=null){
+            if(formPicker)cancel.run();
+            else closePicker();
+        }else if(profileOpen)profileOpen=false;
+        else if(training!=null&&training.closeNature())return;
+        else if(!parents.isEmpty())parents.pop().run();
+        else cancel.run();
+    }
     private void commit(){
         try{team.apply(draft,position);save.run();}
         catch(IllegalArgumentException e){ui.note(e.getMessage());}
@@ -61,7 +83,7 @@ final class MoveEditor {
         ui.clearHits();ui.shade(0,0,W,H,INK,220);
         ui.box(53,32,1014,632,LINE,INK);
         ui.bold("编队与配招",84,74,21,GOLD);
-        ui.tab("训练",200,54,70,36,false,this::showTraining);
+        ui.tab("训练",200,54,70,36,false,()->showTraining(-1));
         ui.tab("能力值",277,54,87,36,false,()->ui.showStats(species));
         ui.fit(pet.shortName(),84,122,25,142,WHITE);
         GameArt.types(ui,pet,84,157);
@@ -146,14 +168,32 @@ final class MoveEditor {
         var p=draft.profile();
         draft=draft.equip(new Profile(p.gender(),Math.max(0,Math.min(255,n)),p.item(),p.alternate()));
     }
+    void openFormPicker(){
+        openPicker();
+        formPicker=true;
+    }
     void openPicker(){
         ui.itemSearch.setText("");
-        picker=new ItemPicker(ui,this,()->{
-            picker=null;
-            itemPage=Profile.CHOICES.indexOf(draft.item())/20;
-            ui.syncFields();
-        });
+        picker=new ItemPicker(ui,this,this::closePicker);
         ui.syncFields();
+    }
+    private void closePicker(){
+        picker=null;formPicker=false;
+        itemPage=Profile.CHOICES.indexOf(draft.item())/20;
+        ui.syncFields();
+    }
+    private boolean abilitySlot(int x,String label,int ability,int value,boolean allowed){
+        boolean available=ability>0,selected=available&&draft.profile().alternate()==value;
+        boolean over=available&&ui.hovering(x,182,141,52);
+        if(available&&!selected)ui.hot(x,182,141,52,()->{
+            if(!allowed)ui.note("本赛制禁用隐藏特性，请选择普通特性");
+            else draft=draft.equip(draft.profile().withAlternate(value));
+        });
+        int accent=label.equals("隐藏")?GOLD:CYAN;
+        ui.box(x,182,141,52,selected?accent:over?WHITE:LINE,selected?0x283f54:over?LIGHT:PANEL);
+        ui.center(available&&!allowed?"隐藏 · 禁用":label,x+70,195,14,available?allowed?accent:PINK:DIM);
+        ui.center(available?Profile.abilityName(ability):"—",x+70,218,17,available&&allowed?WHITE:DIM);
+        return over;
     }
     private void profile(){
         ui.clearHits();ui.shade(0,0,W,H,INK,220);
@@ -178,13 +218,13 @@ final class MoveEditor {
         ui.text("报恩 "+Math.max(1,p.friendship()*2/5)+"   迁怒 "+Math.max(1,(255-p.friendship())*2/5),792,136,17,DIM);
         ui.rect(85,174,945,2,LINE);
         ui.bold("携带  "+held.name(),86,208,21,CYAN);
-        int second=Profile.alternateFor(pet.dex());
-        ui.text("特性",408,208,18,WHITE);
-        ui.tab(Profile.abilityName(Profile.traits(pet).ability()),465,189,139,38,p.alternate()==0,
-                p.alternate()==0?null:()->draft=draft.equip(p.withAlternate(0)));
-        if(second==0)ui.text("固定",620,208,16,DIM);
-        else ui.tab(Profile.abilityName(second),614,189,139,38,p.alternate()==second,
-                p.alternate()==second?null:()->draft=draft.equip(p.withAlternate(second)));
+        var hidden=Profile.hiddenSlot(pet);
+        int second=Profile.alternateFor(pet);
+        int inspected=p.ability(pet);
+        if(abilitySlot(435,"普通 1",Profile.traits(pet).ability(),0,true))inspected=Profile.traits(pet).ability();
+        if(abilitySlot(584,"普通 2",second,second,true))inspected=second;
+        int h=Profile.hiddenFor(pet);
+        if(abilitySlot(733,"隐藏",h,h,ui.allowHidden()))inspected=h;
         ui.tab("搜索道具",894,189,133,38,false,this::openPicker);
         var preview=held;
         for(int i=0;i<20&&itemPage*20+i<Profile.CHOICES.size();i++){
@@ -201,25 +241,13 @@ final class MoveEditor {
         int total=(Profile.CHOICES.size()+19)/20;
         ui.center((itemPage+1)+" / "+total,250,558,18,CYAN);
         ui.tab("下一页",314,539,100,38,false,itemPage+1>=total?null:()->scroll(1));
-        String hint=switch(p.ability(pet)){
-            case 2,45,70,117 -> "上场时发动"+Weather.byAbility(p.ability(pet)).label+"，持续到被替换";
-            case 13,76 -> "在场时屏蔽双方天气效果，天气照常计时";
-            case 33 -> "雨天速度翻倍";
-            case 34 -> "大晴天速度翻倍";
-            case 8 -> "沙暴中对手命中 ×0.8，免疫沙暴伤害";
-            case 81 -> "冰雹中对手命中 ×0.8，免疫冰雹伤害";
-            case 44 -> "雨天每回合回复 1/16 HP";
-            case 115 -> "冰雹中每回合回复 1/16 HP";
-            case 59 -> "晴、雨、冰雹中变为火、水、冰属性";
-            case 87 -> "雨天回复、晴天扣血，吸收水系，弱火";
-            case 93 -> "雨天回合末解除异常状态";
-            case 94 -> "大晴天特攻 ×1.5，每回合损失 1/8 HP";
-            case 98 -> "免疫沙暴、冰雹等间接伤害";
-            case 102 -> "晴天防止新增异常状态，仍可使用睡觉";
-            case 122 -> "晴天己方全场攻击和特防 ×1.5";
-            default -> "树果右侧显示「自然之恩」的属性和威力";
-        };
-        ui.fit(hint,513,558,17,513,DIM);
+        boolean secret=hidden!=null&&inspected==h;
+        String label=secret?(ui.allowHidden()?"隐藏特性":"历史赛制禁用"):"普通特性";
+        if(secret&&hidden.unreleased())label+=ui.allowHidden()?" · 原版未解锁，本赛制可用":" · 原版未解锁";
+        if(secret&&hidden.maleOnly())label+=ui.allowHidden()?" · 原版仅雄性，本赛制不限":" · 原版仅雄性";
+        ui.fit(label+"  /  "+Profile.abilityName(inspected),451,543,16,573,
+                secret?(ui.allowHidden()?GOLD:PINK):CYAN);
+        ui.fit(Profile.abilityHelp(inspected),451,570,16,574,WHITE);
         ui.rect(85,592,945,2,LINE);
         ui.text(preview.name()+"    "+(preview.id()==0?"不携带道具":"投掷威力 "+preview.fling()),86,623,18,WHITE);
         ui.text("返回配招后点击「保存配置」生效",692,623,17,GOLD);

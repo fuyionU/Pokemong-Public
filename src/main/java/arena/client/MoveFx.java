@@ -42,8 +42,61 @@ final class MoveFx {
             return null;
         }
     }
+    // The Unova pack supplies character frames only. Share an existing cue for each new
+    // move while retaining the actual move ID for battle rules, narrative and targeting.
+    static int cue(int id){
+        return switch(id){
+            case 468,489,526 -> 336;
+            case 469,501 -> 182;
+            case 470,471 -> 220;
+            case 472,478 -> 356;
+            case 473,485 -> 60;
+            case 474,482,491 -> 188;
+            case 475,508 -> 97;
+            case 476 -> 266;
+            case 477 -> 393;
+            case 479 -> 88;
+            case 480,509 -> 66;
+            case 481,488,510,517,519,545,551,552,557,558 -> 53;
+            case 483 -> 349;
+            case 484,537,543 -> 34;
+            case 486,521,528,550,559 -> 85;
+            case 487,503,518 -> 55;
+            case 490 -> 67;
+            case 492,498,514 -> 185;
+            case 493,494 -> 285;
+            case 495 -> 227;
+            case 496,497,547 -> 47;
+            case 499 -> 123;
+            case 500 -> 295;
+            case 502 -> 271;
+            case 504 -> 116;
+            case 505 -> 135;
+            case 506,539 -> 399;
+            case 507,512 -> 17;
+            case 515 -> 179;
+            case 516 -> 217;
+            case 520,536 -> 75;
+            case 522,555 -> 304;
+            case 523,529 -> 89;
+            case 525,530 -> 407;
+            case 527 -> 209;
+            case 531 -> 93;
+            case 532 -> 202;
+            case 533,534,548 -> 163;
+            case 535 -> 172;
+            case 538 -> 151;
+            case 541 -> 3;
+            case 542 -> 16;
+            case 544 -> 360;
+            case 546 -> 324;
+            case 524,549,553,554 -> 58;
+            case 556 -> 333;
+            default -> id;
+        };
+    }
     static synchronized CompletableFuture<Clip> prepare(int id){
-        return CACHE.computeIfAbsent(id,key->CompletableFuture.supplyAsync(()->{
+        return CACHE.computeIfAbsent(cue(id),key->CompletableFuture.supplyAsync(()->{
             try{return read(key);}
             catch(IOException|RuntimeException e){
                 System.err.println("无法读取招式特效 #"+key+"，沿用普通动作。"+e.getMessage());

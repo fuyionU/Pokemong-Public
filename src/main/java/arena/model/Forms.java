@@ -7,7 +7,8 @@ import static arena.model.Roster.*;
 
 /** 形态键只描述外观。仓库按全国编号保存当前个体，另存决定形态的事件与遭遇记录。 */
 public final class Forms {
-    public static final Set<Integer> VARIABLE=Set.of(201,351,386,412,413,421,422,423,479,487,492,493);
+    public static final Set<Integer> VARIABLE=Set.of(201,351,386,412,413,421,422,423,479,487,492,493,
+            550,555,585,586,641,642,645,646,647,648,649);
     public static final int ORB=112;
     public static final String LETTERS="ABCDEFGHIJKLMNOPQRSTUVWXYZ!?";
     public static final String FRIEND="FRIEND";
@@ -44,7 +45,9 @@ public final class Forms {
         }
     }
     public enum Encounter { GRASS_212, GRASS_213, GRASS_205, GRASS_218, SURF_212, SURF_213, SURF_224, PASTORIA, SURF_218, CANALAVE }
-    public enum Visit { SECRET_KEY, CLEARED, ROOM, FATEFUL, FLOWER }
+    public enum Visit { SECRET_KEY, CLEARED, ROOM, FATEFUL, FLOWER, BLUE_STRIPE, REVEAL_GLASS,
+        TORNADUS, THUNDURUS, LANDORUS, FUSE_BLACK, FUSE_WHITE, PLEDGE_GROVE,
+        DEER_SUMMER, DEER_AUTUMN, DEER_WINTER, STAG_SUMMER, STAG_AUTUMN, STAG_WINTER }
     private final EnumSet<Visit> visits=EnumSet.noneOf(Visit.class);
     private Appliance appliance=Appliance.NONE;
     private Meteor meteor=Meteor.MIDDLE;
@@ -127,8 +130,48 @@ public final class Forms {
         require(seen(i),"还没有遇见这个未知图腾");
         letter=i;
     }
+    private void mark(Visit event,boolean selected){
+        if(selected)visits.add(event);else visits.remove(event);
+    }
+    public void fish(boolean blue){mark(Visit.BLUE_STRIPE,blue);}
+    private static Visit cloud(int dex){
+        return switch(dex){
+            case 641 -> Visit.TORNADUS;
+            case 642 -> Visit.THUNDURUS;
+            case 645 -> Visit.LANDORUS;
+            default -> throw new IllegalArgumentException("现形镜仅适用于三云神");
+        };
+    }
+    public void reveal(int dex){
+        require(visited(Visit.REVEAL_GLASS),"请先在丰饶之祠取得现形镜");
+        mark(cloud(dex),!visited(cloud(dex)));
+    }
+    public int fused(){return visited(Visit.FUSE_BLACK)?644:visited(Visit.FUSE_WHITE)?643:0;}
+    public void splice(int partner){
+        require(partner==0||fused()==0&&(partner==643||partner==644),"请先分离，再重新合体");
+        mark(Visit.FUSE_BLACK,partner==644);
+        mark(Visit.FUSE_WHITE,partner==643);
+    }
+    public void grove(boolean learned){mark(Visit.PLEDGE_GROVE,learned);}
+    private static final List<Visit> DEER=List.of(Visit.DEER_SUMMER,Visit.DEER_AUTUMN,Visit.DEER_WINTER);
+    private static final List<Visit> STAG=List.of(Visit.STAG_SUMMER,Visit.STAG_AUTUMN,Visit.STAG_WINTER);
+    private static final List<String> SEASONS=List.of("-summer","-autumn","-winter");
+    public void season(int dex,LocalDateTime now){
+        require(dex==585||dex==586,"该编号没有季节形态");
+        var events=dex==585?DEER:STAG;
+        int month=(now.getMonthValue()-1)%4;
+        for(int i=0;i<3;i++)mark(events.get(i),month==i+1);
+    }
+    private int seasonal(int dex){
+        var events=dex==585?DEER:STAG;
+        for(int i=0;i<3;i++)if(visited(events.get(i)))
+            return byKey(get(byDex(dex)).art()+SEASONS.get(i));
+        return byDex(dex);
+    }
+    public static boolean drive(int item){return item>=116&&item<=119;}
     public static boolean plate(int item){return item>=298&&item<=313;}
     public static int heldSpecies(int dex,int item){
+        if(dex==649&&drive(item))return byKey("genesect-"+List.of("douse","shock","burn","chill").get(item-116));
         if(dex==487&&item==ORB)return byKey("giratina-origin");
         if(dex==493&&plate(item)){
             var type=HeldItem.get(item).boost();
@@ -152,13 +195,18 @@ public final class Forms {
             case 423 -> eastGastro?byKey("gastrodon-east-sea"):byDex(423);
             case 479 -> byKey(appliance.key);
             case 492 -> sky()?byKey("shaymin-sky"):byDex(492);
+            case 550 -> visited(Visit.BLUE_STRIPE)?byKey("basculin-blue-striped"):byDex(dex);
+            case 585,586 -> seasonal(dex);
+            case 641,642,645 -> visited(cloud(dex))?byKey(get(byDex(dex)).art()+"-therian"):byDex(dex);
+            case 646 -> fused()==0?byDex(dex):byKey(fused()==644?"kyurem-black":"kyurem-white");
+            case 647 -> visited(Visit.PLEDGE_GROVE)?byKey("keldeo-resolute"):byDex(dex);
             default -> heldSpecies(dex,item);
         };
     }
     public static Loadout equipped(Loadout build){
         int dex=get(build.species()).dex();
         require(build.itemId()!=ORB||dex==487,"只有骑拉帝纳可以携带白金宝珠");
-        return dex==487||dex==493?change(build,heldSpecies(dex,build.itemId())):build;
+        return dex==487||dex==493||dex==649?change(build,heldSpecies(dex,build.itemId())):build;
     }
     /** 保留相容招式的槽位。洛托姆进入电器时自动学会专属招式，脱离时忘记。 */
     public static Loadout change(Loadout before,int to){
@@ -169,19 +217,35 @@ public final class Forms {
             int special=get(to).moves().get(0).id();
             if(!moves.contains(special))moves.set(0,special);
         }
+        if(get(to).dex()==646){
+            int[] signature=switch(get(to).art()){
+                case "kyurem-black" -> new int[]{559,553};
+                case "kyurem-white" -> new int[]{558,554};
+                default -> new int[]{184,549};
+            };
+            moves.replaceAll(id->switch(id){
+                case 184,558,559 -> signature[0];
+                case 549,553,554 -> signature[1];
+                default -> id;
+            });
+        }
         var defaults=get(to).moves().stream().map(Move::id).toList();
         for(int i=0;i<moves.size();i++)if(!pool(to).containsKey(moves.get(i)))
             moves.set(i,defaults.stream().filter(id->!moves.contains(id)).findFirst().orElseThrow());
-        return new Loadout(to,moves,before.training(),before.profile());
+        var profile=before.profile();
+        if(profile.hidden(get(before.species()))&&!profile.hidden(get(to)))profile=profile.withAlternate(0);
+        return new Loadout(to,moves,before.training(),profile);
     }
     /** 服务端从事件记录、道具和当前时间重算。无记录的旧 TEAM 只能提交基础配置。 */
     public Loadout validate(Loadout build,LocalDateTime now){
         var pet=get(build.species());
         int expected=species(pet.dex(),build.itemId());
+        require(pet.dex()!=fused(),"合体中的精灵无法单独参赛");
+        if(pet.dex()==647&&visited(Visit.PLEDGE_GROVE))require(build.ids().contains(548),"觉悟的样子须保留神秘之剑");
         if(pet.dex()==492&&sky())require(daylight(now)&&flowerDay==now.toLocalDate().toEpochDay(),"谢米已到还原时间");
         if(pet.dex()==479&&appliance!=Appliance.NONE)
             require(build.ids().contains(appliance.move),"缺少对应电器的专属招式");
-        require(build.species()==expected||!pet.isForm()&&(pet.dex()==487||pet.dex()==493),"尚未满足该形态的触发条件");
+        require(build.species()==expected||!pet.isForm()&&(pet.dex()==487||pet.dex()==493||pet.dex()==649),"尚未满足该形态的触发条件");
         return equipped(build);
     }
 
@@ -196,6 +260,10 @@ public final class Forms {
         String[] a=data.split(",",-1);
         require(a.length==10,"形态记录不完整");
         if(!a[0].isEmpty())for(String flag:a[0].split("\\.",-1))f.visit(Visit.valueOf(flag),true);
+        require(!f.visited(Visit.FUSE_BLACK)||!f.visited(Visit.FUSE_WHITE),"酋雷姆不能同时合体");
+        require(f.visited(Visit.REVEAL_GLASS)||!(f.visited(Visit.TORNADUS)||f.visited(Visit.THUNDURUS)
+                ||f.visited(Visit.LANDORUS)),"缺少现形镜");
+        require(DEER.stream().filter(f::visited).count()<=1&&STAG.stream().filter(f::visited).count()<=1,"季节冲突");
         f.investigate(Meteor.valueOf(a[2]),true);
         if(!a[1].equals("NONE"))f.investigate(Appliance.valueOf(a[1]),true);
         f.terrain=Terrain.valueOf(a[3]);f.evolved=Cloak.valueOf(a[4]);

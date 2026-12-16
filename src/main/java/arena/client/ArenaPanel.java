@@ -1,5 +1,6 @@
 package arena.client;
 
+import arena.model.Profile;
 import arena.model.Roster;
 import arena.model.Format;
 import arena.model.ExampleTeams;
@@ -33,8 +34,10 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
     final JTextField host=field("127.0.0.1",711,268,217);
     final JTextField port=field("24680",940,268,99);
     final JTextField code=field("",711,463,328);
-    final JTextField search=field("",211,218,176);
-    final JTextField itemSearch=field("",692,53,230);
+    static final java.awt.Rectangle BOX_SEARCH=new java.awt.Rectangle(211,220,176,38);
+    static final java.awt.Rectangle ITEM_SEARCH=new java.awt.Rectangle(692,53,230,42);
+    final JTextField search=field("",BOX_SEARCH.x,BOX_SEARCH.y-2,BOX_SEARCH.width);
+    final JTextField itemSearch=field("",ITEM_SEARCH.x,ITEM_SEARCH.y,ITEM_SEARCH.width);
     private static final int MENU_FRAME_MS=40;
     private final Timer timer=new Timer(MENU_FRAME_MS,e->{checkNight();repaint();});
     private DesktopSound desktop;
@@ -184,13 +187,15 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
     }
     private void backDesk(){
         if(typing!=null)typing=null;
+        else if(confirm)confirm=false;
         else if(formats.visible())formats.close();
         else if(help||climateOpen)help=climateOpen=false;
         else if(statsId>=0)statsId=-1;
         else if(formView!=null)formView=null;
-        else if(editor!=null)editor=null;
-        else closeDesk();
-        syncFields();
+        else if(editor!=null)editor.back();
+        else if(preparing)closeDesk();
+        else if(localWarehouse)leave();
+        clearHits();syncFields();repaint();
     }
     void exitCourt(){
         if(stationMode)send("RETURN");
@@ -219,7 +224,7 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
     boolean departed(){return stationMode?link==null:match==null;}
 
     private int aim=-1, reserve=-1;
-    private boolean holdingOK,quitSelected,agreeSelected;
+    private boolean holdingOK,holdingDetails,quitSelected,agreeSelected;
     private final BattleDialogs dialogs=new BattleDialogs(this);
     private int settingsIndex=-1;
     private Contest voteInfo=Contest.FREE;
@@ -229,6 +234,7 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
     private final FormatView formats=new FormatView(this);
     private Format selectedFormat=Format.FREE;
     private long gameEnds;
+    boolean allowHidden(){return state==null||state.format().houseRules();}
     void chooseFormat(Format f){
         if(state!=null){
             if(state.me()==state.setup().host())send("FORMAT\t"+f.name());
@@ -277,25 +283,42 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
         getActionMap().put("mute",new AbstractAction(){
             @Override public void actionPerformed(java.awt.event.ActionEvent e){toggleSound();}
         });
-        addKeyListener(new KeyAdapter(){
+        var keys=new KeyAdapter(){
+            private boolean holdingBack;
             @Override public void keyPressed(KeyEvent e){
-                if(preparing&&!inBattle()&&e.getKeyCode()==VK_ESCAPE)backDesk();
-                else if(formats.visible()){if(e.getKeyCode()==VK_ESCAPE)formats.close();}
-                else if(inBattle()){
+                if(!inBattle()&&e.getKeyCode()==VK_ESCAPE){
+                    e.consume();
+                    if(holdingBack)return;
+                    holdingBack=true;
+                    if(e.getSource() instanceof JTextField)requestFocusInWindow();
+                    else backDesk();
+                }else if(inBattle()){
                     int code=e.getKeyCode();
                     if(code==VK_ENTER||code==VK_SPACE||code==VK_ESCAPE||code==VK_LEFT||code==VK_RIGHT||
                        code==VK_UP||code==VK_DOWN||code>=VK_1&&code<=VK_6||"WASDQLHV".indexOf(code)>=0){
                         if((code==VK_ENTER||code==VK_SPACE)&&holdingOK)return;
+                        if(code==VK_V){
+                            if(holdingDetails)return;
+                            holdingDetails=true;
+                        }
                         input(()->battleKey(code),code==VK_ESCAPE);
                     }
                 }
             }
             @Override public void keyReleased(KeyEvent e){
                 if(e.getKeyCode()==VK_ENTER||e.getKeyCode()==VK_SPACE)holdingOK=false;
+                if(e.getKeyCode()==VK_ESCAPE)holdingBack=false;
+                if(e.getKeyCode()==VK_V)holdingDetails=false;
             }
-        });
+        };
+        addKeyListener(keys);
+        for(var f:List.of(search,itemSearch)){
+            f.enableInputMethods(true);
+            f.addKeyListener(keys);
+            f.addActionListener(e->requestFocusInWindow());
+        }
         addFocusListener(new FocusAdapter(){
-            @Override public void focusLost(FocusEvent e){holdingOK=false;}
+            @Override public void focusLost(FocusEvent e){holdingOK=holdingDetails=false;}
         });
         for(JTextField f:List.of(name,host,port,code)) f.addActionListener(e->connect());
         search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
@@ -316,8 +339,8 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
             if(statsId>=0){stepStats(Integer.signum(e.getWheelRotation()));return;}
             if(editor!=null){editor.scroll(e.getWheelRotation());clearHits();repaint();return;}
             if(search.isVisible()){
-                page=Math.max(0,Math.min(pageCount()-1,page+Integer.signum(e.getWheelRotation())));
-                clearHits();repaint();return;
+                scrollWarehouse(e);
+                return;
             }
             if(!logOpen)return;
             scroll=Math.max(0,Math.min(Math.max(0,history.size()-10),scroll+e.getWheelRotation()));
@@ -393,7 +416,7 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
         if(!keepLink&&link!=null)cue("DP_PC_LOGOFF");
         session++;formats.close();formats.reset();personal=null;
         if(match!=null){match.close();match=null;}
-        bridge=false;holdingOK=false;aim=reserve=-1;hud.reset();
+        bridge=false;holdingOK=holdingDetails=false;aim=reserve=-1;hud.reset();
         timer.setDelay(MENU_FRAME_MS);clearHits();
         if(!keepLink&&link!=null){link.close();link=null;}
         localWarehouse=false;statsId=-1;editor=null;formView=null;fieldTraining=null;team=null;focus=0;
@@ -726,7 +749,7 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
     private void submit(int turn,int skill,int seat){
         String command="ACT\t"+turn+"\t"+skill+"\t"+seat;
         int id=skillAt(skill).id();
-        if((id==226||id==369||id==361||id==461)&&java.util.stream.IntStream.range(0,state.self().party().size()).anyMatch(this::canReserve)){
+        if((id==226||id==521||id==369||id==361||id==461)&&java.util.stream.IntStream.range(0,state.self().party().size()).anyMatch(this::canReserve)){
             openReserves(command);
         }else play(command);
     }
@@ -822,29 +845,58 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
     }
     private final List<Integer> visibleIds=new ArrayList<>();
     private int pageCount(){return Math.max(1,(visibleIds.size()+PAGE_SIZE-1)/PAGE_SIZE);}
+    private double wheelRemainder;
+    private long wheelTime;
+    private void scrollWarehouse(MouseWheelEvent event){
+        // A precision wheel can send several fractions of a notch with zero integer rotation.
+        double delta=event.getPreciseWheelRotation();
+        if(event.getWhen()-wheelTime>250 || delta*wheelRemainder<0)wheelRemainder=0;
+        wheelTime=event.getWhen();
+        wheelRemainder+=delta;
+        if(Math.abs(wheelRemainder)>=1)turnPage(wheelRemainder>0?1:-1);
+    }
+    private void turnPage(int direction){
+        wheelRemainder=0;
+        int next=page+direction;
+        if(next<0||next>=pageCount())return;
+        page=next;
+        focus=page*PAGE_SIZE;
+        clearHits();
+        cue("DP_MEKURU3");
+        repaint();
+    }
     private static String normalize(String value){
         return Normalizer.normalize(value.strip(),Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
     }
     private static String nameKey(String s){
         return normalize(s).replace("(","").replace(")","").replace("·","").replace(" ","")
-                .replace("-","").replace("_","");
+                .replace("-","").replace("_","").replace(".","").replace("'","").replace("’","")
+                .replace("♀","f").replace("♂","m");
+    }
+    private static boolean abilityMatches(int id,String query){
+        return id!=0&&(Profile.abilityName(id).equals(query)||id==106&&query.equals("引爆"));
     }
     private void filterWarehouse(){
         String query=normalize(search.getText());
         String key=nameKey(query);
-        String number=query.replaceFirst("^#?0*(?=[0-9])","");
+        String number=query.replace(" ","").replaceFirst("^(?:#|no[.]?)?0*(?=[0-9])","");
         boolean numeric=number.matches("[0-9]+");
         Element type=null;
         for(var element:Element.values())
             if(query.equals(element.label)||query.equals(element.label+"系")||
                     element==Element.PSYCHIC&&query.equals("超能力"))type=element;
         visibleIds.clear();
-        for(int dex=1;dex<=493;dex++){
+        for(int dex=1;dex<=Roster.DEX_COUNT;dex++){
             int id=team==null?Roster.byDex(dex):team.visible(dex);
             Species sp=Roster.get(id);
             boolean match;
             if(numeric)match=number.equals(""+sp.dex());
             else if(type!=null)match=sp.has(type);
+            else if(query.equals("合众")||query.equals("黑白"))match=dex>Roster.PLATINUM_DEX;
+            else if(query.equals("隐藏特性")||query.equals("梦特"))match=Profile.hiddenFor(sp)!=0;
+            else if(query.equals("第二特性")||query.equals("普通特性2"))match=Profile.alternateFor(sp)!=0;
+            else if(abilityMatches(Profile.traits(sp).ability(),query)||abilityMatches(Profile.alternateFor(sp),query)
+                    ||abilityMatches(Profile.hiddenFor(sp),query))match=true;
             else if(query.equals("形态"))match=Forms.VARIABLE.contains(dex);
             else if(query.equals("基础"))match=!sp.isForm();
             else match=query.isEmpty()||dex==413&&key.equals("虫甲圣女")||
@@ -853,6 +905,7 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
                     ||nameKey(sp.art()).contains(key)||sp.art().equals("unown")&&key.equals("unowna");
             if(match)visibleIds.add(id);
         }
+        wheelRemainder=0;
         page=focus=0;clearHits();repaint();
     }
     private void refreshWarehouse(){
@@ -894,23 +947,27 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
         tab(BACK,"返回首页",952,10,140,39,false,this::leave);
         bold("组建同行队伍",46,112,28,INK);
         shade(39,139,769,34,0xffffff,190);
-        text("左键编队，右键查看能力值。搜索「形态」找到 12 种精灵，点「形态一览」查看或触发变化。",47,156,18,INK);
+        text("左键编队，右键查看能力值，滚轮翻页。可搜「合众」「梦特」或特性名。",47,156,18,INK);
         warehouse(false);lineup(false);
+    }
+    void searchBox(JTextField field,java.awt.Rectangle bounds,String hint){
+        box(bounds.x,bounds.y,bounds.width,bounds.height,field.hasFocus()?CYAN:LINE,PANEL);
+        if(field.getText().isEmpty()&&!field.hasFocus())
+            text(hint,bounds.x+12,bounds.y+bounds.height/2,16,DIM);
     }
     private void warehouse(boolean ready){
         menuPanel(24,207,674,471);
         bold("精灵仓库",45,239,22,WHITE);
         text(visibleIds.size()+" 只",146,240,16,DIM);
-        box(211,220,176,38,search.hasFocus()?CYAN:LINE,PANEL);
-        if(search.getText().isEmpty()&&!search.hasFocus())text("名称 / 编号 / 属性",224,239,16,DIM);
+        searchBox(search,BOX_SEARCH,"中文 / 英文 / 编号");
         tab("×",394,221,34,36,false,search.getText().isEmpty()?null:()->search.setText(""));
         int pages=pageCount();
-        tab("上一页",438,221,80,36,false,page==0?null:()->{page--;cue("DP_MEKURU3");});
+        tab("上一页",438,221,80,36,false,page==0?null:()->turnPage(-1));
         center((page+1)+" / "+pages,558,239,16,CYAN);
-        tab("下一页",598,221,80,36,false,page+1==pages?null:()->{page++;cue("DP_MEKURU3");});
+        tab("下一页",598,221,80,36,false,page+1==pages?null:()->turnPage(1));
         if(visibleIds.isEmpty()){
             center("没有匹配的精灵",361,424,24,WHITE);
-            center("试试输入「皮卡丘」「025」或「电」",361,472,17,DIM);
+            center("试试「皮卡丘」「Pikachu」「025」或属性「电」",361,472,17,DIM);
             return;
         }
         if(focus/PAGE_SIZE!=page)focus=page*PAGE_SIZE;
@@ -923,6 +980,7 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
             boolean selected=team.position(id)>=0;
             boolean over=hot(x,y,151,89,()->{
                 if(ready)note("取消准备后可编辑队伍");
+                else if(team.forms.fused()==sp.dex())note("请先让酋雷姆分离");
                 else if(!selected&&team.size()>=((state==null||state.format()==Format.FREE)?Roster.LIMIT:state.format().register))
                     note("队伍已满，请先移出一只精灵");
                 else {team.toggle(id);saveTeam();cue("DP_POKELIST_001");}
@@ -955,7 +1013,7 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
             int x=44+161*i;
             slab(x,626,151,34,PANEL);
             if(i>=set.size()){center("—",x+75,643,16,LINE);continue;}
-            Move m=set.get(i);
+            Move m=team.build(preview).item().applyPlate(set.get(i),sp);
             center(m.name(),x+75,643,16,m.type()==null?DIM:m.type().rgb);
         }
     }
@@ -966,12 +1024,12 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
     }
     void closeForms(){formView=null;syncFields();}
     void formMoves(int dex){
-        closeForms();
         edit(team.current(dex).species(),false);
     }
     void formItems(int dex,String query){
         formMoves(dex);
-        editor.openPicker();
+        if(editor==null)return;
+        editor.openFormPicker();
         itemSearch.setText(query);
     }
     void showStats(int id){
@@ -995,9 +1053,14 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
     }
     private void edit(int id,boolean train){
         if(state!=null&&state.self().ready()){note("取消准备后可编辑队伍");return;}
-        statsId=-1;
-        if(editor==null)editor=new MoveEditor(this,team,id,()->{editor=null;syncFields();},()->{saveTeam();if(!saveFailed)cue("DP_SAVE");});
-        if(train)editor.showTraining();
+        int previousStats=statsId;
+        FormView previousForm=formView;
+        statsId=-1;formView=null;
+        if(editor==null){
+            editor=new MoveEditor(this,team,id,train,()->{
+                editor=null;statsId=previousStats;formView=previousForm;syncFields();
+            },()->{saveTeam();if(!saveFailed)cue("DP_SAVE");});
+        }else if(train)editor.showTraining(previousStats);
         syncFields();
     }
 
@@ -1105,7 +1168,8 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
                     selected?PAPER:active?PINE:ok?TEXT:MUTED);
             text("HP  "+m.hp()+" / "+m.maxHp(),x+92,y+56,18,sub);
             text("速度 "+m.activeBuild().training().value(m.pet(),Stat.SPEED),x+242,y+56,18,sub);
-            GameArt.types(this,m.pet(),x+92,y+84);
+            if(m.traits().type()==null)GameArt.types(this,m.pet(),x+92,y+84);
+            else art(GameArt.typeKey(m.traits().type()),x+92,y+70,64,28);
             String status=m.hp()==0?"倒下":m.status();
             String badge=GameArt.statusKey(status);
             if(badge!=null)art(badge,x+254,y+70,64,28);
@@ -1119,7 +1183,10 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
         return slot>=0&&slot<m.pp().size()&&(m.usable(slot)||slot==0&&m.struggle());
     }
     private void select(int slot){
-        if(canAct()&&usable(slot)){move=slot;aim=-1;}
+        if(canAct()&&usable(slot)){
+            if(move!=slot)hud.ribbon.reset();
+            move=slot;aim=-1;
+        }
     }
     private void openSettings(){settingsIndex=0;}
     private Surrender voteStatus(){
@@ -1240,6 +1307,7 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
         }else if((code==VK_Q&&(state.phase()==Phase.BATTLE||canReplace()))||(ok&&canReplace()))openReserves(null);
         else if(canAct()){
             if(code>=VK_1&&code<=VK_4)select(code-VK_1);
+            else if(code==VK_V)hud.ribbon.next();
             else if(ok)confirmTarget();
             else if(direction!=0){
                 if(aim>=0)aim=cycle(aim,direction,state.size(),i->target(state.at(i)));
@@ -1273,7 +1341,8 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
             {"Enter","进入选目标状态，方向键切换，再按一次确认。"},
             {"Q","打开队伍，换人优先于招式，倒下后的补位免费。"},
             {"L","查看战斗记录，方向键或滚轮翻阅。计时继续。"},
-            stadium?new String[]{"星弧竞技场","离场后自动乘车回到星涧驿。"}:new String[]{"V","在手册中按 V 切换高清、夜桥或复古战场。"},
+            stadium?new String[]{"V","选招时翻阅技能详情。离场后自动乘车回到星涧驿。"}:
+                    new String[]{"V","选招时翻阅技能详情，在手册中切换战场。"},
             {"Esc","返回上一层。战场上按 Esc 可打开对战设置。"}
         };
         for(int i=0;i<items.length;i++){
@@ -1545,14 +1614,12 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
     }
     private String prompt(Move m){
         if(aim>=0)return "确认目标  "+Roster.seat(aim)+" "+state.at(aim).pet().shortName();
-        if(state.size()==4&&state.format()!=Format.FREE&&switch(m.id()){case 57,89,120,153,435,436->true;default->false;})
-            return "点击对手，范围也覆盖己方另一席";
+        if(MoveDetails.partnerInRange(state,m))return "点击对手，范围也覆盖己方另一席";
         return switch(m.id()){
             case 100->"训练师对战中必定失败";
             case 270->noPartner()?"没有队友，使用会失败":"点击己方队友";
             case 367->"点击自己或队友";
             case 174->"点击亮起的目标";
-            case 298,222->"点击对手，招式也会影响队友";
             case 144->"点击要复制的对手";
             default->m.canTarget(false,true)&&m.canTarget(false,false)?"点击队友或对手":
                     m.ally()?"点击自己使用":m.area()?"点击任一对手攻击全体":"点击对手发动攻击";
@@ -1594,8 +1661,8 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
             Move used=null;
             if(event.kind()==Kind.ACTION&&event.moveId()>0&&event.from()>=0){
                 var actor=playback.visible(event.from(),progress).current();
-                Move base=event.moveId()==Roster.STRUGGLE.id()?Roster.STRUGGLE:Roster.move(event.moveId());
-                if(event.moveId()==449&&!actor.suppressed())base=actor.item().applyPlate(base,actor.pet());
+                Move base=event.moveId()==Roster.STRUGGLE.id()?Roster.STRUGGLE:Roster.moveFor(actor.pet().dex(),event.moveId());
+                if(!actor.suppressed())base=actor.item().applyPlate(base,actor.pet());
                 used=MoveDetails.battleMove(base,playback.sky.effective(),actor);
             }
             if(state.size()==4)hud.replaySlots(playback.visible(state.me(),progress).current(),playback.sky.effective());
@@ -1625,34 +1692,33 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
                 fit("正在等待"+waiting+"选择出战精灵…",38,578,30,W-80,TEXT);
             }
         }else{
-            BattleGlyph.cut(this,-inset(),460,770+inset(),80,0,31,DEEP);
+            boolean ready=canAct();
+            BattleGlyph.cut(this,-inset(),460,770+inset(),ready?57:80,0,31,DEEP);
             String hint=!state.self().alive()?"已退场，正在观战":state.self().locked()?"行动已锁定，等待其他训练师…":
                     state.self().pet().name()+"该怎么办？";
             if(state.format().vgc()&&canAct())hint=Roster.seat(state.me())+"  "+state.self().pet().shortName()+"  ·  "+(state.contest().undo()?"第二个行动":"选择行动");
             var member=state.self().current();
-            fit(hint,32,493,36,member.itemId()==0?715:512,PAPER);
+            fit(hint,32,ready?477:493,ready?25:36,member.itemId()==0?715:512,PAPER);
             if(member.itemId()!=0){
-                GameArt.item(this,member.item(),562,469,48);
-                fit(member.item().name(),616,491,20,114,member.suppressed()?RULE:ACCENT);
+                GameArt.item(this,member.item(),562,ready?461:469,ready?32:48);
+                fit(member.item().name(),ready?601:616,ready?477:491,20,114,member.suppressed()?RULE:ACCENT);
             }
-            if(canAct()){
+            if(ready){
                 Move action=current();
-                fit(action.name()+"    /    "+prompt(action),32,524,18,386,ACCENT);
-                String conditions=member.conditions();
-                String weatherTag=state.sky().condition();
-                if(!weatherTag.isEmpty()&&conditions.startsWith(weatherTag))
-                    conditions=conditions.substring(weatherTag.length()).stripLeading();
-                fit(conditions,425,524,16,298,PAPER);
+                fit(action.name()+"    /    "+prompt(action),32,503,18,386,ACCENT);
+                hud.pairedFooter(state,MoveDetails.battleMove(action,state.sky().effective(),member),
+                        ()->openReserves(null),()->logOpen=true,this::confirmTarget,aim>=0);
             }
-            hud.tab(PARTY,"换人  "+state.self().remaining()+"/"+state.self().party().size(),779,480,150,46,false,()->openReserves(null));
-            if(canAct())for(int i=0;i<4;i++){
+            hud.tab(PARTY,"换人  "+state.self().remaining()+"/"+state.self().party().size(),779,ready?466:480,150,46,false,()->openReserves(null));
+            if(ready)for(int i=0;i<4;i++){
                 int slot=i;
                 if(usable(i))hot(left(i),TOP,SLOT,SLOT_H,()->select(slot));
             }
-            hud.moves(state,move,canAct(),highlighted);
+            hud.moves(state,move,ready,highlighted);
         }
-        if(state.contest().undo())hud.tab(null,"撤回首个",947,480,144,46,true,()->play("UNDO\t"+state.round()));
-        else hud.tab(LOG,"战斗记录",947,480,144,46,false,()->logOpen=true);
+        int buttonY=canAct()?466:480;
+        if(state.contest().undo())hud.tab(null,"撤回首个",947,buttonY,144,46,true,()->play("UNDO\t"+state.round()));
+        else hud.tab(LOG,"战斗记录",947,buttonY,144,46,false,()->logOpen=true);
         if(logOpen)logPanel();
     }
     private void logPanel(){

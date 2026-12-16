@@ -42,6 +42,13 @@ public final class FxTest {
             if(placed)anchored++;
         }
         check(atlases==387&&frames==26199&&anchored==56&&poses==10,"图集、状态提示或角色动作缺失");
+        var cues=new HashSet<Integer>();
+        for(int id=468;id<=559;id++)if(Roster.enabled(id)){
+            int cue=MoveFx.cue(id);
+            check(cue<468&&FxTest.class.getResource("/fx/"+cue+".tsv")!=null,"合众招式动效 "+id);
+            cues.add(id);
+        }
+        check(cues.size()==89,"合众招式数");
         check(MoveFx.read(119)!=null&&MoveFx.read(267)!=null,"鹦鹉学舌和自然之力应有独立画面");
         check(MoveFx.read(137)==null,"原片缺失的招式应回退到基础动作");
         System.out.println("PASS 387 组透明图集、26,199 帧、56 组状态提示、10 组同步动作");

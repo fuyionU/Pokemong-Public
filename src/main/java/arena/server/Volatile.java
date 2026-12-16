@@ -5,9 +5,14 @@ import java.util.*;
 
 /** 随当前出战成员离场而消失的状态。持续时间在回合末递减，哈欠、锁定与充电记录触发回合。 */
 final class Volatile {
-    int ability, weatherForm=-1;
+    int ability, weatherForm=-1,illusion=-1;
+    final int[] shared=new int[6];
+    int lightened,telekinesis,slowStartTurns,pickupOrder;
+    boolean traced,forcedFlinch;
+    boolean grounded,magicRoom;
+    Player.Member carried;
     int choice=-1, repeats, dealt;
-    boolean suppressed, flashFire;
+    boolean suppressed, flashFire, unburden, boostedMove;
     int turns, sub, confusion, stock, stockDef, stockSpDef, guardChain, fury, perish=-1;
     int yawn, charge, magnet, disabled, disableUntil, encore, encoreUntil, taunt, embargo, healBlock;
     int lockUntil, lastMove, lastIncoming, chain, bideDamage, bideTarget=-1, mirrorSource=-1;
@@ -20,7 +25,7 @@ final class Volatile {
     boolean hitBody, wasAsleep, entered;
     final Set<Integer> used=new HashSet<>();
     void finishTurn(){
-        acted=magic=snatch=endure=help=followMe=hitBody=false;
+        forcedFlinch=acted=magic=snatch=endure=help=followMe=hitBody=false;
         if(!entered)turns++;
         entered=false;
     }

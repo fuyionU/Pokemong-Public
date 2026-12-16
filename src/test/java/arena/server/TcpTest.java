@@ -45,6 +45,9 @@ public class TcpTest {
         try(ServerMain s=new ServerMain(InetAddress.getByName("127.0.0.1"),0)){
             new Thread(()->{try{s.serve();}catch(IOException e){throw new UncheckedIOException(e);}}).start();
             int port=s.port();
+            HiddenAbilityTest.network(port);
+            OrdinaryAbilityTest.network(port);
+            UnovaTest.network(port,2);UnovaTest.network(port,4);
             try(Client a=new Client(port);Client b=new Client(port);Client c=new Client(port);Client d=new Client(port)){
                 a.reject("CREATE A 3");
                 a.send("CREATE 小林 2");State start=a.until(v->true);String code=start.code();

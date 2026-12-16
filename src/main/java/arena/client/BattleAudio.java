@@ -67,6 +67,7 @@ final class BattleAudio {
         return "cry/"+(p.art().equals("shaymin-sky")?"492-sky":String.format(Locale.ROOT,"%03d",p.dex()));
     }
     private void cry(int species,double pan,int duration){
+        if(Roster.get(species).dex()>Roster.PLATINUM_DEX)return; // 输入包没有合众叫声
         output.accept(new Sound(cryKey(species),.66,pan,duration,-1));
     }
     void snapshot(State old,State s,boolean opening){
@@ -147,7 +148,7 @@ final class BattleAudio {
     }
     private static double side(int seat,int me){return seat<0?0:seat%2==me%2?-.34:.34;}
     private void action(Playback p,Event e,double progress,double from,double to){
-        int id=e.moveId();
+        int id=MoveFx.cue(e.moveId());
         if(id<1||id>=MOVES.length||MOVES[id]==null)return;
         Move move=MOVES[id];
         String[] keys=move.parts;
@@ -166,7 +167,7 @@ final class BattleAudio {
                 return;
             }
             if(k.equals(weatherKey(Weather.byMove(id))))weatherMove=k;
-            double pan=Roster.move(id).area()?0:part==1||quick&&part>2?from:to;
+            double pan=Roster.move(e.moveId()).area()?0:part==1||quick&&part>2?from:to;
             fx(k,part==1?.50:.43,pan,duration);
         }
     }

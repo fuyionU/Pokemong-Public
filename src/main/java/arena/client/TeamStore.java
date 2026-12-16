@@ -101,8 +101,11 @@ final class TeamStore {
             if(!next.order.contains(492))next.forms.land();
             var now=LocalDateTime.now();
             next.forms.landIfExpired(now);
+            for(int d:List.of(585,586))if(next.inParty(d))next.forms.season(d,now);
+            if(next.inParty(next.forms.fused()))throw new IllegalArgumentException("合体中的精灵重复入队");
             next.sets.replaceAll((dex,b)->{
                 if(b.itemId()==Forms.ORB&&dex!=487)b=b.equip(0);
+                if(dex==next.forms.fused())return b; // 组合中的另一只仍保留自己的配置
                 return next.forms.validate(Forms.change(b,next.forms.species(dex,b.itemId())),now);
             });
             for(int dex:Forms.VARIABLE)if(!next.sets.containsKey(dex)&&next.forms.species(dex,0)!=Roster.byDex(dex))
@@ -154,10 +157,36 @@ final class TeamStore {
             return;
         }
         if(size()>=Roster.LIMIT)throw new IllegalArgumentException("队伍已满，请先移出一只精灵");
+        if(forms.fused()==dex)throw new IllegalArgumentException("请先让酋雷姆分离");
         order.add(dex);
+        if(dex==585||dex==586){forms.season(dex,LocalDateTime.now());syncForm(dex);}
+    }
+    void splice(int partner){
+        if(!inParty(646))throw new IllegalArgumentException("请先让酋雷姆入队");
+        int previous=forms.fused();
+        if(partner==0){
+            if(previous==0||size()>=Roster.LIMIT)throw new IllegalArgumentException("分离需要一个空位");
+            forms.splice(0);
+            order.add(previous);
+        }else{
+            if(!inParty(partner))throw new IllegalArgumentException("请让对应的龙也加入队伍");
+            forms.splice(partner);
+            order.remove(Integer.valueOf(partner));
+        }
+        syncForm(646);
+    }
+    void learnSword(){
+        var b=current(647);
+        if(!b.ids().contains(548))b=b.put(0,548);
+        forms.grove(true);
+        sets.put(647,Forms.change(b,forms.species(647,b.itemId())));
     }
     void apply(Loadout build,int position){
         int dex=dex(build.species());
+        if(dex==647&&forms.visited(Forms.Visit.PLEDGE_GROVE)&&!build.ids().contains(548)){
+            forms.grove(false);
+            build=Forms.change(build,Roster.byDex(647));
+        }
         var checked=forms.validate(Forms.equipped(build),LocalDateTime.now());
         if(position>=0&&position<size()&&order.remove(Integer.valueOf(dex)))order.add(position,dex);
         sets.put(dex,checked);
@@ -167,7 +196,7 @@ final class TeamStore {
         int id=forms.species(dex,before.itemId());
         if(id==before.species())return;
         var next=Forms.change(before,id);
-        if(dex==201||dex==413||dex==422||dex==423){
+        if(dex==201||dex==413||dex==422||dex==423||dex==550){
             inactive.put(before.species(),before);
             var individual=inactive.remove(id);
             next=individual==null?Loadout.defaults(id):individual;

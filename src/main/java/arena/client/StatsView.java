@@ -54,6 +54,10 @@ final class StatsView {
             ui.slab(594,y-8,Math.max(10,258*stats[i]/MAXIMA[i]),16,COLORS[i]);
             ui.text("EV "+training.ev(stat),870,y,17,training.ev(stat)>0?GOLD:DIM);
         }
+        var profile=build.profile();
+        int ability=profile.ability(pet);
+        ui.fit((profile.hidden(pet)?"隐藏特性  ":"普通特性  ")+Profile.abilityName(ability),180,516,15,245,profile.hidden(pet)?GOLD:CYAN);
+        ui.fit(Profile.abilityHelp(ability),455,516,15,482,WHITE);
         ui.rect(179,531,760,2,LINE);
         if(previous!=null){
             ui.tab("上一只",180,553,110,40,false,previous);

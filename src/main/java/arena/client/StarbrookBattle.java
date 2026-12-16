@@ -31,6 +31,8 @@ public final class StarbrookBattle {
     private int status;
     private final StringBuilder sounds=new StringBuilder();
     private boolean soundFrames,station;
+    // 仅本机地图与 Java 画布通信。房间和其他玩家不会收到搜索词。
+    private final boolean nativeSearch=Boolean.getBoolean("starisles.nativeSearch");
     private byte[] metadata,cues;
 
     private StarbrookBattle(String key,String host,int port,String code){
@@ -45,7 +47,30 @@ public final class StarbrookBattle {
         if(withAudio)panel.soundTo(s->sounds.append(s.line()));
     }
 
+    private String searchInfo(){
+        if(!nativeSearch||!panel.showStationFrame())return "";
+        var field=panel.search.isVisible()?panel.search:panel.itemSearch.isVisible()?panel.itemSearch:null;
+        if(field==null)return "";
+        boolean box=field==panel.search;
+        var r=box?ArenaPanel.BOX_SEARCH:ArenaPanel.ITEM_SEARCH;
+        String value=java.util.Base64.getEncoder().encodeToString(field.getText().getBytes(StandardCharsets.UTF_8));
+        return "FIELD\t"+(box?"BOX":"ITEM")+"\t"+r.x+"\t"+r.y+"\t"+r.width+"\t"+r.height+"\t"+value+"\n";
+    }
     private void input(String line){
+        if(station&&nativeSearch&&line.startsWith("SEARCH ")){
+            String[] parts=line.split(" ",3);
+            if(parts.length!=3)return;
+            var field=switch(parts[1]){
+                case "BOX" -> panel.search;
+                case "ITEM" -> panel.itemSearch;
+                default -> null;
+            };
+            if(field!=null&&field.isVisible()){
+                String value=new String(java.util.Base64.getDecoder().decode(parts[2]),StandardCharsets.UTF_8);
+                if(!field.getText().equals(value))field.setText(value);
+            }
+            return;
+        }
         if(station&&line.startsWith("CMD ")){panel.stationInput(line.substring(4));return;}
         String[] a=line.split(" ");
         long now=System.currentTimeMillis();
@@ -63,7 +88,7 @@ public final class StarbrookBattle {
                 int x=Integer.parseInt(a[1]), y=Integer.parseInt(a[2]);
                 boolean click=a[0].equals("CLICK")||a[0].equals("RIGHT");
                 int button=a[0].equals("RIGHT")?MouseEvent.BUTTON3:MouseEvent.BUTTON1;
-                if(station&&click)panel.typeAt(x,y);
+                if(station&&click&&!nativeSearch)panel.typeAt(x,y);
                 if(a[0].equals("DRAG")){
                     panel.dispatchEvent(new MouseEvent(panel,MouseEvent.MOUSE_DRAGGED,now,MouseEvent.BUTTON1_DOWN_MASK,x,y,0,false));
                     return;
@@ -104,7 +129,7 @@ public final class StarbrookBattle {
             g.setComposite(AlphaComposite.SrcOver);
             g.translate(BattleCanvas.MARGIN_X,BattleCanvas.MARGIN_Y);
             panel.render(g);
-            if(station)panel.renderFields(g);
+            if(station&&!nativeSearch)panel.renderFields(g);
         }finally{g.dispose();}
     }
 
@@ -134,7 +159,7 @@ public final class StarbrookBattle {
                 queue.clear();
                 SwingUtilities.invokeAndWait(()->{
                     paint(events);
-                    if(station)metadata=panel.stationStatus().getBytes(StandardCharsets.UTF_8);
+                    if(station)metadata=(searchInfo()+panel.stationStatus()).getBytes(StandardCharsets.UTF_8);
                     if(soundFrames){
                         cues=sounds.toString().getBytes(StandardCharsets.US_ASCII);
                         sounds.setLength(0);

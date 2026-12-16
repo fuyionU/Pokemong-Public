@@ -56,12 +56,14 @@ public final class WeatherTest {
         check(Climate.ROUTE_213.battle(MonthDay.of(12,31))==RAIN,"指定雨日");
     }
     private void abilityOptions(){
-        reject(()->pet(38).equip(new Profile(1,70,0,70)));
+        check(pet(38).equip(new Profile(1,70,0,70)).profile().hidden(Roster.get(Roster.byDex(38))),"九尾日照");
+        reject(()->pet(38).equip(new Profile(1,70,0,2)));
         reject(()->pet(54).equip(new Profile(1,70,0,76)));
         int base=0,forms=0;
         var available=new HashSet<Integer>();
         for(int i=0;i<Roster.ALL.size();i++){
             var species=Roster.get(i);
+            if(species.dex()>Roster.PLATINUM_DEX)continue;
             var load=Loadout.defaults(i);
             int first=load.profile().ability(species),second=Profile.alternateFor(species.dex());
             available.add(first);
@@ -195,7 +197,10 @@ public final class WeatherTest {
         start(pet(470),dog());b.weather.move(t,241);
         check(!b.status(a,"中毒",true)&&!b.status(t,"冰冻",true),"叶子防守与晴天防冻");
         a.current().hp=5;new Effects(b).apply(a,a,Roster.move(156),0);
-        check(a.current().sleep==2&&a.current().hp==a.maxHp(),"叶子防守不挡睡觉");
+        check(a.current().sleep==0&&a.current().hp==5,"黑白规则晴天叶子防守挡睡觉");
+        b.format=Format.PLATINUM;
+        new Effects(b).apply(a,a,Roster.move(156),0);
+        check(a.current().sleep==2&&a.current().hp==a.maxHp(),"白金规则叶子防守不挡睡觉");
         start(pet(248),dog());check(b.combatStat(a,RESIST)==a.stat(RESIST)*3/2,"沙暴岩石特防");
         check(SAND.damage(ROCK)==1&&HAIL.damage(ICE)==1&&SUN.damage(FIRE)==1.5&&SUN.damage(WATER)==.5
                 &&RAIN.damage(FIRE)==.5&&RAIN.damage(WATER)==1.5,"伤害倍率");

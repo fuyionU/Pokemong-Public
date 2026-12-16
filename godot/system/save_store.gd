@@ -45,6 +45,8 @@ func decode(raw:String) -> Dictionary:
 		for field in ["trips","dialogue","reception","last"]:
 			if not data.has(field):data[field]={"trips":{},"dialogue":{},"reception":[],"last":""}[field]
 	if not data.get("settings") is Dictionary or not data.get("trips") is Dictionary:return {}
+	# Older schema 2 readers reject unknown keys inside settings, but ignore optional root fields.
+	if not data.get("fullscreen",false) is bool:return {}
 	if not data.get("dialogue") is Dictionary or not Chat.new().restore(data.dialogue):return {}
 	if data.get("last")!="" and data.get("last") not in Cast.PLAYERS:return {}
 	if not data.get("reception") is Array or data.reception.size()>Cast.PLAYERS.size():return {}
@@ -92,7 +94,7 @@ func _write(file:String,data:Dictionary) -> bool:
 func _snapshot() -> Dictionary:
 	var l=game.lights
 	return {"format":"pokemong","version":version,"schema":SCHEMA,"trips":trips,"last":last,
-		"dialogue":game.hud.chat.snapshot(),"reception":game.journey.desk.visits(),
+		"fullscreen":game.fullscreen,"dialogue":game.hud.chat.snapshot(),"reception":game.journey.desk.visits(),
 		"settings":{"aa":AA.IDS[game.antialiasing.mode],"pattern":game.hud.patterned,
 		"muted":game.sound.muted,"dof":l.dof,"mist":l.mist_enabled,"lamps":l.lamps_enabled,
 		"source":l.source_mode,"original_dof":l.original_dof,"original_mist":l.original_mist}}
@@ -103,6 +105,7 @@ func _apply(data:Dictionary) -> void:
 	game.hud.selection=maxi(0,Cast.PLAYERS.keys().find(last))
 	game.hud.chat.restore(data.dialogue)
 	game.journey.desk.restore_visits(data.reception)
+	game.set_fullscreen(data.get("fullscreen",false))
 	var s:Dictionary=data.settings
 	game.hud.patterned=s.pattern
 	if game.sound.muted!=s.muted:game.sound.toggle()

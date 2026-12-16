@@ -264,7 +264,7 @@ public class RulesTest {
         setup(3,3);room.random.setSeed(0);
         act(0,0,1);act(1,0,0);
         check(view.round()==3&&!view.self().locked(),"双方连续招式不等待空回合");
-        System.out.println("PASS Platinum: 557 张图集、"+slots+" 个招式位置、属性、两回合招式、能力变化、治疗和挣扎");
+        System.out.println("PASS Platinum: 732 张图集、"+slots+" 个招式位置、属性、两回合招式、能力变化、治疗和挣扎");
     }
     private void customMoves(){
         for(int id=0;id<Roster.ALL.size();id++){
@@ -402,7 +402,7 @@ public class RulesTest {
                 "脱壳忍者应使用表内 HP 和常规努力值加成");
         setup(shedinja.species(),Roster.byDex(25));
         check(view.self().hp()==76&&view.self().current().maxHp()==76
-                &&players[1].stat(DEFENSE)==60&&players[1].stat(RESIST)==70,"对战初始能力与 50 级表不符");
+                &&players[1].stat(DEFENSE)==50&&players[1].stat(RESIST)==60,"对战初始能力与 50 级表不符");
         check(Loadout.parse("ditto:144").training().equals(Training.DEFAULT),"旧存档缺省值");
         var strong=base.train(new Training(11,java.util.List.of(252,252,0,0,0,6)));
         check(strong.stat(ATTACK)==200&&strong.stat(SPECIAL)==90&&strong.stat(HP)==215,"训练后能力");
@@ -438,8 +438,8 @@ public class RulesTest {
     }
     private void forms(){
         var forms=Roster.ALL.stream().filter(Roster.Species::isForm).toList();
-        check(forms.size()==64&&forms.stream().map(Roster.Species::dex).distinct().count()==12,"形态覆盖");
-        check(Roster.ALL.stream().map(Roster.Species::art).distinct().count()==557,"形态键重复");
+        check(forms.size()==83&&forms.stream().map(Roster.Species::dex).distinct().count()==23,"形态覆盖");
+        check(Roster.ALL.stream().map(Roster.Species::art).distinct().count()==732,"形态键重复");
         int heat=Roster.byKey("rotom-heat"),wash=Roster.byKey("rotom-wash"),base=Roster.byDex(479);
         check(Roster.get(base).art().equals("rotom")&&heat!=wash,"编号入口必须指向原形态");
         check(Roster.pool(heat).containsKey(315)&&!Roster.pool(heat).containsKey(56)&&Roster.pool(wash).containsKey(56),"洛托姆专属招式");
@@ -483,10 +483,10 @@ public class RulesTest {
         for(var e:Roster.Element.values()){
             check(Roster.Element.MYSTERY.against(e)==100&&e.against(Roster.Element.MYSTERY)==100,"??? 属性中性");
         }
-        System.out.println("PASS 64 个形态、专属配招与特性、形态校验与补位、变身和制裁光砾");
+        System.out.println("PASS 83 个形态、专属配招与特性、形态校验与补位、变身和制裁光砾");
     }
     private void run(){
-        check(Roster.ALL.size()==557&&Roster.ALL.stream().allMatch(p->p.dex()>0),"图鉴和招式数");
+        check(Roster.ALL.size()==732&&Roster.ALL.stream().allMatch(p->p.dex()>0),"图鉴和招式数");
         training();
         forms();
         nationalDex();

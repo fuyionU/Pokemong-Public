@@ -267,13 +267,6 @@ func end_conversation():
 	contact=null
 	chat.finish()
 
-func reading_prompt():
-	panel(REPLIES)
-	draw_rect(response_rect(0),BLACK)
-	arrow(926,570)
-	word("E  显示全文",952,578,24,WHITE)
-	word("按住 Shift 快读",1070,650,20,SUB,HORIZONTAL_ALIGNMENT_CENTER)
-
 func draw_dialogue():
 	var id:=chat.guest
 	# Never apply the old 64-row mask. The extra 32 rows include the restored hair and hats.
@@ -290,9 +283,6 @@ func draw_dialogue():
 	var room:=minf(190.,770.-longest)
 	if room>=76.:wind(Rect2(866-room,680-room*.48,room,room*.48),true)
 	for i in lines.size():word(lines[i],66,600+41*i,24,BLACK,HORIZONTAL_ALIGNMENT_LEFT,772)
-	if chat.speech.reading:
-		reading_prompt()
-		return
 	panel(REPLIES)
 	if chat.options.is_empty():
 		draw_rect(Rect2(908,571,324,68),BLACK)

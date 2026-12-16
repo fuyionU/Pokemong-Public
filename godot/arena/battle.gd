@@ -22,6 +22,13 @@ var frames:=0
 var active:=false
 var station:=false
 var editor:=false
+var search:LineEdit
+var search_kind:=""
+var search_dirty:=false
+var search_value:=""
+var pan_distance:=0.
+var last_pan:=0
+var last_pan_page:=0
 var backdrop:TextureRect
 var saved_aspect:=Window.CONTENT_SCALE_ASPECT_KEEP
 var last_poll:=0
@@ -96,6 +103,8 @@ func start(trainer:String,host:="",port:=24680,code:="") -> void:
 	station=not code.is_empty()
 	if station:
 		_load_backdrop()
+		_create_search()
+		args.insert(0,"-Dstarisles.nativeSearch=true")
 		if backdrop:args.insert(0,"-Dstarisles.menuUnderlay=true")
 		args.remove_at(args.size()-1)
 		args.append_array(PackedStringArray(["--station",host,str(port),code]))
@@ -161,8 +170,13 @@ func _receive(length:int,pixels:PackedByteArray,cues:="",meta:="") -> void:
 	pending=false
 	if station and not meta.is_empty():
 		stamp=Time.get_ticks_msec()
+		var field:=""
+		if meta.begins_with("FIELD\t"):
+			field=meta.get_slice("\n",0)
+			meta=meta.substr(field.length()+1)
 		snapshot.emit(meta)
 		if not active:return
+		_sync_search(field)
 	if length==-1:return
 	if length==0:
 		_finish(error)
@@ -184,6 +198,7 @@ func _process(_dt:float) -> void:
 		_finish("对战系统未响应，请检查 Java 和对战包。")
 		return
 	if pending:return
+	_queue_search()
 	var now:=Time.get_ticks_msec()
 	if station and not visible and events.is_empty() and now-last_poll<35:return
 	last_poll=now
@@ -192,27 +207,102 @@ func _process(_dt:float) -> void:
 	events.append("FRAME")
 	packet="\n".join(events)+"\n"
 	events.clear()
+	search_dirty=false
 	pending=true
 	request.post()
 
 func command(line:String) -> void:
 	if active:events.append("CMD "+line)
 
+# 让窗口原生输入框接收输入法组词、选词和粘贴，仅把已提交的文本传给本地筛选器。
+func _create_search() -> void:
+	search=LineEdit.new()
+	search.hide()
+	search.max_length=40
+	search.add_theme_font_override("font",preload("res://art/fonts/fusion-pixel-12px-monospaced-zh_hans.ttf"))
+	search.add_theme_font_size_override("font_size",16)
+	for key in ["normal","focus"]:
+		var style:=StyleBoxFlat.new()
+		style.bg_color=Color("202144")
+		style.set_border_width_all(2)
+		style.border_color=Color("78e9ec") if key=="focus" else Color("515780")
+		style.set_corner_radius_all(4)
+		style.content_margin_left=12
+		style.content_margin_right=10
+		search.add_theme_stylebox_override(key,style)
+	search.add_theme_color_override("font_color",Color("fff9e8"))
+	search.add_theme_color_override("font_placeholder_color",Color("b8bfde"))
+	search.add_theme_color_override("caret_color",Color("78e9ec"))
+	search.text_submitted.connect(func(_value:String):search.release_focus())
+	search.gui_input.connect(func(event:InputEvent):
+		if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
+			search.accept_event()
+			if event.echo:return
+			if search.has_ime_text():search.cancel_ime()
+			else:search.release_focus())
+	add_child(search)
+
+# 整段上屏可能不发 text_changed。每帧及点击前比较已提交文本，组词期间保留候选。
+func _queue_search() -> void:
+	if search_kind.is_empty() or search.has_ime_text() or search.text==search_value:return
+	pan_distance=0.
+	search_value=search.text
+	var encoded:="" if search_value.is_empty() else Marshalls.utf8_to_base64(search_value)
+	events.append("SEARCH "+search_kind+" "+encoded)
+	search_dirty=true
+
+func _sync_search(field:String) -> void:
+	var parts:=field.split("\t")
+	var kind:=parts[1] if editor and parts.size()==7 else ""
+	if search_kind!=kind:
+		pan_distance=0.
+		search.release_focus()
+		search_kind=kind
+		search_dirty=false
+		search.visible=not kind.is_empty()
+		if kind.is_empty():return
+		search.position=INSET+Vector2(int(parts[2]),int(parts[3]))
+		search.size=Vector2(int(parts[4]),int(parts[5]))
+		search.placeholder_text="中文 / 英文 / 编号" if kind=="BOX" else "名称 / 英文 / 编号"
+	elif kind.is_empty() or search_dirty or search.has_ime_text() or search.text!=search_value:
+		# 不用延迟到达的快照覆盖本地尚未发送的输入。
+		return
+	search_value=Marshalls.base64_to_utf8(parts[6]) if not parts[6].is_empty() else ""
+	if search.text!=search_value:search.text=search_value
+
+# 触控板会连续发送小幅平移。只在仓库里累计纵向距离，避免惯性滚动一次跳过许多页。
+func _pan_warehouse(delta:Vector2) -> void:
+	if absf(delta.y)<=absf(delta.x):return
+	var now:=Time.get_ticks_msec()
+	if now-last_pan>220 or delta.y*pan_distance<0.:pan_distance=0.
+	last_pan=now
+	pan_distance+=delta.y
+	if absf(pan_distance)<2. or now-last_pan_page<100:return
+	events.append("WHEEL 1" if pan_distance>0. else "WHEEL -1")
+	pan_distance=0.
+	last_pan_page=now
+
 func forward(event:InputEvent) -> void:
 	if not active or frames==0 or events.size()>100:return
+	_queue_search()
 	if event is InputEventKey and event.pressed and not event.echo:
 		if editor and event.keycode!=KEY_ESCAPE:
+			if not search_kind.is_empty():return
 			var c:int=8 if event.keycode==KEY_BACKSPACE else (10 if event.keycode in [KEY_ENTER,KEY_KP_ENTER] else event.unicode)
 			if c>0:events.append("TYPE %d"%c)
 			return
 		var code:int=KEYS.get(event.keycode,event.keycode)
 		if code>=0 and code<=127:events.append("KEY %d"%code)
+	elif event is InputEventPanGesture and search_kind=="BOX":
+		_pan_warehouse(event.delta)
 	elif event is InputEventMouse:
 		var p:Vector2=event.position-position-INSET
 		var xy:=" %d %d"%[floori(p.x),floori(p.y)]
 		if event is InputEventMouseMotion:
 			pointer=("DRAG" if editor and event.button_mask&MOUSE_BUTTON_MASK_LEFT else "MOVE")+xy
 		elif event is InputEventMouseButton:
+			if event.pressed and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT] and search and search.has_focus():
+				search.release_focus()
 			if not pointer.is_empty():
 				events.append(pointer)
 				pointer=""

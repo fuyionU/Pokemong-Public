@@ -17,6 +17,8 @@ final class BattleWeather {
     Weather effective(){return sky.effective();}
 
     void start(Climate.Setup setup){
+        for(Player p:field.seats)p.format=field.format;
+        field.active().forEach(Player::disguise);
         if(setup.map()==Climate.DISTORTION_WORLD)for(Player player:field.seats)
             for(var m:player.party)if(m.species==Roster.byDex(487))m.battleForm=Roster.byKey("giratina-origin");
         if(setup.initial()!=CLEAR)set(setup.initial(),0,setup.map().label+"的天气带入了战斗");
@@ -28,7 +30,8 @@ final class BattleWeather {
         // 所有入场者的速度基于发动前的同一时刻。慢者最后覆盖，平速沿用座位顺序。
         var order=players.stream().filter(Player::alive)
                 .sorted(Comparator.comparingInt(field::speed).reversed()).toList();
-        for(var p:order)ability(p);
+        for(var p:order)field.abilities.enter(p);
+        field.abilities.retryTrace();
     }
     void ability(Player p){
         var next=Weather.byAbility(p.ability());
@@ -70,6 +73,10 @@ final class BattleWeather {
             // 第四世代预报失效时维持现状，退场仍清除临时形态。
             if(p.originalPet().dex()==351&&p.ability()!=59)continue;
             int form=effective().form(p.originalPet().dex(),p.ability());
+            if(p.ability()==121&&p.originalPet().dex()==493&&p.current().copied==null){
+                int held=Forms.heldSpecies(493,p.current().item);
+                if(Roster.get(held)!=p.originalPet())form=held;
+            }
             if(form==p.v.weatherForm)continue;
             var before=p.pet();
             p.v.weatherForm=form;
@@ -93,12 +100,12 @@ final class BattleWeather {
                 }
             }
             case SAND -> {
-                if(!p.has(ROCK)&&!p.has(GROUND)&&!p.has(STEEL)&&a!=8&&a!=98)
+                if(!p.has(ROCK)&&!p.has(GROUND)&&!p.has(STEEL)&&a!=8&&a!=98&&a!=142&&a!=146&&a!=159)
                     field.loss(p,hp/16,"沙暴");
             }
             case HAIL -> {
                 if(a==115)field.heal(p,p,hp/16,"冰冻之躯");
-                else if(!p.has(ICE)&&a!=81&&a!=98)field.loss(p,hp/16,"冰雹");
+                else if(!p.has(ICE)&&a!=81&&a!=98&&a!=142)field.loss(p,hp/16,"冰雹");
             }
             default -> {}
         }

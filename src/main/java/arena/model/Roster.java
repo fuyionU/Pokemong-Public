@@ -7,10 +7,15 @@ import java.util.*;
 /** 双端共用图鉴。只有服务端可以根据这些数据改变战局。 */
 public final class Roster {
     private Roster() {}
-    public static final int LIMIT = 6;
+    public static final int LIMIT = 6, DEX_COUNT = 649, PLATINUM_DEX = 493;
     private static final Set<Integer> CONTACT=new HashSet<>();
     static {for(String[] row:rows("contact"))CONTACT.add(Integer.parseInt(row[0]));}
-    public static boolean contact(int id){return CONTACT.contains(id);}
+    public static boolean contact(int id){
+        return CONTACT.contains(id)||switch(id){
+            case 480,484,488,490,492,498,507,509,512,514,525,528,529,530,531,532,533,534,535,537,541,543,544,550,557 -> true;
+            default -> false;
+        };
+    }
 
     public enum Element {
         FIRE("火",0xff865d), WATER("水",0x63d9ff), LEAF("草",0xa6e779),
@@ -35,13 +40,30 @@ public final class Roster {
                        int id, Element type, Category category, int accuracy) {
         public boolean ally() { return effect == Effect.SELF; }
         public boolean area() { return effect == Effect.SWEEP || switch(id){case 39,43,45,81,230,298,377,445,464 -> true; default -> false;}; }
+        /** 范围是否包含同伴席位，实际生效仍由服务端判定属性、特性和保护。 */
+        public boolean includesPartner(Format format) {
+            return switch(id){
+                case 222,298,485 -> true;
+                case 57,89,120,153,435,436,482,523 -> format!=Format.FREE;
+                default -> false;
+            };
+        }
         public boolean canTarget(boolean sameSeat, boolean sameTeam) {
             if(id==270)return sameTeam&&!sameSeat;
+            if(id==470||id==471||id==493||id==494||id==495||id==505||id==516)return !sameSeat;
             if(id==272||id==285||id==380||id==388)return !sameSeat;
             if(id==367)return sameTeam;
             if(id==174)return sameSeat||!sameTeam;
             return ally() ? sameSeat : !sameTeam;
         }
+    }
+    /** 四代的一般皮肤连属性可变的招式也会转换。无属性招式始终保留。 */
+    public static boolean normalizable(int id,boolean house){
+        return switch(id){
+            case 165,117,251 -> false;
+            case 237,311,363,449,546 -> !house;
+            default -> true;
+        };
     }
     public static final Move STRUGGLE = new Move("挣扎", Effect.HIT, 50, 0, -1, "无属性攻击，反伤 ¼ HP",
             165,null,Category.PHYSICAL,0);
@@ -59,6 +81,7 @@ public final class Roster {
             String base=name.substring(0,open);
             String suffix=name.substring(open+1,name.length()-1).replace("形态","").replace("的样子","")
                     .replace("蓑衣","").replace("超能力","超能");
+            if(dex==646)return suffix;
             if(dex==201)return base+suffix;
             if(dex==386)return base+"·"+suffix.substring(0,1);
             return base+"·"+suffix;
@@ -67,6 +90,10 @@ public final class Roster {
     }
     private static final int[][] CHART = chart();
     private static final Map<Integer,Move> MOVES = new LinkedHashMap<>();
+    private static final Map<Integer,Move> UNOVA = new HashMap<>();
+    public static Move moveFor(int dex,int id){
+        return dex>PLATINUM_DEX&&UNOVA.containsKey(id)?UNOVA.get(id):move(id);
+    }
     private static final Set<Integer> NEW_MOVES = new HashSet<>();
     public static boolean added(int id){return NEW_MOVES.contains(id);}
     public static Move move(int id){return Objects.requireNonNull(MOVES.get(id));}
@@ -91,7 +118,7 @@ public final class Roster {
             for(int j=1;j<f.length;j++){
                 int id=Integer.parseInt(f[j]);
                 var group=ENABLED.contains(id)?options:locked;
-                if(id==165||group.put(id,Objects.requireNonNull(MOVES.get(id)))!=null)
+                if(id==165||group.put(id,moveFor(get(species).dex(),id))!=null)
                     throw new IllegalStateException("习得表招式错误 "+f[0]+" / "+id);
             }
             var added=new LinkedHashMap<Integer,Move>();
@@ -139,7 +166,9 @@ public final class Roster {
         Effect effect = switch (id) {
             case 13,51,57,59,75,89,120,129,145,153,157,181,196,239,257,284,304,314,323,330,435,436 -> Effect.SWEEP;
             case 71,72,138,141,202,409 -> Effect.DRAIN;
-            case 222 -> Effect.SWEEP;
+            case 222,482,485,510,522,523,527,547,549,555 -> Effect.SWEEP;
+            case 532 -> Effect.DRAIN;
+            case 470,471,477,487,493,494,495,505,516 -> Effect.DEBUFF;
             case 18,28,46,48,50,73,102,108,109,134,148,166,169,170,171,174,180,186,191,193,
                  199,207,212,213,220,227,230,244,259,260,262,269,270,271,272,281,285,298,316,335,357,373,380,388,
                  375,377,382,384,385,390,391,415,432,445,446 -> Effect.DEBUFF;
@@ -208,23 +237,26 @@ public final class Roster {
             Move move = readMove(f);
             if(MOVES.put(move.id(),move)!=null)throw new IllegalArgumentException("重复招式 "+move.id());
         }
+        for(String[] f:rows("unova-moves")){
+            var m=readMove(f);
+            if(UNOVA.put(m.id(),m)!=null)throw new IllegalArgumentException("重复合众招式 "+m.id());
+            MOVES.putIfAbsent(m.id(),m);
+        }
         for (String[] f : rows("roster")) {
             int dex=Integer.parseInt(f[0]);
-            if (f.length<12 || f.length>15 || dex<=0 || dex>493 || BY_KEY.put(f[1],all.size())!=null)
+            if (f.length<12 || f.length>15 || dex<=0 || dex>DEX_COUNT || BY_KEY.put(f[1],all.size())!=null)
                 throw new IllegalArgumentException("图鉴列数、编号或图片键有误 " + dex);
-            // 保留前 493 条的内部顺序及全国编号入口。额外形态按独立图片键寻址。
-            if(all.size()<493){
-                if(BY_DEX.put(dex,all.size())!=null)throw new IllegalArgumentException("重复基础编号 "+dex);
-            }else if(!BY_DEX.containsKey(dex))throw new IllegalArgumentException("形态缺少基础编号 "+dex);
+            // 每个编号首次出现的是基础个体。合众条目排在原 557 个键之后，保留旧战斗索引。
+            BY_DEX.putIfAbsent(dex,all.size());
             var set = new ArrayList<Move>();
-            for (int i=11;i<f.length;i++) set.add(Objects.requireNonNull(MOVES.get(Integer.parseInt(f[i])), f[i]));
+            for (int i=11;i<f.length;i++) set.add(moveFor(dex,Integer.parseInt(f[i])));
             int[] stats = Arrays.stream(f,5,11).mapToInt(Integer::parseInt).toArray();
             // 表内已是 50 级、零努力值、无性格修正的能力值。
             all.add(new Species(f[1],f[2],Element.valueOf(f[3]),stats[0],stats[5],List.copyOf(set),
                     dex,f[4].equals("-")?null:Element.valueOf(f[4]),
                     stats[1],stats[2],stats[3],stats[4]));
         }
-        if(all.size()!=557||BY_DEX.size()!=493)throw new IllegalStateException("图鉴数量错误");
+        if(all.size()!=732||BY_DEX.size()!=DEX_COUNT)throw new IllegalStateException("图鉴数量错误");
         return List.copyOf(all);
     }
     public static Species get(int index) { return ALL.get(index); }

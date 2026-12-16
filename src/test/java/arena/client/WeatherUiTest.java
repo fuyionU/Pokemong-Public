@@ -87,6 +87,33 @@ public final class WeatherUiTest {
         }
         System.out.println("PASS 五种天气默认绘制、特性屏蔽、动态选招与形态回放");
     }
+    static void hiddenOptions()throws Exception{
+        var team=new TeamStore("隐藏特性测试");
+        for(int dex:new int[]{497,184,609})team.toggle(Roster.byDex(dex));
+        team.apply(team.current(497).equip(234).train(Training.DEFAULT.withEv(Training.Stat.SPEED,252)),0);
+        team.write();
+        SwingUtilities.invokeAndWait(()->{
+            panels[0].leave();
+            var p=panels[0]=new ArenaPanel(()->time);
+            p.setSize(1120,700);p.name.setText(team.name);
+            click(0,395,653);p.search.setText("梦特");checkWarehouseOrder(p);save("hidden-filter");
+            for(String term:List.of("静电","一般皮肤","第二特性","引爆","唱反调")){
+                p.search.setText(term);checkWarehouseOrder(p);
+                if(term.equals("一般皮肤"))save("ordinary-filter");
+            }
+            for(int i=0;i<3;i++){
+                click(0,928,292+i*50);click(0,945,71);click(0,806,207);
+                save("hidden-"+i);click(0,955,73);click(0,930,614);
+            }
+            p.search.setText("497");click(0,620,600);save("hidden-stats");click(0,883,127);
+            p.leave();
+        });
+        var saved=new TeamStore(team.name);saved.read();
+        require(saved.current(497).profile().alternate()==126&&saved.current(497).itemId()==234
+                &&saved.current(497).training().ev(Training.Stat.SPEED)==252);
+        require(saved.current(184).profile().alternate()==157&&saved.current(609).profile().alternate()==23);
+        System.out.println("PASS 普通与隐藏特性检索、三槽选择、原版未解锁、道具与训练保存");
+    }
     static void abilityOptions()throws Exception{
         int species=Roster.byDex(184);
         var team=new TeamStore("特性选择");

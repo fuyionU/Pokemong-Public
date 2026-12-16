@@ -1,6 +1,10 @@
 package arena.client;
 
 import arena.model.State;
+import arena.model.Roster;
+import arena.model.Format;
+import arena.model.Loadout;
+import java.util.List;
 import java.io.File;
 import java.awt.image.BufferedImage;
 import java.awt.event.KeyEvent;
@@ -30,6 +34,85 @@ public final class BattleHudTest {
         check(partial>0&&partial<270&&spring.follow(0,50_000_000)==partial,"反向改选时跳帧");
         check(Math.abs(spring.follow(0,350_000_000))<1,"焦点未收敛");
         System.out.println("PASS 连续改选、反向移动和焦点收敛");
+    }
+    private static void textPages(){
+        var moves=new java.util.HashSet<Roster.Move>();
+        for(int i=0;i<Roster.ALL.size();i++)moves.addAll(Roster.pool(i).values());
+        moves.add(Roster.STRUGGLE);
+        check(MoveDetails.battleEffect(Roster.move(352)).contains("20%")&&
+              MoveDetails.battleEffect(Roster.move(451)).contains("70%"),"追加效果与概率");
+        var g=new BufferedImage(4,4,BufferedImage.TYPE_INT_RGB).createGraphics();
+        try{
+            for(double scale:new double[]{1,.75,1.5}){
+                g.setTransform(java.awt.geom.AffineTransform.getScaleInstance(scale,scale));
+                var fm=g.getFontMetrics(CanvasPanel.font(MoveRibbon.SIZE,true));
+                for(int width:new int[]{493,594,644}){
+                    int limit=width-MoveRibbon.LEFT-MoveRibbon.RIGHT;
+                    for(var m:moves){
+                        var pages=MoveRibbon.content(m,fm,limit);
+                        String original=MoveDetails.battleEffect(m).replace(" ","");
+                        check(!original.isBlank()&&String.join("",pages).replace(" ","").startsWith(original),
+                                "详情被截断 "+m.name());
+                        for(String line:pages){
+                            check(!line.isBlank()&&fm.stringWidth(line)<=limit,"详情溢出 "+m.name()+" "+line);
+                            check("。！？％%，、；".indexOf(line.charAt(0))<0,"标点出现在页首 "+line);
+                        }
+                    }
+                }
+                var parts=MoveRibbon.paginate("威力翻倍，10% 概率回复 1/2 HP，持续 2～5 回合。",fm,150);
+                for(String token:List.of("10%","1/2 HP","2～5 回合"))
+                    check(parts.stream().anyMatch(line->line.contains(token)),"数值被拆页 "+token);
+            }
+        }finally{g.dispose();}
+        System.out.println("PASS "+moves.size()+" 种招式与版本、三种缩放、三档宽度、数值和标点分页");
+    }
+    private static void ribbon(){
+        for(int seats:new int[]{2,4}){
+            var p=panels[0]=new ArenaPanel(()->time);
+            p.setSize(1120,700);
+            var s=BattleAudioTest.sample(seats,0);
+            var team=new java.util.ArrayList<>(s.units());
+            var build=Loadout.defaults(Roster.byDex(448)).put(1,89).equip(287);
+            var actor=new State.Member(build,s.self().hp(),"",build.moves().stream().map(Roster.Move::uses).toList(),
+                    null,List.of(),0,false,"反射壁3  光墙4  讲究道具锁招",build.itemId(),false,-1);
+            team.set(0,new State.Unit(0,"星旅人",true,true,false,0,List.of(actor)));
+            var contest=new State.Contest(seats==4?Format.FULL:Format.FREE,1,1,0,0,false,false,-1,false,-1,
+                    State.Surrender.NONE,0,-1);
+            var state=new State(s.code(),seats,s.phase(),2,-1,-1,0,team,List.of(),1,s.setup(),s.sky(),List.of(),contest);
+            var quake=Roster.move(89);
+            check(!MoveDetails.partnerInRange(s,quake)&&MoveDetails.partnerInRange(state,quake)==(seats==4),
+                    "地震须遵循赛制");
+            check(MoveDetails.partnerInRange(s,Roster.move(222))==(seats==4),"震级范围");
+            check(MoveDetails.scope(state,Roster.move(240)).equals("全场")&&
+                  MoveDetails.scope(state,Roster.move(270)).equals(seats==4?"队友":"无队友"),"场地与辅助范围");
+            p.update(null,state);
+            press(VK_2);
+            var first=render(p);
+            save("ribbon-item-"+seats);
+            var ribbon=p.hud.ribbon;
+            check(ribbon.counter().startsWith("1/"),"未从第一页开始");
+            key(VK_V,true);key(VK_V,true);key(VK_V,false);
+            check(ribbon.counter().startsWith("2/"),"按住 V 重复翻页");
+            var second=render(p);
+            // 场上精灵的待机帧独立播放，只逐像素比较指令区，排除“详情/返回”、页码和说明正文。
+            for(int x=0;x<1120;x++)for(int y=seats==2?590:456;y<700;y++){
+                int label=seats==2?533:432;
+                if(x>=label&&x<label+83&&y>=654&&y<678)continue;
+                if(x>=(seats==2?675:573)&&y>=(seats==2?662:666))continue;
+                if(first.getRGB(x,y)!=second.getRGB(x,y))throw new AssertionError("翻页影响了其他信息 "+x+","+y);
+            }
+            check(get(0)==state,"翻页不能提交指令");
+            click(0,781,680);
+            check(!ribbon.counter().startsWith("2/"),"点击说明翻页");
+            press(VK_4);
+            check(ribbon.counter().startsWith("1/"),"改选后未回首页");
+            press(VK_ENTER);press(VK_V);
+            check(ribbon.counter().startsWith("2/"),"目标选择中翻页");
+            press(VK_ESCAPE);
+            check(ribbon.counter().startsWith("2/"),"退出瞄准仍应保留相同招式的页码");
+            p.leave();
+        }
+        System.out.println("PASS 单双打持有物、范围预警、按键去重、鼠标翻页、目标和改选");
     }
     static void badge(BufferedImage frame,String key,int x,int y){
         BufferedImage source=CanvasPanel.image(key);
@@ -74,7 +157,7 @@ public final class BattleHudTest {
             }
             return;
         }
-        check((frame.getRGB(BattleHud.left(0)+19,BattleHud.TOP+10)&0xffffff)==BattleHud.TEXT
+        check((frame.getRGB(BattleHud.left(0)+175,BattleHud.TOP+10)&0xffffff)==BattleHud.TEXT
             &&(frame.getRGB(BattleHud.left(3)+8,BattleHud.TOP+10)&0xffffff)==BattleHud.PAPER,"黑底选中和白底普通招式");
         check(labelPixels(frame,0,10,127,BattleHud.PAPER)>40,"选中招式缺少普通效果");
         check(labelPixels(frame,3,10,127,BattleHud.RUST)>40,"钢对火应显示效果不好");
@@ -122,6 +205,7 @@ public final class BattleHudTest {
             save("practice-"+size);
             checkLabels(p,size);
             if(size==2){pixelHud(p);narration();}
+            press(VK_4);save("practice-effect-"+size);press(VK_1);
             press(VK_H);press(VK_V);
             check(!p.hd,"战场切换失败");
             press(VK_V);press(VK_V);press(VK_ESCAPE);
@@ -136,7 +220,7 @@ public final class BattleHudTest {
             p.setSize(840,600); // 画布缩放到 75%，上下另有留白
             render(p);
             p.dispatchEvent(new java.awt.event.MouseEvent(p,java.awt.event.MouseEvent.MOUSE_PRESSED,
-                    0,0,size==2?778:511,size==2?429:526,1,false,java.awt.event.MouseEvent.BUTTON1)); // 缩放后第三项的相性提示
+                    0,0,size==2?778:511,size==2?429:38+(BattleHud.TOP+BattleHud.EFFECT_Y+13)*3/4,1,false,java.awt.event.MouseEvent.BUTTON1)); // 缩放后第三项的相性提示
             p.setSize(1120,700);
             press(VK_LEFT);
             key(VK_ENTER,true);key(VK_ENTER,true);key(VK_ENTER,false);
@@ -267,7 +351,8 @@ public final class BattleHudTest {
         var saves=Files.createTempDirectory("practice-");
         System.setProperty("starisles.saves",saves.toString());
         if(args.length>0){folder=new File(args[0]);folder.mkdirs();}
-        spring();meter();SwingUtilities.invokeAndWait(BattleHudTest::voteDisplay);
+        spring();meter();textPages();SwingUtilities.invokeAndWait(BattleHudTest::voteDisplay);
+        SwingUtilities.invokeAndWait(BattleHudTest::ribbon);
         practice(2);
         practice(4);
         try(var files=Files.list(saves)){check(files.findAny().isEmpty(),"练习不应写入存档");}

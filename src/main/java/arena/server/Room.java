@@ -445,6 +445,8 @@ final class Room {
         Arrays.fill(voteId,0);
         Arrays.fill(voteDeadline,0);
         winner = team;
+        if(team>=0&&team<2&&battle!=null)
+            for(var player:trainers)if(player!=null&&player.team()==team&&player.online)battle.abilities.rewards(player);
         phase = Phase.END;
         events.add(new Event(-1, -1, 0, text));
         // 只有指定场地的本机单打练习会携带训练记录。结草儿独自首发，提前退出没有 END。

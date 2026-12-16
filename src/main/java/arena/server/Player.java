@@ -2,6 +2,7 @@ package arena.server;
 
 import arena.model.Roster;
 import arena.model.Forms;
+import arena.model.Format;
 import java.time.LocalDateTime;
 import arena.model.Loadout;
 import arena.model.State;
@@ -43,13 +44,30 @@ final class Player {
     Volatile v=new Volatile();
     int blocked;
     boolean trapped;
+    Format format=Format.FREE;
     String conditions="";
-    void stage(int i,int delta){stages[i]=Math.max(-6,Math.min(6,stages[i]+delta));}
+    void stage(int i,int delta){stage(i,delta,false);}
+    void stage(int i,int delta,boolean ignoreAbility){
+        if(!ignoreAbility){
+            if(ability()==86&&format.houseRules())delta*=2;
+            if(ability()==126)delta=-delta;
+        }
+        stages[i]=Math.max(-6,Math.min(6,stages[i]+delta));
+    }
+    int effectiveStage(int i,boolean ignoreAbility){
+        int n=stages[i];
+        return !ignoreAbility&&!format.houseRules()&&ability()==86?Math.max(-6,Math.min(6,2*n)):n;
+    }
+    boolean slowStart(){return ability()==112&&v.slowStartTurns<5;}
+    boolean normalizes(int move){return ability()==96&&Roster.normalizable(move,format.houseRules());}
     int baseAbility(){return v.ability==0?current().build.profile().ability(originalPet()):v.ability;}
     int ability(){return v.suppressed?0:baseAbility();}
-    int item(){return v.embargo>0||ability()==103?0:current().item;}
+    boolean breaksAbility(){return ability()==104||ability()==163||ability()==164;}
+    int item(){return v.magicRoom||v.embargo>0||ability()==103?0:current().item;}
     HeldItem held(){return HeldItem.get(item());}
     void hold(int item){
+        if(item!=0){v.unburden=false;current().harvest=0;}
+        else if(current().item!=0&&ability()==84)v.unburden=true;
         current().item=item;
         v.choice=-1;
         v.repeats=0;
@@ -58,14 +76,22 @@ final class Player {
     void boost(Stat stat, int change) {
         stage(stat.ordinal(),change);
     }
-    int stat(Stat stat) {
+    int neutral(Stat stat){
         if(stat==Stat.HP)return maxHp();
         Member m=current();
         Stat raw=v.powerTrick&&stat==Stat.ATTACK?Stat.DEFENSE:v.powerTrick&&stat==Stat.DEFENSE?Stat.ATTACK:stat;
-        int base=(m.copied==null?m.build:m.copied).training().value(originalPet(),raw);
-        int n=stages[stat.ordinal()];
+        if(v.shared[raw.ordinal()]>0)return v.shared[raw.ordinal()];
+        return (m.copied==null?m.build:m.copied).training().value(originalPet(),raw);
+    }
+    int stat(Stat stat){return stat(stat,false);}
+    int stat(Stat stat,boolean ignoreStages){return stat(stat,ignoreStages,false);}
+    int stat(Stat stat,boolean ignoreStages,boolean ignoreAbility){
+        if(stat==Stat.HP)return maxHp();
+        int base=neutral(stat);
+        int n=ignoreStages?0:effectiveStage(stat.ordinal(),ignoreAbility);
         int value=n>=0?base*(2+n)/2:base*2/(2-n);
-        if (stat==Stat.SPEED && current().status.equals("麻痹")) value/=4;
+        if((stat==Stat.ATTACK||stat==Stat.SPEED)&&slowStart())value/=2;
+        if (stat==Stat.SPEED && ability()!=95 && current().status.equals("麻痹")) value/=4;
         if (stat==Stat.ATTACK && ability()!=62 && current().status.equals("灼伤")) value/=2;
         return Math.max(1,ItemEffects.stat(this,stat,value));
     }
@@ -86,13 +112,17 @@ final class Player {
     // 仓库中的每个编号只有一只。同行队伍的顺序独立于正在出战的位置。
     static final class Member {
         Loadout build;
-        int item,consumed,mimicSlot=-1,mimicPP;
+        int item,consumed,harvest,mimicSlot=-1,mimicPP;
         List<Roster.Move> moves;
         Loadout copied;
         private int[] originalPP;
         int species;
         // 跨换人保留的本局形态。保留出战键，使已提交的换人指令仍有效。
         int battleForm=-1;
+        int moveSlot(int id){
+            for(int i=0;i<moves.size();i++)if(moves.get(i).id()==id)return i;
+            return -1;
+        }
         int appearance(){return copied!=null?copied.species():battleForm<0?species:battleForm;}
         private java.time.LocalDate flowerDay;
         boolean expired(LocalDateTime now){
@@ -140,15 +170,15 @@ final class Player {
             }
             battleForm=-1;
             moves=build.moves();
-            item=build.profile().item();consumed=0;
+            item=build.profile().item();consumed=harvest=0;
             status = ""; externalSleep=false;sleep=poison=0;
             hp = build.stat(Stat.HP);
             pp = moves.stream().mapToInt(Roster.Move::uses).toArray();
         }
-        State.Member view(int blocked,boolean trapped,String conditions,boolean suppressed,int weatherForm) {
+        State.Member view(int blocked,boolean trapped,String conditions,boolean suppressed,int weatherForm,State.FieldTraits traits) {
             var ids=moves.stream().map(Roster.Move::id).toList();
             return new State.Member(build,hp,status,Arrays.stream(pp).boxed().toList(),copied,
-                    ids.equals((copied==null?build:copied).ids())?List.of():ids,blocked,trapped,conditions,item,suppressed,weatherForm>=0||copied!=null?weatherForm:battleForm);
+                    ids.equals((copied==null?build:copied).ids())?List.of():ids,blocked,trapped,conditions,item,suppressed,weatherForm>=0||copied!=null?weatherForm:battleForm,0,traits);
         }
     }
     boolean transform(Player other){
@@ -158,6 +188,7 @@ final class Player {
         m.copied=Forms.change(target.build,target.appearance());
         v.changedType=other.v.changedType;
         v.ability=other.baseAbility();
+        v.slowStartTurns=0;
         m.moves=target.moves;
         m.originalPP=m.pp;
         m.pp=new int[m.moves.size()];
@@ -205,7 +236,7 @@ final class Player {
         for(Member m:party){m.status="";m.externalSleep=false;m.poison=m.sleep=0;}
     }
     void reset() {
-        partner=null;
+        partner=null;format=Format.FREE;
         party.forEach(Member::restore);
         active = party.isEmpty()?-1:0;
         clearField();
@@ -228,6 +259,8 @@ final class Player {
         switchTo(order.target());
     }
     void switchTo(int species){
+        if(current().battleForm>=0&&(Roster.get(current().species).dex()==555||Roster.get(current().species).dex()==648))
+            current().battleForm=-1;
         current().revert();
         current().poison=0;
         active = position(species);
@@ -261,10 +294,20 @@ final class Player {
             return new Order(i,current().moves.get(i).ally()?slot:enemy);
         return new Order(0,enemy);
     }
-    String tag() { return Roster.seat(slot) + " " + pet().name(); }
+    void disguise(){
+        if(ability()!=149)return;
+        for(int i=party.size()-1;i>=0;i--)if(party.get(i).hp>0){
+            if(i!=active)v.illusion=party.get(i).appearance();
+            break;
+        }
+    }
+    int displayed(){return ability()==149&&v.illusion>=0?v.illusion:Roster.byKey(pet().art());}
+    String tag() { return Roster.seat(slot) + " " + Roster.get(displayed()).name(); }
     State.Unit view() {
+        boolean normal=active>=0&&ability()==96;
+        var traits=new State.FieldTraits(v.changedType,normal,normal&&!format.houseRules());
         return new State.Unit(slot, name, online, ready, order != null, active,
-                party.stream().map(m->m==current()?m.view(blocked,trapped,conditions,m.item!=item(),v.weatherForm):m.view(0,false,"",false,-1)).toList(),
+                party.stream().map(m->m==current()?m.view(blocked,trapped,conditions,m.item!=item(),v.weatherForm,traits):m.view(0,false,"",false,-1,State.FieldTraits.NONE)).toList(),
                 0,needsReplacement(),trainer);
     }
 }

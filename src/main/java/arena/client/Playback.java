@@ -78,7 +78,7 @@ final class Playback {
         var members=new ArrayList<>(u.party());
         Member m=u.current();
         int hp=Math.max(0,Math.min(m.maxHp(),m.hp()+(int)Math.round(e.change()*fraction)));
-        members.set(u.active(),new Member(m.build(),hp,m.status(),m.pp(),m.copied(),m.actual(),m.blocked(),m.trapped(),m.conditions(),m.itemId(),m.suppressed(),m.weatherForm(),m.publicMax()));
+        members.set(u.active(),new Member(m.build(),hp,m.status(),m.pp(),m.copied(),m.actual(),m.blocked(),m.trapped(),m.conditions(),m.itemId(),m.suppressed(),m.weatherForm(),m.publicMax(),m.traits()));
         return with(u,u.active(),List.copyOf(members));
     }
     Unit visible(int seat,double fraction){

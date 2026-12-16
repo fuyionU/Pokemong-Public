@@ -184,10 +184,63 @@ public final class FormTest {
         }
         check(p.current().species==byDex(351)&&q.current().species==byDex(421),"天气不改编队");
     }
+    private static void unova(){
+        var f=new Forms();
+        f.fish(true);trigger(f,550);
+        for(int d:new int[]{585,586})for(int m=1;m<=12;m++){
+            f.season(d,MORNING.withMonth(m));
+            check(get(trigger(f,d).species()).isForm()==(m%4!=1),"季节 "+d+" / "+m);
+        }
+        reject(()->f.reveal(641));
+        f.visit(Visit.REVEAL_GLASS,true);
+        for(int d:new int[]{641,642,645}){
+            f.reveal(d);var b=trigger(f,d);
+            check(get(b.species()).art().endsWith("-therian")&&Profile.traits(get(b.species())).ability()!=Profile.traits(d).ability(),"灵兽");
+            f.reveal(d);check(trigger(f,d).equals(base(d)),"恢复化身");
+        }
+        for(int partner:new int[]{644,643}){
+            f.splice(partner);
+            reject(()->f.splice(1287-partner));
+            reject(()->f.validate(base(partner),MORNING));
+            var fused=trigger(f,646);
+            check(fused.ids().containsAll(partner==644?List.of(559,553):List.of(558,554)),"合体专属招式");
+            reject(()->fused.put(0,549));
+            f.splice(0);
+            check(Forms.change(fused,byDex(646)).equals(base(646)),"分离恢复");
+        }
+        f.grove(true);
+        var sword=trigger(f,647);
+        reject(()->f.validate(sword.put(sword.ids().indexOf(548),14),MORNING));
+        for(int drive=116;drive<=119;drive++){
+            var g=f.validate(base(649).equip(drive),MORNING);
+            found.add(g.species());
+            var user=new Player("甲",s->{});user.configure(g.encode(),f,MORNING);
+            check(user.view().current().moves().get(0).type()==g.item().driveType(),"光炮属性");
+            check(Forms.equipped(g.equip(0)).equals(base(649)),"取下卡带");
+        }
+        Player p=new Player("甲",s->{}),q=new Player("乙",s->{});
+        q.slot=1;
+        var zen=base(555).equip(base(555).profile().withAlternate(161));
+        p.configure(zen.encode()+";"+base(648).encode());q.configure(base(143).encode());
+        var b=new Battle(new Player[]{p,q},new Random(1),new ArrayList<>());
+        b.round=1;p.current().hp=90;b.endTurn();check(!p.pet().isForm(),"半血不触发");
+        p.current().hp=89;b.endTurn();found.add(p.view().appearance());
+        check(p.pet().has(Element.PSYCHIC)&&p.stat(SPECIAL)==160&&p.stat(ATTACK)==50,"达摩模式属性与能力");
+        b.round=1;p.current().hp=90;b.endTurn();check(!p.pet().isForm()&&p.stat(ATTACK)==160,"达摩恢复");
+        p.switchTo(byDex(648));
+        q.v.ability=43;
+        for(int i=0;i<3;i++){
+            if(i==1)q.v.ability=0;
+            p.order=new Player.Order(0,1);
+            b.play(List.of(p),i+1);
+            check(p.pet().isForm()==(i==1),"古老之歌命中、免疫与还原 "+i);
+            if(i==1){found.add(p.view().appearance());check(p.stat(ATTACK)==148&&p.pet().has(Element.FIGHT),"舞步");}
+        }
+    }
     public static void main(String[] args){
-        visits();encounters();shaymin();heldAndWeather();
+        visits();encounters();shaymin();heldAndWeather();unova();
         for(var pet:ALL)if(pet.isForm())check(found.contains(byKey(pet.art()))!=pet.art().equals("arceus-mystery"),pet.name());
-        check(found.size()==63,"可达形态总数 "+found.size());
-        System.out.println("PASS 63 个有效额外形态逐一触发，??? 不开放，时间、遭遇、进化、宝珠和天气边界");
+        check(found.size()==82,"可达形态总数 "+found.size());
+        System.out.println("PASS 82 个有效额外形态逐一触发，??? 不开放，时间、遭遇、进化、宝珠和天气边界");
     }
 }

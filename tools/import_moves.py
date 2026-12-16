@@ -10,6 +10,8 @@ DATA = ROOT / "tools/data"
 RES = ROOT / "src/main/resources"
 BOOK = DATA if (DATA / "platinum-pokemon-zh.json").is_file() else ROOT / "assets/moves/platinum-json"
 SELECTED = "pokemon-platinum-moves-zh.json"
+# 项目平衡调整。保留白金原始数据和预设，所有赛制共用编译后的基础命中率。
+ACCURACY_OVERRIDES = {464: 55}  # 暗黑洞
 TYPES = {"fighting": "FIGHT", "grass": "LEAF", "flying": "FLY"}
 # 保留旧版预设及菜单顺序，新增招式追加在原配招池之后。
 STATUS = {14,39,43,45,47,74,77,78,79,81,86,92,95,96,97,103,105,106,110,111,112,133,
@@ -60,6 +62,46 @@ def original_pools(data):
             f for f in pet["forms"] if f["form_id"] in {"giratina-altered", "rotom"})
         pools[pet["national_dex"]] = set(map(int, entry["learnset"]))
     return pools
+
+
+def verify_learnsets(pokemon, moves):
+    """从各项习得途径独立还原招式集合，避免漏项在汇总表和生成资源中同时消失。"""
+    def direct(learn):
+        ids = set(learn["egg"]) | set(learn["shard_tutor"])
+        for method in ("level_up", "machine", "special_tutor", "special_egg", "form_change"):
+            ids.update(row["move_id"] for row in learn.get(method, []))
+        for row in learn.get("evolution_special", []):
+            ids.update(row["move_ids"])
+        if "sketch" in learn:
+            sketch = learn["sketch"]
+            if set(sketch["move_ids"]) != moves.keys() - set(sketch["excluded_move_ids"]):
+                raise ValueError("写生范围与排除名单不匹配")
+            ids.update(sketch["move_ids"])
+        return ids
+
+    for pet in pokemon.values():
+        inherited = set()
+        parent = pet["evolves_from_species_id"]
+        seen = {pet["species_id"]}
+        while parent:
+            if parent in seen:
+                raise ValueError(f"进化链循环 #{parent}")
+            seen.add(parent)
+            inherited.update(direct(pokemon[parent]["learnset"]))
+            parent = pokemon[parent]["evolves_from_species_id"]
+        entries = [(pet["identifier"], pet["learnset"])]
+        for form in pet.get("forms", []):
+            if form.get("same_learnset_as") != "base":
+                entries.append((form["form_id"], form["learnset"]))
+        for key, learn in entries:
+            expected = direct(learn) | inherited
+            ids = learn["obtainable_move_ids"]
+            actual = set(ids)
+            if len(ids) != len(actual) or actual != expected or 165 in actual or not actual <= moves.keys():
+                raise ValueError(f"{key} 缺少 {sorted(expected - actual)}，多出 {sorted(actual - expected)}，"
+                                 f"重复 {len(ids) - len(actual)}，非法 {sorted(actual - (moves.keys() - {165}))}")
+            if learn.get("obtainable_move_names_zh") != [moves[i]["name_zh"] for i in ids]:
+                raise ValueError(f"招式名与编号不对应 {key}")
 
 
 def default_set(pet, stats, choices, moves):
@@ -164,8 +206,6 @@ def add_forms(pokemon, moves, roster, pools, copies, source):
             learn = pet["learnset"] if spec.get("same_learnset_as") == "base" else spec["learnset"]
             ids = learn["obtainable_move_ids"]
             pool = set(ids)
-            if not pool or len(ids) != len(pool) or 165 in pool or not pool <= moves.keys():
-                raise ValueError(f"形态习得表无效 {key}")
             initial = FORM_PRESETS.get(key, base[dex][11:])
             if dex == 479:
                 special, = pool - set(pet["learnset"]["obtainable_move_ids"])
@@ -191,7 +231,10 @@ def main():
     parser.add_argument("--dex", type=Path, default=BOOK / "platinum-pokemon-zh.json")
     parser.add_argument("--art", type=Path, help="提供的全图鉴素材目录，省略则保留已导入的 PNG")
     parser.add_argument("--forms-art", type=Path, help="全 557 只美术与能力值目录，仅导入额外 64 张图集")
+    parser.add_argument("--check", action="store_true", help="只校验源数据和现有运行表，不覆盖文件")
     args = parser.parse_args()
+    if args.check and (args.art or args.forms_art):
+        parser.error("--check 不复制美术文件")
     book, catalog = load(args.dex), load(args.moves)
     if any(d["game"]["version_group"] != "platinum" for d in (book, catalog)):
         raise ValueError("需要白金版数据")
@@ -201,6 +244,7 @@ def main():
         raise ValueError("图鉴编号须为 001–493，不能重复或缺号")
     if len(catalog["moves"]) != 467 or set(moves) != set(range(1,468)):
         raise ValueError("招式编号须为 001–467，不能重复或缺号")
+    verify_learnsets(pokemon, moves)
     presets = {}
     for line in (DATA / "presets.tsv").read_text(encoding="utf8").splitlines():
         if line and not line.startswith("#"):
@@ -224,10 +268,6 @@ def main():
         learnset = pet["learnset"]
         ids = learnset["obtainable_move_ids"]
         pool = set(ids)
-        if len(ids) != len(pool) or 165 in pool or not pool <= moves.keys():
-            raise ValueError(f"非法习得表 {dex}")
-        if "obtainable_move_names_zh" in learnset and learnset["obtainable_move_names_zh"] != [moves[i]["name_zh"] for i in ids]:
-            raise ValueError(f"招式名与编号不对应 {dex}")
         if dex in original and pool != original[dex]:
             raise ValueError(f"原有形态习得表冲突 {dex} {pool ^ original[dex]}")
         choices = pool & available
@@ -246,9 +286,12 @@ def main():
                 icon = args.art / "_icons" / sheet.name.replace("_alpha.png", "_icon.png")
                 copies.append((icon, RES / "art/party" / f"{dex}.png"))
     add_forms(pokemon, moves, roster, pools, copies, args.forms_art)
+    # Preserve original presets, then layer the Gen V corrections and additional species.
+    from import_unova import compile_tables
     data = [[i, m["name_zh"], element(m["type"]), m["category"].upper(), m["power"] or 0,
-             m["pp"], m["accuracy_pct"] or 0, m["priority"], int(i in available), m["effect_zh"], int(i in classic)]
+             m["pp"], ACCURACY_OVERRIDES.get(i, m["accuracy_pct"] or 0), m["priority"], int(i in available), m["effect_zh"], int(i in classic)]
             for i,m in sorted(moves.items())]
+    supplemental = compile_tables(roster,pools,data)
     if any(not src.is_file() for src,_ in copies):
         raise ValueError("缺少图集或头像")
     for src,dest in copies:
@@ -257,10 +300,23 @@ def main():
             ("roster", "图鉴号 图片键 名称 属性1 属性2 HP 物攻 物防 特攻 特防 速度 招式1–4（50 级，零努力值，无性格修正）", roster),
             ("moves", "编号 名称 属性 分类 威力 PP 命中（0 不做普通检查） 优先度 可配置 白金效果 原版预设池", data),
             ("learnsets", "形态键 当前形态全部可习得招式编号（对战取可配置子集）", pools)]:
-        (RES / (file+".tsv")).write_text(table(header,rows), encoding="utf8")
-    print(f"{len(pokemon)} 只基础精灵，{len(roster)-len(pokemon)} 个额外形态，共 {len(roster)} 条，{len(data)} 招，"
-          f"可配置 {len(available)} 招，习得关系 {sum(len(row)-1 for row in pools)} 条，"
-          f"可配置关系 {sum(len(set(row[1:]) & available) for row in pools)} 条")
+        path = RES / (file+".tsv")
+        expected = table(header, rows)
+        if args.check:
+            if path.read_text(encoding="utf8") != expected:
+                raise ValueError(f"{path.name} 与重建结果不一致")
+        else:
+            path.write_text(expected, encoding="utf8")
+    for name, expected in supplemental.items():
+        path = RES / (name + ".tsv")
+        if args.check:
+            if path.read_text(encoding="utf8") != expected:
+                raise ValueError(f"{path.name} 与重建结果不一致")
+        else:
+            path.write_text(expected, encoding="utf8")
+    print(f"649 只基础精灵，{len(roster)-649} 个额外形态，共 {len(roster)} 条，{len(data)+89} 招，"
+          f"可配置 {len(available)+89} 招，习得关系 {sum(len(row)-1 for row in pools)} 条，"
+          f"可配置关系 {sum(len(set(row[1:]) & available) for row in pools[:557])+9859} 条")
 
 
 if __name__ == "__main__":

@@ -6,10 +6,10 @@ const Menu = preload("res://system/travel_menu.gd")
 const Rig = preload("res://system/camera_rig.gd")
 const Lettering = preload("res://title/lettering.gd")
 const CLOTH = preload("res://title/double_dragon.png")
-const LABELS := ["宝可梦对战", "设置", "关于"]
+const LABELS := ["宝可梦对战", "设置", "关于", "退出游戏"]
 const LABEL_SIZE := 22
-const FIRST_ROW := Rect2(462,376,356,62)
-const ROW_STEP := 68
+const FIRST_ROW := Rect2(462,366,356,56)
+const ROW_STEP := 60
 const TEXT_SHADOW := Color(0.,0.,0.,.68)
 
 var game:Node
@@ -72,6 +72,9 @@ func activate():
 		2:
 			game.sound.one("dp_open2")
 			about=true
+		3:
+			game.hud.menu.open(game)
+			game.hud.menu.page=Menu.QUIT_GAME
 	advance(0.)
 
 func advance(dt:float):
@@ -169,7 +172,7 @@ func _input(event:InputEvent):
 				break
 	elif ok:activate()
 	elif direction:choose(posmod(focus+direction,LABELS.size()))
-	elif k>=KEY_1 and k<=KEY_3:choose(k-KEY_1)
+	elif k>=KEY_1 and k<KEY_1+LABELS.size():choose(k-KEY_1)
 	advance(0.)
 
 func mark(ui:Control,y:float,scale:int):
@@ -198,8 +201,7 @@ func paint(ui:Control):
 	if not game.saves.warning.is_empty():
 		ui.panel(Rect2(146,620,988,62))
 		ui.word(game.saves.warning,640,660,21,ui.PINE,HORIZONTAL_ALIGNMENT_CENTER)
-	# Keep the click targets unchanged. The cursor follows the label, never
-	# shifting the centre of the text when a different row takes focus.
+	# The cursor follows the label without moving the text.
 	var baseline:=roundf((menu_font.get_ascent(LABEL_SIZE)-menu_font.get_descent(LABEL_SIZE))*.5)
 	for i in LABELS.size():
 		var label:String=LABELS[i]

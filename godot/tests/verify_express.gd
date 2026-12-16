@@ -21,10 +21,10 @@ func tap(code:Key):
 	event.pressed=true
 	root.push_input(event,true)
 
-func click(point:Vector2):
+func click(point:Vector2,button:=MOUSE_BUTTON_LEFT):
 	var event:=InputEventMouseButton.new()
 	event.position=point
-	event.button_index=MOUSE_BUTTON_LEFT
+	event.button_index=button
 	event.pressed=true
 	root.push_input(event,true)
 
@@ -105,6 +105,84 @@ func wait_mode(mode:int):
 	while trip.mode!=mode and Time.get_ticks_msec()<until:
 		game.simulate(.033)
 		await process_frame
+
+func editor_frames():
+	var target:=trip.battle.frames+3
+	var deadline:=Time.get_ticks_msec()+3000
+	while trip.mode==Trip.Mode.PREP and trip.battle.frames<target and Time.get_ticks_msec()<deadline:
+		await process_frame
+
+func check_warehouse():
+	var panel:=trip.battle
+	var input:=panel.search
+	var origin:=panel.position+panel.INSET
+	check(panel.search_kind=="BOX" and input.visible,"warehouse search overlay")
+	click(origin+Vector2(282,239))
+	await process_frame
+	check(input.has_focus(),"native search receives keyboard focus")
+	# The Java panel emits one page-turn cue per actual change, including button turns.
+	var turns:=[0]
+	var count_turns:=func(cues:String):turns[0]+=cues.count("fx/DP_MEKURU3")
+	panel.audio_batch.connect(count_turns)
+	input.text="合众"
+	var card:=origin+Vector2(110,313)
+	click(card,MOUSE_BUTTON_WHEEL_UP)
+	click(card,MOUSE_BUTTON_WHEEL_DOWN)
+	await editor_frames()
+	check(turns[0]==1 and input.has_focus() and input.text=="合众","wheel changes filtered page once and keeps focus")
+	await capture("warehouse-wheel")
+	click(origin+Vector2(282,239),MOUSE_BUTTON_WHEEL_UP)
+	await editor_frames()
+	check(turns[0]==2 and input.has_focus(),"wheel over search returns to first page")
+	var pan:=InputEventPanGesture.new()
+	pan.position=card
+	pan.delta=Vector2(4,0)
+	root.push_input(pan,true)
+	pan.delta=Vector2(0,1)
+	root.push_input(pan,true)
+	check(not panel.events.has("WHEEL 1"),"ignore sideways motion and small pan")
+	root.push_input(pan,true)
+	await editor_frames()
+	check(turns[0]==3 and input.has_focus(),"trackpad pages the warehouse")
+	panel.audio_batch.disconnect(count_turns)
+	for query in ["皮卡丘","Pikachu","＃０２５"]:
+		input.select_all()
+		root.push_text_input(query)
+		await editor_frames()
+		check(input.text==query and input.has_focus(),"committed text round trip "+query)
+		if query=="皮卡丘":
+			await capture("search-chinese")
+			input.clear()
+			await editor_frames()
+			check(input.text.is_empty(),"delete search text")
+	tap(KEY_ESCAPE)
+	await editor_frames()
+	check(not input.has_focus() and trip.mode==Trip.Mode.PREP and input.visible,"Esc releases input only")
+	click(origin+Vector2(931,294)) # 配置
+	await editor_frames()
+	check(not input.visible,"hide search while configuring")
+	click(origin+Vector2(949,74)) # 携带设置
+	click(origin+Vector2(950,206)) # 搜索道具
+	await editor_frames()
+	check(panel.search_kind=="ITEM" and input.visible,"item search overlay")
+	click(origin+Vector2(765,73))
+	await process_frame
+	root.push_text_input("生命宝珠")
+	await editor_frames()
+	check(input.text=="生命宝珠","Chinese item search")
+	tap(KEY_ESCAPE) # 搜索焦点
+	tap(KEY_ESCAPE) # 道具列表
+	await editor_frames()
+	check(not input.visible and trip.mode==Trip.Mode.PREP,"return to held settings")
+	tap(KEY_ESCAPE)
+	await editor_frames()
+	check(not input.visible and trip.mode==Trip.Mode.PREP,"return to moves")
+	tap(KEY_ESCAPE)
+	await editor_frames()
+	check(panel.search_kind=="BOX" and input.text=="＃０２５","return to filtered warehouse")
+	click(origin+Vector2(410,240))
+	await editor_frames()
+	check(input.text.is_empty(),"clear through warehouse button")
 
 func capture(label:String):
 	var args:=OS.get_cmdline_user_args()
@@ -213,7 +291,7 @@ func run():
 	tap(KEY_ESCAPE)
 	check(desk.page==Trip.Desk.EXIT and desk.speech.reading,"exit question types out")
 	tap(KEY_2)
-	check(desk.page==Trip.Desk.EXIT and not desk.speech.reading and desk.index==0,"skip does not return to station")
+	check(desk.page==Trip.Desk.EXIT and not desk.speech.reading and desk.index==1,"number focuses return without leaving")
 	tap(KEY_ESCAPE)
 	click(desk.INTERACT.get_center())
 	check(desk.page==Trip.Desk.SURPRISE and desk.count()==1,"click clerk prompt for the first time")
@@ -252,17 +330,17 @@ func run():
 	tap(KEY_E)
 	check(desk.page==Trip.Desk.TALK and desk.dialogue(venue.hero.key)=="嗨，白露。欢迎来星弧。你准备好了吗？","return visit")
 	tap(KEY_DOWN)
-	check(desk.speech.reading and desk.index==0,"no selection before the line finishes")
-	tap(KEY_2)
-	check(desk.page==Trip.Desk.TALK and desk.index==0 and not desk.speech.reading,"number key only reveals greeting")
+	check(desk.speech.reading and desk.index==1,"focus preparation while greeting types")
+	tap(KEY_UP)
+	click(desk.row(1).get_center())
+	check(desk.page==Trip.Desk.TALK and desk.index==1 and not desk.speech.reading,"click focuses preparation and reveals greeting")
 	await capture("reception")
-	tap(KEY_DOWN)
-	tap(KEY_ENTER)
+	click(desk.row(1).get_center())
 	check(trip.desk.page==trip.Desk.PREP,"preparation menu")
 	check(trip.desk.count()==4,"no grouping in solo battle")
 	check(desk.speech.reading,"preparation prompt types out")
-	click(game.hud.REPLIES.get_center())
-	check(desk.page==Trip.Desk.PREP and not desk.speech.reading,"reveal without opening editor")
+	click(desk.row(0).get_center())
+	check(desk.page==Trip.Desk.PREP and not desk.speech.reading and trip.mode==Trip.Mode.ROAM,"first row above the two-choice area reveals without opening editor")
 	await capture("prepare")
 	for i in 4:
 		click(trip.desk.row(i).get_center())
@@ -273,7 +351,8 @@ func run():
 		check(bg!=null and bg.is_visible_in_tree() and bg.get_global_rect().encloses(root.get_visible_rect()),"menu covers the viewport")
 		check(root.content_scale_aspect==Window.CONTENT_SCALE_ASPECT_EXPAND,"no black bars in team editor")
 		await capture("editor-"+str(i))
-		if i!=1:tap(KEY_ESCAPE)
+		if i==1:await check_warehouse()
+		else:tap(KEY_ESCAPE)
 		tap(KEY_ESCAPE)
 		await wait_mode(Trip.Mode.ROAM)
 		check(trip.mode==Trip.Mode.ROAM and trip.desk.page==trip.Desk.PREP,"return from editor")

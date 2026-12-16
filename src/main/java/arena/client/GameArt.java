@@ -76,6 +76,22 @@ final class GameArt {
 
     // 道具包只有非树果的图标。树果用自然之恩的属性颜色和标记表示。
     static void item(CanvasPanel ui,arena.model.HeldItem item,int x,int y,int size){
+        if(item==arena.model.HeldItem.HONEY){
+            int d=size/12;
+            ui.rect(x+3*d,y+2*d,6*d,2*d,0xe49e45);
+            ui.rect(x+2*d,y+4*d,8*d,6*d,0xffc94b);
+            ui.rect(x+3*d,y+5*d,2*d,3*d,0xfff0ac);
+            return;
+        }
+        if(item.driveType()!=null){
+            int d=size/12;
+            ui.rect(x+d,y+d,10*d,10*d,0x293448);
+            ui.rect(x+2*d,y+2*d,8*d,8*d,item.driveType().rgb);
+            ui.rect(x+3*d,y+2*d,6*d,4*d,0xe6f1ee);
+            ui.rect(x+7*d,y+3*d,d,2*d,0x435469);
+            for(int i=0;i<3;i++)ui.rect(x+(3+2*i)*d,y+8*d,d,2*d,0x293448);
+            return;
+        }
         if(!item.berry()){ui.art("held/"+item.id(),x,y,size,size);return;}
         int d=size/12,c=item.type().rgb;
         ui.rect(x+3*d,y+4*d,6*d,7*d,c);

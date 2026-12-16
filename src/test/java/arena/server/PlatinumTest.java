@@ -259,6 +259,7 @@ public final class PlatinumTest {
         Set<Integer> ids=new HashSet<>();
         int pairs=0;
         for(int i=0;i<Roster.ALL.size();i++){
+            if(Roster.get(i).dex()>Roster.PLATINUM_DEX)continue;
             var pool=Roster.pool(i);
             check(Roster.unavailable(i).isEmpty(),"仍有未开放招式");
             pairs+=pool.size();

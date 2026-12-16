@@ -57,8 +57,7 @@ final class ItemPicker {
         GameArt.party(ui,id,244,73);
         ui.fit(Roster.get(id).shortName(),271,74,21,202,WHITE);
         ui.text("每只限带一件",484,74,17,DIM);
-        ui.box(692,53,230,42,ui.itemSearch.hasFocus()?CYAN:LINE,PANEL);
-        if(query.isEmpty()&&!ui.itemSearch.hasFocus())ui.text("名称 / 英文 / 编号",707,74,17,DIM);
+        ui.searchBox(ui.itemSearch,ArenaPanel.ITEM_SEARCH,"名称 / 英文 / 编号");
         ui.tab("×",928,53,39,42,false,()->ui.itemSearch.setText(""));
         ui.tab("返回",977,53,78,42,false,back);
         for(int i=0;i<TABS.length;i++){

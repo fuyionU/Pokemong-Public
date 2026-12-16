@@ -17,20 +17,24 @@ final class Effects {
         return switch(id){
             case 18,28,39,43,45,46,47,48,50,73,77,78,79,81,86,92,95,103,108,109,134,137,139,142,
                  147,148,169,178,180,184,186,191,204,207,212,213,227,230,259,260,261,269,281,
-                 313,319,320,321,335,373,377,390,432,445,446,464 -> true;
+                 313,319,320,321,335,373,377,390,432,445,446,464,477,487,493,494 -> true;
             default -> false;
         };
+    }
+    private boolean reflects(Player p,Player t){
+        return t.v.magic||t.ability()==156&&!p.breaksAbility();
     }
     void apply(Player p,Player t,Move m,int slot){
         int id=m.id();
         boolean hazard=id==191||id==390||id==446;
-        if(hazard)for(Player q:b.seats)if(q.team()==t.team()&&q.alive()&&q.v.magic){t=q;break;}
-        if(p!=t&&t.v.magic&&reflectable(id)){
+        if(hazard)for(Player q:b.seats)if(q.team()==t.team()&&q.alive()&&reflects(p,q)){t=q;break;}
+        if(p!=t&&reflects(p,t)&&reflectable(id)){
             b.note(t,"反弹了"+m.name()+"！");
             var tmp=p;p=t;t=tmp;
         }
         if(t!=p&&!hazard&&id!=270&&id!=367){
             if(b.missed(p,t,m))return;
+            if(b.abilities.absorbs(p,t,m,p.normalizes(id)?NORMAL:m.type())){b.abilities.absorb(t);return;}
             if(t.v.sub>0&&switch(id){case 18,46,102,166,174,193,244,272,285,316,357,384,385,391,432 -> false;default -> true;}){
                 b.note(t,"替身挡下了招式。");return;
             }
@@ -41,30 +45,29 @@ final class Effects {
         var a=p.current();var z=t.current();
         int[] stagesBefore=t.stages.clone();
         int last=w.lastMove;
-        int prev=last==0?-1:z.moves.indexOf(Roster.move(last));
+        int prev=last==0?-1:z.moveSlot(last);
         switch(id){
             case 14 -> p.boost(ATTACK,2);
             case 18,46 -> {
-                if(t.reserves().isEmpty()||w.rooted||t.ability()==21||id==46&&t.ability()==43){b.fail(p);return;}
+                if(t.reserves().isEmpty()||w.rooted||t.ability()==21&&!p.breaksAbility()){b.fail(p);return;}
                 b.switchIn(t,b.pick(t.reserves()),false);return;
             }
             case 28,108,134,148 -> {
-                if(other.mist>0||t.ability()==51||t.ability()==29||t.ability()==73){b.fail(p);return;}
-                t.stage(ACC,-1);
+                b.drop(p,t,ACC,1);return;
             }
-            case 39,43,103 -> {b.drop(t,DEFENSE,id==103?2:1);return;}
-            case 45,204,297 -> {b.drop(t,ATTACK,id==45?1:2);return;}
+            case 39,43,103 -> {b.drop(p,t,DEFENSE,id==103?2:1);return;}
+            case 45,204,297 -> {b.drop(p,t,ATTACK,id==45?1:2);return;}
             case 47,77,78,79,86,92,95,137,139,142,147,261,320,464 -> {
                 String status=switch(id){
                     case 77,139 -> "中毒";case 78,86,137 -> "麻痹";case 92 -> "剧毒";case 261 -> "灼伤";default -> "睡眠";
                 };
-                if(id==86&&t.has(GROUND)||!b.status(t,status,true))b.note(t,"没有受到影响。");
+                if(id==86&&b.percent(p,t,p.normalizes(id)?NORMAL:ELECTRIC)==0||!b.status(p,t,status,true))b.note(t,"没有受到影响。");
                 return;
             }
             case 48,109,186,207,260,298 -> {
                 if(id==207)t.boost(ATTACK,2);
                 if(id==260)t.boost(SPECIAL,1);
-                if(id==48&&t.ability()==43)b.fail(p);else b.confuse(t,false);
+                b.confuse(p,t,false);
                 return;
             }
             case 50,180,227 -> {
@@ -93,7 +96,7 @@ final class Effects {
                 w.seed=p.slot;
             }
             case 74 -> p.boost(SPECIAL,1);
-            case 81,178,184 -> {b.drop(t,SPEED,id==81?1:2);return;}
+            case 81,178,184 -> {b.drop(p,t,SPEED,id==81?1:2);return;}
             case 96,159,336 -> p.boost(ATTACK,1);
             case 97,397 -> p.boost(SPEED,2);
             case 100 -> {
@@ -101,14 +104,14 @@ final class Effects {
                 b.note(p,"瞬间移动失败了，训练师对战中无法逃走。");return;
             }
             case 102,166 -> {
-                if(last==0||last==165||last==166||last==448||a.copied!=null||a.moves.get(slot).id()!=id
-                        ||a.moves.contains(Roster.move(last))||!Roster.enabled(last)){b.fail(p);return;}
+                if(prev<0||last==0||last==165||last==166||last==448||a.copied!=null||a.moves.get(slot).id()!=id
+                        ||a.moveSlot(last)>=0||!Roster.enabled(last)){b.fail(p);return;}
                 if(id==166){
                     if(!Roster.pool(a.species).containsKey(last)){b.fail(p);return;}
                     a.build=a.build.put(slot,last);
                 }else{a.mimicSlot=slot;a.mimicPP=a.pp[slot];}
-                var moves=new ArrayList<>(a.moves);moves.set(slot,Roster.move(last));a.moves=List.copyOf(moves);
-                a.pp[slot]=id==102?5:Roster.move(last).uses();
+                var moves=new ArrayList<>(a.moves);moves.set(slot,id==166?Roster.moveFor(p.pet().dex(),last):z.moves.get(prev));a.moves=List.copyOf(moves);
+                a.pp[slot]=id==102?5:moves.get(slot).uses();
                 b.note(p,"学会了"+Roster.move(last).name()+"！");return;
             }
             case 104,107 -> {p.stage(EVA,1);if(id==107)v.small=true;}
@@ -131,7 +134,8 @@ final class Effects {
             }
             case 150 -> {b.note(p,"什么也没发生。");return;}
             case 156 -> {
-                if(p.ability()==15||p.ability()==72||b.uproar()&&p.ability()!=43){b.fail(p);return;}
+                if(p.ability()==15||p.ability()==72||b.uproar()&&p.ability()!=43
+                        ||b.format.houseRules()&&p.ability()==102&&b.weather.effective()==Weather.SUN){b.fail(p);return;}
                 b.cure(p);a.status="睡眠";a.sleep=2;b.heal(p,p,p.maxHp(),m.name());return;
             }
             case 160,176,293 -> {
@@ -158,9 +162,13 @@ final class Effects {
                     w.cursed=true;b.loss(p,p.maxHp()/2,"咒术");
                 }else{p.boost(SPEED,-1);p.boost(DEFENSE,1);p.boost(ATTACK,1);}
             }
-            case 182,197,203 -> {
+            case 182,197,203,469,501 -> {
                 if(v.guardChain>0&&b.random.nextInt(1<<Math.min(8,v.guardChain))!=0){v.guardChain=0;b.fail(p);return;}
-                v.guardChain++;if(id==203)v.endure=true;else p.protectedTurn=true;
+                v.guardChain++;
+                if(id==203)v.endure=true;
+                else if(id==469)side.wideGuard=true;
+                else if(id==501)side.quickGuard=true;
+                else p.protectedTurn=true;
             }
             case 187 -> {
                 int cost=Math.max(1,p.maxHp()/2);
@@ -180,10 +188,10 @@ final class Effects {
                 b.weather.move(p,id);return;
             }
             case 213,445 -> {
-                if(a.build.profile().gender()*z.build.profile().gender()!=2||t.ability()==12){b.fail(p);return;}
-                if(id==213)w.love=p.slot;else{b.drop(t,SPECIAL,2);return;}
+                if(a.build.profile().gender()*z.build.profile().gender()!=2||t.ability()==12&&!p.breaksAbility()){b.fail(p);return;}
+                if(id==213)w.love=p.slot;else{b.drop(p,t,SPECIAL,2);return;}
             }
-            case 215,312 -> {for(Player q:b.seats)if(q.team()==p.team())q.cure();}
+            case 215,312 -> {for(Player q:b.seats)if(q.team()==p.team()&&(id!=215||q.ability()!=43))q.cure();}
             case 220 -> {
                 int avg=(a.hp+z.hp)/2;
                 balance(p,avg);balance(t,avg);return;
@@ -203,7 +211,7 @@ final class Effects {
             }
             case 230,432 -> {
                 if(id==432){b.weather.defog();other.mist=other.screen=other.reflect=other.safe=0;other.clearHazards();}
-                if(other.mist==0&&t.ability()!=29&&t.ability()!=73)t.stage(EVA,-1);
+                b.drop(p,t,EVA,1);
             }
             case 244 -> System.arraycopy(t.stages,0,p.stages,0,p.stages.length);
             case 254 -> {
@@ -218,19 +226,19 @@ final class Effects {
                 b.heal(p,p,p.maxHp()/(1<<(3-v.stock)),m.name());b.clearStock(p);return;
             }
             case 259 -> w.torment=true;
-            case 262 -> {b.drop(t,ATTACK,2);b.drop(t,SPECIAL,2);b.loss(p,a.hp,m.name());return;}
-            case 266 -> v.followMe=true;
+            case 262 -> {b.drop(p,t,ATTACK,2);b.drop(p,t,SPECIAL,2);b.loss(p,a.hp,m.name());return;}
+            case 266,476 -> v.followMe=true;
             case 268 -> {p.boost(RESIST,1);v.charge=b.round+1;}
             case 269 -> {if(w.taunt>0){b.fail(p);return;}w.taunt=3+b.random.nextInt(3);}
             case 270 -> {if(p==t||w.acted){b.fail(p);return;}w.help=true;}
             case 271,415 -> {
-                if(a.item==0&&z.item==0||t.ability()==60||ItemEffects.locked(p)||ItemEffects.locked(t)){b.fail(p);return;}
+                if(a.item==0&&z.item==0||t.ability()==60&&!p.breaksAbility()||ItemEffects.locked(p)||ItemEffects.locked(t)){b.fail(p);return;}
                 int swap=a.item;p.hold(z.item);t.hold(swap);
                 b.note(p,"交换了道具，获得"+Profile.held(a.item).name()+"。");return;
             }
             case 272,285 -> {
                 int own=p.baseAbility(),target=t.baseAbility();
-                if(own==121||target==121||target==25||id==285&&own==25||own==target){b.fail(p);return;}
+                if(own==121||target==121||target==25||id==285&&own==25||id==272&&target==36&&b.format.houseRules()||own==target){b.fail(p);return;}
                 v.ability=target;
                 if(id==285)w.ability=own;
                 gained(p);
@@ -245,7 +253,8 @@ final class Effects {
                 p.hold(a.consumed);a.consumed=0;b.note(p,"取回了"+Profile.held(a.item).name()+"。");return;
             }
             case 281 -> {
-                if(w.yawn>=b.round||!z.status.isEmpty()||other.safe>0||t.ability()==15||t.ability()==72){b.fail(p);return;}
+                if(w.yawn>=b.round||!z.status.isEmpty()||other.safe>0&&p.ability()!=151||!p.breaksAbility()&&(t.ability()==15||t.ability()==72
+                        ||t.ability()==102&&b.weather.effective()==Weather.SUN)){b.fail(p);return;}
                 w.yawn=b.round+1;
             }
             case 286 -> v.imprison=true;
@@ -254,8 +263,8 @@ final class Effects {
             case 289 -> v.snatch=true;
             case 294,417 -> p.boost(SPECIAL,2);
             case 300 -> v.mud=true;
-            case 313,319 -> {b.drop(t,RESIST,2);return;}
-            case 321 -> {b.drop(t,ATTACK,1);b.drop(t,DEFENSE,1);return;}
+            case 313,319 -> {b.drop(p,t,RESIST,2);return;}
+            case 321 -> {b.drop(p,t,ATTACK,1);b.drop(p,t,DEFENSE,1);return;}
             case 322,455 -> {p.boost(DEFENSE,1);p.boost(RESIST,1);}
             case 339 -> {p.boost(ATTACK,1);p.boost(DEFENSE,1);}
             case 346 -> v.water=true;
@@ -281,8 +290,13 @@ final class Effects {
             }
             case 373 -> {if(w.embargo>0){b.fail(p);return;}w.embargo=5;}
             case 375 -> {
-                if(!b.status(t,a.status,true)){b.fail(p);return;}
-                z.sleep=a.sleep;b.cure(p);return;
+                String sent=a.status;
+                if(!b.inflict(p,t,sent,true,Battlefield.Origin.SHIFT)){b.fail(p);return;}
+                z.sleep=a.sleep;
+                if(b.format.houseRules())b.abilities.synchronize(p,t,sent);
+                b.cure(p);
+                if(!b.format.houseRules())b.abilities.synchronize(p,t,sent);
+                return;
             }
             case 377 -> {if(w.healBlock>0){b.fail(p);return;}w.healBlock=5;}
             case 379 -> v.powerTrick=!v.powerTrick;
@@ -304,26 +318,63 @@ final class Effects {
             case 392 -> v.ring=true;
             case 393 -> {if(v.rooted||v.magnet>0||p.item()==278){b.fail(p);return;}v.magnet=5;}
             case 433 -> {b.trick=b.trick>0?0:5;b.note(p,b.trick>0?"扭曲了空间！":"空间恢复正常。");return;}
+            case 468 -> {p.boost(ATTACK,1);p.stage(ACC,1);}
+            case 470,471 -> {
+                for(var stat:id==470?List.of(DEFENSE,RESIST):List.of(ATTACK,SPECIAL))
+                    v.shared[stat.ordinal()]=w.shared[stat.ordinal()]=(p.neutral(stat)+t.neutral(stat))/2;
+            }
+            case 472 -> b.wonder=b.wonder==0?5:0;
+            case 475 -> {p.boost(SPEED,2);v.lightened+=1000;}
+            case 477 -> {
+                if(w.rooted||w.grounded||w.telekinesis>0||t.item()==278){b.fail(p);return;}
+                w.telekinesis=3;
+            }
+            case 478 -> b.magicRoom();
+            case 483 -> {p.boost(SPECIAL,1);p.boost(RESIST,1);p.boost(SPEED,1);}
+            case 487 -> {
+                if(t.ability()==121){b.fail(p);return;}
+                w.changedType=WATER;
+            }
+            case 489 -> {p.boost(ATTACK,1);p.boost(DEFENSE,1);p.stage(ACC,1);}
+            case 493,494 -> {
+                int next=id==493?86:p.ability();
+                if(t.ability()==121||t.ability()==54||next==0||next==36||next==t.ability()||next==121){b.fail(p);return;}
+                w.ability=next;gained(t);return;
+            }
+            case 495 -> {if(!b.afterYou(t)){b.fail(p);return;}}
+            case 502 -> {
+                if(!b.hasPartner(p)){b.fail(p);return;}
+                side.swapped=!side.swapped;
+            }
+            case 504 -> {p.boost(DEFENSE,-1);p.boost(RESIST,-1);p.boost(ATTACK,2);p.boost(SPECIAL,2);p.boost(SPEED,2);}
+            case 505 -> {b.heal(p,t,t.maxHp()/2,m.name());return;}
+            case 508 -> {p.boost(ATTACK,1);p.boost(SPEED,2);}
+            case 516 -> {
+                if(a.item==0||z.item!=0||ItemEffects.locked(p)||ItemEffects.locked(t)){b.fail(p);return;}
+                t.hold(a.item);p.hold(0);
+            }
+            case 526 -> {p.boost(ATTACK,1);p.boost(SPECIAL,1);}
+            case 538 -> p.boost(DEFENSE,3);
             default -> throw new IllegalStateException("未处理的招式 "+m.name());
         }
-        b.note(t,Roster.added(id)?m.name()+"生效了。":m.help().replace("敌方",""),
-                id==213?Feedback.LOVE:Battlefield.stages(stagesBefore,t));
+        Feedback changed=Battlefield.stages(stagesBefore,t);
+        String note=Roster.added(id)?m.name()+"生效了。":m.help().replace("敌方","");
+        if(changed!=Feedback.NONE&&(t.ability()==126||t.ability()==86)){
+            var diff=new StringJoiner("、");
+            for(int i=1;i<t.stages.length;i++){
+                int delta=t.stages[i]-stagesBefore[i];
+                if(delta!=0)diff.add(Battlefield.stageName(i)+(delta>0?" +":" ")+delta);
+            }
+            note=Profile.abilityName(t.ability())+"，"+diff;
+        }
+        b.note(t,note,id==213?Feedback.LOVE:changed);
     }
     private void gained(Player p){
         int id=p.ability();
         b.weather.sync();
         b.note(p,"当前特性为"+Profile.abilityName(id)+"。");
-        switch(id){
-            case 7 -> {if(p.current().status.equals("麻痹"))b.cure(p);}
-            case 15,72 -> {if(p.current().sleep>0)b.cure(p);p.v.yawn=0;}
-            case 17 -> {if(p.current().status.endsWith("毒"))b.cure(p);}
-            case 20 -> p.v.confusion=0;
-            case 12 -> p.v.love=-1;
-            case 40 -> {if(p.current().status.equals("冰冻"))b.cure(p);}
-            case 41 -> {if(p.current().status.equals("灼伤"))b.cure(p);}
-            case 22 -> b.active().filter(t->p.team()!=t.team()&&t.v.sub==0).forEach(t->b.drop(t,ATTACK,1));
-            case 2,45,70,117 -> b.weather.ability(p);
-        }
+        b.abilities.gained(p);
+        b.abilities.retryTrace();
     }
     private void balance(Player p,int avg){
         int delta=Math.min(avg,p.maxHp())-p.current().hp;

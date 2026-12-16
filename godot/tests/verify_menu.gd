@@ -43,8 +43,14 @@ func graphics():
 	var menu:=game.hud.menu
 	tap(KEY_3)
 	tap(KEY_ENTER)
-	check(menu.page==Menu.GRAPHICS and menu.row==0,"graphics")
+	check(menu.page==Menu.GRAPHICS and menu.row==0 and menu.count()==4,"graphics")
 	await save("graphics")
+	tap(KEY_UP)
+	check(menu.row==3 and not game.fullscreen,"wrap to fullscreen")
+	tap(KEY_ENTER)
+	check(game.fullscreen and menu.page==Menu.GRAPHICS,"fullscreen from travel menu")
+	click(menu.item_rect(3))
+	check(not game.fullscreen and menu.row==3,"back to windowed")
 	var dof:=game.lights.dof
 	var mist:=game.lights.mist_enabled
 	click(menu.item_rect(1))
@@ -142,7 +148,7 @@ func run():
 				check(menu.page==Menu.PARTY and menu.row==5,"return to party row")
 			Menu.DEX:
 				tap(KEY_UP)
-				check(menu.dex_index==492,"dex wrap")
+				check(menu.dex_index==648 and Menu.Data.DEX[648][1]=="盖诺赛克特","dex wrap")
 				await save("dex-last")
 				tap(KEY_RIGHT)
 				check(menu.dex_index==5,"dex next")

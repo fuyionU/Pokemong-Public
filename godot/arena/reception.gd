@@ -122,6 +122,9 @@ func row(i:int) -> Rect2:
 	if page in [SURPRISE,EXPLAIN]:return Rect2(908,573,324,64)
 	return Rect2(908,538-(count()-2)*70+i*70,324,64)
 
+func options_rect() -> Rect2:
+	return Rect2(892,row(0).position.y-16,356,count()*70+26)
+
 func choose() -> void:
 	if speech.reveal():return
 	var net=game.online
@@ -163,8 +166,6 @@ func handle(event:InputEvent) -> void:
 		var k:int=event.keycode
 		if k==KEY_ESCAPE:back()
 		elif k in [KEY_E,KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]:choose()
-		elif speech.reading:
-			if k>=KEY_1 and k<KEY_1+count():speech.reveal()
 		elif page!=FLOOR:
 			var step:=int(k in [KEY_DOWN,KEY_S,KEY_RIGHT,KEY_D])-int(k in [KEY_UP,KEY_W,KEY_LEFT,KEY_A])
 			if step:
@@ -180,16 +181,16 @@ func handle(event:InputEvent) -> void:
 				if INTERACT.has_point(event.position):choose()
 				elif LEAVE.has_point(event.position):go(EXIT)
 			elif BACK.has_point(event.position):back()
-			elif speech.reading:
-				if game.hud.DIALOGUE.has_point(event.position) or game.hud.REPLIES.has_point(event.position):
-					speech.reveal()
-			elif page in [SURPRISE,EXPLAIN] and game.hud.DIALOGUE.has_point(event.position):choose()
-			else:
+			elif game.hud.DIALOGUE.has_point(event.position):
+				if page in [SURPRISE,EXPLAIN]:choose()
+				else:speech.reveal()
+			elif options_rect().has_point(event.position):
 				for i in count():
 					if row(i).has_point(event.position):
 						index=i
 						choose()
-						break
+						return
+				speech.reveal()
 
 func paint_teams(ui:Control) -> void:
 	var net=game.online
@@ -251,7 +252,7 @@ func paint(ui:Control) -> void:
 		var intro:=page in [SURPRISE,EXPLAIN]
 		if intro:
 			labels=["E  继续"]
-		elif page in [INVITE,TALK] and not speech.reading:
+		elif page in [INVITE,TALK]:
 			# Match status belongs with the format, outside the spoken greeting.
 			var status:="选「开始！」就能和电脑训练家练一场。"
 			if net.locked:status="已确认参赛  ·  同车训练家 %d / %d 人已确认"%[net.ready_count,crowd]
@@ -285,17 +286,14 @@ func paint(ui:Control) -> void:
 		else:
 			ui.word(second,66,642,22,ui.PINE)
 			ui.wind(Rect2(706,601,152,72),true)
-		if speech.reading:
-			ui.reading_prompt()
-		else:
-			if net.doubles and page!=EXIT and not intro:paint_teams(ui)
-			ui.panel(Rect2(892,row(0).position.y-16,356,count()*70+26))
-			for i in count():
-				var r:=row(i)
-				if index==i:
-					ui.draw_rect(r,ui.BLACK)
-					ui.arrow(926,r.get_center().y)
-				ui.word(labels[i],952,r.get_center().y+8,24,ui.WHITE if i==index else ui.BLACK,HORIZONTAL_ALIGNMENT_LEFT,266)
+		if net.doubles and page!=EXIT and not intro:paint_teams(ui)
+		ui.panel(options_rect())
+		for i in count():
+			var r:=row(i)
+			if index==i:
+				ui.draw_rect(r,ui.BLACK)
+				ui.arrow(926,r.get_center().y)
+			ui.word(labels[i],952,r.get_center().y+8,24,ui.WHITE if i==index else ui.BLACK,HORIZONTAL_ALIGNMENT_LEFT,266)
 	if until>Time.get_ticks_msec():
 		ui.panel(Rect2(205,106,870,54))
 		ui.word(tip,640,142,22,ui.PINE,HORIZONTAL_ALIGNMENT_CENTER,832)

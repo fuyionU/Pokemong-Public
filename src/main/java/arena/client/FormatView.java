@@ -21,24 +21,27 @@ final class FormatView {
     void reset(){order.clear();}
 
     private static List<String> describe(Format f){
-        if(f==Format.FREE)return List.of("沿用原有的双人单打或四人组队。","每人自选 1 至 6 只，第一格首发。",
-                "道具可重复，每人图鉴编号不能重复。","房主可在准备前选择地图天气。","不启用赛事禁表和赛前选出。");
+        if(f==Format.FREE)return List.of("全国 649 只 · 双人单打或四人组队。","每人自选 1 至 6 只，第一格首发。",
+                "道具可重复，每人图鉴编号不能重复。","房主可在准备前选择地图天气。","可选隐藏特性，招式按各自习得表选择。");
         List<String> result=new ArrayList<>();
         result.add("同队图鉴编号不重复  ·  道具"+(f.uniqueItems?"不重复":"可重复"));
         result.add(f.vgc()?"一人双控，共享后备。每回合共 60 秒。":
                 f.multi()?"每人控制一席，后备不互通。":"每人控制一席，倒下后自行补位。");
         List<String> names=new ArrayList<>(),moves=new ArrayList<>(),other=new ArrayList<>();
-        for(int i=1;i<=493;i++){
+        if(!f.houseRules())names.add("合众 #494–649");
+        for(int i=1;i<=Roster.PLATINUM_DEX;i++){
             if(f.bannedSpecies(Roster.byDex(i)))names.add(Roster.get(Roster.byDex(i)).name());
             else if(i==492&&f.bannedSpecies(Roster.byKey("shaymin-sky")))names.add("天空谢米");
         }
         if(f==Format.UXIE)names.add("家电洛托姆");
         for(int i=1;i<=467;i++)if(f.bannedMove(i))moves.add(Roster.move(i).name());
         for(int i=1;i<=123;i++)if(f.bannedAbility(i))other.add(Profile.abilityName(i));
-        for(var i:HeldItem.ALL)if(f.bannedItem(i.id()))other.add(i.name());
+        for(var i:HeldItem.ALL)if(!Forms.drive(i.id())&&f.bannedItem(i.id()))other.add(i.name());
         lines(result,"禁用精灵",names);
         lines(result,"禁用招式",moves);
-        lines(result,"特性与物品",other);
+        if(!f.houseRules()){other.add("隐藏特性");other.add("合众卡带");}
+        lines(result,"禁用特性与物品",other);
+        if(f.houseRules())result.add("保留物种限制，可用隐藏特性。");
         if(f==Format.DPP)result.add("接棒不能搭配强化或困敌手段。");
         if(f==Format.UXIE)result.add("最后一只不能使用同命、终焉之歌。");
         if(f==Format.VGC10)result.add("限制级含超梦、洛奇亚、凤王及丰缘、神奥封面神。");

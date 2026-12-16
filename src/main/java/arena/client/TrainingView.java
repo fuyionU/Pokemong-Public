@@ -21,6 +21,11 @@ final class TrainingView {
         this.editor=editor;
     }
 
+    boolean closeNature(){
+        if(!choosing)return false;
+        choosing=false;
+        return true;
+    }
     private Training current(){return editor.draft().training();}
     private void set(Stat stat,int points){
         selected=stat;

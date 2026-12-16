@@ -425,8 +425,8 @@
     "kind": "PNG",
     "sheet": "art/menu/dex.png",
     "source": "src/main/resources/roster.tsv",
-    "sha256": "c8a6392364521fe4d58646c30733e39271cfc88fbb60ddd03599c070c227c900",
-    "reference": "本项目 art/<图像键>.png 首帧。全国图鉴序号减 1，24 列，每格 80 px。沿用 art 目录原图许可。"
+    "sha256": "06a4c40b031404c768d27f5df3eb9fc34bc02ea703a466cff764ba1ab35f16f4",
+    "reference": "本项目 art/<图像键>.png 首帧。全国图鉴序号减 1，24 列，每格 80 px。合众图像取自用户提供的 PokeAPI Sprites 黑白战斗像素包，其余沿用 art 目录原图说明。"
   },
   {
     "id": "orbit-travel",

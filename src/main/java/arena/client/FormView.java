@@ -12,6 +12,7 @@ import static arena.model.Forms.Visit.*;
 /** 独立于战斗地图的地点事件。固定外观通过遭遇、进化换入个体，战斗形态只提示触发方式。 */
 final class FormView {
     private static final int[] DEX={479,487,492,386,493,351,421,412,413,422,423,201};
+    private static final int[] UNOVA={550,555,585,586,641,642,645,646,647,648,649};
     private final ArenaPanel ui;
     private final TeamStore team;
     private final Forms forms;
@@ -51,10 +52,14 @@ final class FormView {
         ui.box(44,33,1032,630,LINE,INK);
         ui.bold("形态条件",78,76,27,GOLD);
         ui.text("每个编号只展示当前个体",351,76,18,DIM);
+        boolean unova=dex>Roster.PLATINUM_DEX;
+        ui.tab("神奥及以前",591,54,139,40,!unova,()->select(479));
+        ui.tab("合众",738,54,116,40,unova,()->select(550));
         ui.tab("返回仓库",893,54,146,40,false,ui::closeForms);
         ui.rect(78,108,961,2,LINE);
-        for(int i=0;i<DEX.length;i++){
-            int d=DEX[i],y=122+i*43;
+        int[] list=unova?UNOVA:DEX;
+        for(int i=0;i<list.length;i++){
+            int d=list[i],y=122+i*43;
             boolean over=ui.hot(75,y,242,39,()->select(d));
             if(d==dex||over)ui.slab(75,y,242,39,d==dex?0x254765:LIGHT);
             GameArt.party(ui,team.current(d).species(),100,y+20);
@@ -141,6 +146,59 @@ final class FormView {
                 if(!shell)option(6,"进化当前无壳海兔",false,()->forms.evolveShellos(50));
             }
             case 201 -> unown();
+            case 550 -> {
+                guide("野蛮鲈鱼  ·  钓鱼遭遇","条纹由遭遇时决定。选择水域会换入对应条纹的个体。","红条纹和蓝条纹分别保留配招、训练与携带物。");
+                option(0,"黑  ·  红条纹",!pet.isForm(),()->forms.fish(false));
+                option(1,"白  ·  蓝条纹",pet.isForm(),()->forms.fish(true));
+            }
+            case 555 -> {
+                guide("达摩狒狒  ·  战斗中变化","选择隐藏特性「达摩模式」，回合结束时 HP 低于一半会切换为火／超能。","HP 恢复至一半或以上、换下或结束对战时恢复普通模式。");
+                for(int id:new int[]{0,161})option(id==0?0:1,id==0?"普通特性 · 强行":"隐藏特性 · 达摩模式",
+                        build.profile().alternate()==id,()->{
+                            if(id!=0&&!ui.allowHidden())throw new IllegalArgumentException("历史赛制禁用隐藏特性");
+                            team.apply(build.equip(build.profile().withAlternate(id)),-1);
+                        });
+            }
+            case 585,586 -> {
+                guide("合众四季  ·  按月份换季","1、5、9 月为春，2、6、10 月为夏，3、7、11 月为秋，4、8、12 月为冬。",
+                        "入队、读档或在这里刷新时，同行精灵会跟随当前月份换季。仓库中保留原样。");
+                option(0,"刷新同行精灵的季节",false,()->{
+                    if(!party)throw new IllegalArgumentException("请先加入队伍");
+                    forms.season(dex,LocalDateTime.now());
+                });
+            }
+            case 641,642,645 -> {
+                guide("丰饶之祠  ·  现形镜","黑２／白２  ·  在丰饶之祠取得现形镜，可对三云神反复使用。",
+                        "切换形态会同时改变能力值和特性，原有配招和训练保留。");
+                if(!forms.visited(REVEAL_GLASS))visit(0,"与灵兽土地云前往丰饶之祠",REVEAL_GLASS);
+                else option(0,"使用现形镜  ·  "+(pet.isForm()?"化身形态":"灵兽形态"),false,()->forms.reveal(dex));
+            }
+            case 646 -> {
+                guide("酋雷姆  ·  基因之楔","黑２／白２  ·  两只龙都需入队。合体后另一只暂时离队，分离需要一个空位。",
+                        "可怕面孔和冰封世界将随形态换成对应的专属招式。");
+                if(forms.fused()!=0)option(0,"使用基因之楔  ·  分离",false,()->team.splice(0));
+                else {
+                    option(0,"与捷克罗姆合体  ·  暗黑",false,()->team.splice(644));
+                    option(1,"与莱希拉姆合体  ·  焰白",false,()->team.splice(643));
+                }
+            }
+            case 647 -> {
+                guide("誓约之林  ·  神秘之剑","黑２／白２  ·  调查岩石，学会神秘之剑并变成觉悟的样子。",
+                        "未学会时将替换第一个招式。忘记神秘之剑并保存配置后恢复平常的样子。");
+                option(0,"调查刻有剑痕的岩石",pet.isForm(),team::learnSword);
+                ui.button("前往配招",703,352,322,43,GOLD,()->ui.formMoves(dex));
+            }
+            case 648 -> {
+                guide("美洛耶塔  ·  战斗中变化","古老之歌至少命中一个目标时，在歌声和舞步形态之间切换。",
+                        "免疫、隔音或强行阻止变化。换下或结束对战后恢复歌声形态。");
+                ui.button("前往配招",365,352,322,43,GOLD,()->ui.formMoves(dex));
+            }
+            case 649 -> {
+                guide("P2 实验室  ·  四种卡带","携带卡带可改变外观和高科技光炮的属性。取下后恢复一般属性。",
+                        "水流、闪电、火焰、冰冻卡带分别对应水、电、火、冰。");
+                ui.button("选择卡带",365,352,322,43,GOLD,()->ui.formItems(dex,"卡带"));
+                ui.button("取下携带物",703,352,322,43,CYAN,build.itemId()==0?null:()->act(()->team.apply(build.equip(0),-1)));
+            }
         }
         ui.rect(365,577,660,2,LINE);
         ui.fit(result.isEmpty()?"变化会自动保存。点击左侧编号查看其他条件。":result,365,608,17,655,result.isEmpty()?DIM:CYAN);

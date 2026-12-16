@@ -67,14 +67,17 @@ public final class FormatTest {
         check(VGC09.bannedSpecies(mon(248).species())&&VGC09.bannedSpecies(Roster.byKey("rotom-heat")),"2009");
         check(DPP.problem(mon(478)).contains("雪隐")&&DPP.problem(mon(472)).isEmpty(),"特性禁用");
         check(DPP.bannedSpecies(Roster.byKey("shaymin-sky"))&&!DPP.bannedSpecies(mon(492).species()),"形态");
-        check(FLASH.bannedItem(275)&&!PARTNERS.bannedItem(275)&&DPP.bannedMove(281)&&!VGC.bannedMove(281),"禁招");
+        check(DPP.bannedMove(281)&&!VGC.bannedMove(281)&&VGC.bannedMove(464)&&!VGC10.bannedMove(464),"正式赛制禁招");
+        check(VGC09.bannedMove(449)&&VGC09.bannedItem(211)&&UXIE.bannedMove(267)&&PLATINUM.bannedMove(12),"正式赛制禁表");
+        check(!VGC.check(List.of(mon(392).equip(158),mon(260).equip(158))).isEmpty(),"VGC 道具不可重复");
         check(DPP.problem(new Loadout(Roster.byDex(235),List.of(226,14,182,33))).contains("接棒"),"接棒");
         var x=new FormatTest(PARTNERS);
         x.send(0,"READY 1");reject(()->x.send(0,"FORMAT FULL"));
         var one=new ArrayList<>(ExampleTeams.forSeat(PARTNERS,2));
         one.set(0,mon(260));x.team(2,one);reject(()->x.send(2,"READY 1"));
-        one.set(0,mon(376).equip(158));x.team(2,one);reject(()->x.send(2,"READY 1"));
-        one.set(0,mon(437));x.team(2,one);reject(()->x.send(2,"READY 1"));
+        one.set(0,mon(491));x.team(2,one);reject(()->x.send(2,"READY 1"));
+        one.set(0,mon(437).equip(158));x.team(2,one);x.send(2,"READY 1"); // 催眠术、队友重复道具
+        x.send(2,"READY 0");
         x.team(2,List.of(mon(392)));reject(()->x.send(2,"READY 1"));
         var gs=new FormatTest(VGC10);
         gs.team(0,List.of(mon(150),mon(249),mon(250),mon(382),mon(383),mon(13)));
@@ -129,13 +132,47 @@ public final class FormatTest {
         Player[] team=x.room.seats;Player a=team[0],b=team[2];
         Battle battle=new Battle(team,new Random(1),new ArrayList<>());battle.format=FULL;
         check(battle.status(a,"睡眠",true),"首次催眠");a.switchTo(a.reserves().get(0));
-        check(!battle.status(b,"睡眠",true),"后备仍占全队睡眠名额");
+        check(battle.status(b,"睡眠",true),"村规不限制睡眠数量");
+        b.cure();battle.format=PLATINUM;
+        check(!battle.status(b,"睡眠",true),"白金复古保留限睡");
         a.party.get(0).externalSleep=false;check(battle.status(b,"睡眠",true),"睡觉不计");
         a.cure();b.cure();battle.format=DPP;
         check(battle.status(a,"冰冻",true)&&!battle.status(b,"冰冻",true),"限冻");
         a.cure();b.cure();battle.format=UXIE;
         check(battle.status(a,"睡眠",true)&&!battle.status(b,"睡眠",true)&&battle.losingSide==1,"多催判负");
         System.out.println("PASS 睡眠归因、换下及队友共享限制、单冻与多催判负");
+    }
+    static void houseRules(){
+        var dog=new Loadout(Roster.byDex(235),List.of(464,153,194,195)).equip(275);
+        for(Format f:List.of(FREE,PARTNERS,FULL,FLASH)){
+            check(f.houseRules()&&!f.uniqueItems&&!f.sleepLimit(),"村规 "+f);
+            for(int id=1;id<=467;id++)check(!f.bannedMove(id),"村规不禁招 "+id);
+            for(int id=1;id<=123;id++)check(!f.bannedAbility(id),"村规不禁特性 "+id);
+            for(var item:HeldItem.ALL)check(!f.bannedItem(item.id()),"村规不禁道具 "+item.name());
+            check(f.check(List.of(dog,mon(478).equip(275))).isEmpty(),"村规允许雪隐和重复气势披带");
+            if(f.multi()){
+                check(!f.problem(mon(491)).isEmpty()&&f.bannedSpecies(Roster.byKey("shaymin-sky")),"保留宝可梦禁表");
+                check(!f.check(List.of(dog,dog)).isEmpty(),"保留同队图鉴去重");
+            }
+        }
+        reject(()->new Loadout(Roster.byDex(25),List.of(464,85,98,86)));
+        System.out.println("PASS 四套村规不禁招式、特性和道具，保留物种、形态和合法习得校验");
+    }
+    static void darkVoid(){
+        var dark=new Player("甲",msg->{});dark.slot=0;dark.edit("PICK",Roster.byDex(491));
+        var foe=new Player("乙",msg->{});foe.slot=1;foe.edit("PICK",Roster.byDex(129));
+        var move=Roster.move(464);
+        check(move.accuracy()==55&&move.area()&&move.uses()==10,"暗黑洞基础参数");
+        for(var f:Format.values()){
+            var rolls=new Random(){
+                int roll;
+                @Override public int nextInt(int bound){check(bound==100,"命中判定");return roll++;}
+            };
+            var battle=new Battle(new Player[]{dark,foe},rolls,new ArrayList<>());
+            battle.format=f;
+            for(int i=0;i<100;i++)check(battle.missed(dark,foe,move)==(i>=55),"暗黑洞命中边界 "+f+" "+i);
+        }
+        System.out.println("PASS 全赛制暗黑洞基础命中 55%，逐一检查 100 个判定点");
     }
     static void multiGame(){
         for(Format f:List.of(PLATINUM,PARTNERS,FLASH)){
@@ -281,7 +318,7 @@ public final class FormatTest {
         System.out.println("PASS "+f+" 整局 "+x.view[0].round()+" 回合");
     }
     public static void main(String[] args){
-        bans();dual();clauses();lastMon();multiGame();surrender();voteTimeout();
+        bans();houseRules();darkVoid();dual();clauses();lastMon();multiGame();surrender();voteTimeout();
         for(var f:Format.values())if(f!=FREE)run(f);
     }
 }

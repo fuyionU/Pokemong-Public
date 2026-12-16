@@ -10,29 +10,6 @@ packages/pokemon,archive/packages/pokemon/宝可梦_官方高清立绘_493只.zi
 packages/ui,archive/packages/ui/星屿对决-像素属性图标-审阅版.zip,Pokamo,work/星屿对决-像素属性图标-审阅版.zip,1,1128588
 packages/ui,archive/packages/ui/星屿对决-技能分类图标-审阅版.zip,Pokamo,work/星屿对决-技能分类图标-审阅版.zip,1,615679
 packages/ui,archive/packages/ui/星屿对决-状态徽章-审阅版.zip,Pokamo,work/星屿对决-状态徽章-审阅版.zip,1,847544
-releases/special,archive/releases/special/StarIsles-ManualReplacement.zip,Pokamo,StarIsles-ManualReplacement.zip,1,21371322
-releases/v1,archive/releases/v1/StarIsles-v1.1.zip,Pokamo,StarIsles-v1.1.zip,1,968764
-releases/v1,archive/releases/v1/StarIsles-v1.10-Level50Stats.zip,Pokamo,StarIsles-v1.10-Level50Stats.zip,1,21515155
-releases/v1,archive/releases/v1/StarIsles-v1.10-PixelTypes.zip,Pokamo,StarIsles-v1.10-PixelTypes.zip,1,21559743
-releases/v1,archive/releases/v1/StarIsles-v1.10-PlatinumMoves.zip,Pokamo,StarIsles-v1.10-PlatinumMoves.zip,1,21528002
-releases/v1,archive/releases/v1/StarIsles-v1.2.zip,Pokamo,StarIsles-v1.2.zip,1,2097791
-releases/v1,archive/releases/v1/StarIsles-v1.3.zip,Pokamo,StarIsles-v1.3.zip,1,2902363
-releases/v1,archive/releases/v1/StarIsles-v1.4.zip,Pokamo,StarIsles-v1.4.zip,1,6117071
-releases/v1,archive/releases/v1/StarIsles-v1.5.zip,Pokamo,StarIsles-v1.5.zip,1,8134370
-releases/v1,archive/releases/v1/StarIsles-v1.6-Recall.zip,Pokamo,StarIsles-v1.6-Recall.zip,1,8780568
-releases/v1,archive/releases/v1/StarIsles-v1.6.1.zip,Pokamo,StarIsles-v1.6.1.zip,1,8732554
-releases/v1,archive/releases/v1/StarIsles-v1.7.zip,Pokamo,StarIsles-v1.7.zip,1,8802223
-releases/v1,archive/releases/v1/StarIsles-v1.8.1.zip,Pokamo,StarIsles-v1.8.1.zip,1,20797876
-releases/v1,archive/releases/v1/StarIsles-v1.8.2.zip,Pokamo,StarIsles-v1.8.2.zip,1,20736353
-releases/v1,archive/releases/v1/StarIsles-v1.8.3.zip,Pokamo,StarIsles-v1.8.3.zip,1,20721457
-releases/v1,archive/releases/v1/StarIsles-v1.8.zip,Pokamo,StarIsles-v1.8.zip,1,20424547
-releases/v1,archive/releases/v1/StarIsles-v1.9-Training.zip,Pokamo,StarIsles-v1.9-Training.zip,1,21066529
-releases/v1,archive/releases/v1/StarIsles-v1.9.1-HeldItems.zip,Pokamo,StarIsles-v1.9.1-HeldItems.zip,1,21451374
-releases/v2,archive/releases/v2/StarIsles-v2.0-557-PixelCategories.zip,Pokamo,StarIsles-v2.0-557-PixelCategories.zip,1,233409540
-releases/v2,archive/releases/v2/StarIsles-v2.0-557-PixelStatus.zip,Pokamo,StarIsles-v2.0-557-PixelStatus.zip,1,233435488
-releases/v2,archive/releases/v2/StarIsles-v2.0-557.zip,Pokamo,StarIsles-v2.0-557.zip,1,233409540
-releases/v2,archive/releases/v2/StarIsles-v2.0.zip,Pokamo,StarIsles-v2.0.zip,1,231547850
-releases/v2,archive/releases/v2/StarIsles-v2.1-557-Weather.zip,Pokamo,StarIsles-v2.1-557-Weather.zip,1,234128248
 abilities,assets/abilities/宝可梦白金_特性图鉴,default-workspace,宝可梦白金_特性图鉴,1489,4695706
 characters,assets/characters/pokemon-bw-character-assets,default-workspace,pokemon-bw-character-assets,2250,3476624
 characters,assets/characters/source/_battle_items.json,default-workspace,pokemon-bw-characters/_work/_battle_items.json,1,71710
@@ -163,3 +140,6 @@ weather,assets/weather/宝可梦白金_天气系统.md,default-workspace,宝可�
 weather,assets/weather/宝可梦白金_天气美术资源,default-workspace,宝可梦白金_天气美术资源,68,2017783
 audio,assets/audio,用户提供 · 未白镇 / 白金音效与本地生成,详见 assets/audio/sources.csv,7,920046
 ui,assets/ui/arena/lobby-echo.png,用户指定 · 内置 ImageGen 存档残像 07,codex-clipboard-c56c745a-6232-4ab3-8f1f-3627e31e08e7.png,1,1220786
+pokemon,assets/pokemon/unova/dex,用户提供 · 黑白第五世代,宝可梦黑白_全国图鉴649只,3,5204403
+pokemon,assets/pokemon/unova/learn,用户提供 · 黑白第五世代,宝可梦黑白_新增156只_可习得技能,4,3723653
+pokemon,assets/pokemon/unova/forms,用户提供 · 黑白第五世代,宝可梦黑白_新增156只_形态增补,1406,45934682

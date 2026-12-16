@@ -224,7 +224,7 @@ final class Station {
                     // Its own READY will report that error before the bot can lock.
                     if(!format.check(combined).isEmpty())combined.clear();
                     int start=combined.size();
-                    for(int i=0;i<team.size()+493&&combined.size()<start+format.register;i++){
+                    for(int i=0;i<team.size()+Roster.DEX_COUNT&&combined.size()<start+format.register;i++){
                         var next=i<team.size()?team.get(i):Loadout.defaults(Roster.byDex(i-team.size()+1));
                         combined.add(next);
                         if(!format.check(combined).isEmpty())combined.remove(combined.size()-1);

@@ -81,8 +81,7 @@ func check_typing() -> void:
 	check(speech.reveal() and not speech.reveal(),"skip once")
 	speech.start("")
 	check(not speech.reading and speech.visible_text=="","empty line")
-	text_fits("E  显示全文",24,268)
-	text_fits("按住 Shift 快读",20,268)
+	text_fits("E  结束交谈",24,264)
 
 func read_line() -> void:
 	var hud:=game.hud
@@ -90,8 +89,11 @@ func read_line() -> void:
 	var line:=chat.line
 	var options:=chat.options.duplicate()
 	check(chat.speech.reading and chat.speech.visible_text==line.left(1),"restart at first character")
+	var focus:=0 if options.is_empty() else 1
 	tap(KEY_RIGHT)
-	check(chat.selected==0,"no invisible selection")
+	check(chat.selected==focus and chat.speech.reading,"navigate while typing without advancing")
+	tap(KEY_LEFT)
+	var clicked_second:=turns%5==4 and not options.is_empty()
 	match turns%5:
 		0:tap(KEY_E)
 		1:tap(KEY_SPACE)
@@ -100,7 +102,8 @@ func read_line() -> void:
 		4:click(hud.response_rect(1).get_center())
 	turns+=1
 	check(not chat.speech.reading and chat.speech.visible_text==line,"reveal without advancing")
-	check(chat.line==line and chat.options==options and chat.selected==0,"skip preserves choices")
+	check(chat.line==line and chat.options==options and chat.selected==int(clicked_second),"reveal preserves choices and focuses clicked answer")
+	if clicked_second:tap(KEY_LEFT)
 
 func inspect_turn(guest:String, count:int) -> void:
 	var hud:=game.hud
@@ -141,6 +144,12 @@ func visit(guest:String) -> void:
 	tap(KEY_E)
 	check(first==hud.chat.line and not hud.chat.visited(guest),"cancelling leaves no memory")
 	check(hud.chat.options==initial,"greeting options restored")
+	click(hud.response_rect(1).get_center())
+	check(hud.chat.selected==1 and hud.chat.speech.visible_text==first,"first click reveals and focuses second answer")
+	click(hud.response_rect(1).get_center())
+	check(hud.chat.line!=first and hud.chat.speech.reading,"second click enters the branch")
+	tap(KEY_ESCAPE)
+	tap(KEY_E)
 	game.simulate(.1)
 	var normal:=hud.chat.speech.visible_text.length()
 	check(normal>1 and normal<first.length(),"town ticks while speaking")

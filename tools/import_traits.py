@@ -47,7 +47,7 @@ write("traits", "图鉴号 体重(100克) 雌性比例(八分之几，-1无性�
 # 只为图鉴中有独立体重或特性记录的形态写入覆盖值，性别与亲密度仍按物种读取。
 keys = {r.split("\t")[1] for r in (out / "roster.tsv").read_text(encoding="utf-8").splitlines() if not r.startswith("#")}
 variants = [(r["identifier"], r["weight"], abilities[r["id"]]) for r in rows("pokemon")
-            if r["identifier"] in keys and r["is_default"] == "0"]
+            if int(r["species_id"])<=493 and r["identifier"] in keys and r["is_default"] == "0"]
 assert len(variants) == 15 and all(1 <= int(row[2]) <= 123 for row in variants)
 write("form-traits", "形态键 体重(100克) 第一特性", variants)
 

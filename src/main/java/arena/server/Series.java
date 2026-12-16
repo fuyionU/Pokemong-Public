@@ -78,7 +78,8 @@ final class Series {
     }
     // 对手只能看到公开的报名外观或已登场的个体。隐藏补位和先手意图。
     State.Unit view(Player viewer,Player p,State.Phase phase){
-        if(format==Format.FREE)return p.view();
+        if(format==Format.FREE&&(phase==State.Phase.LOBBY||p.team()==viewer.team()
+                ||p.v.illusion<0||p.ability()!=149))return p.view();
         if(phase==State.Phase.SELECT){
             List<State.Member> party;
             if(viewer==p)party=p.view().party();
@@ -91,7 +92,7 @@ final class Series {
             return new State.Unit(p.slot,p.name,p.online,p.ready,false,-1,List.of(),0,false,p.trainer);
         if(p==viewer||p==viewer.partner)return p.view();
         int hidden=(int)p.party.stream().filter(m->m!=p.current()&&m.hp>0).count();
-        var shown=State.Member.shown(p.v.weatherForm>=0?p.v.weatherForm:p.current().appearance(),p.current().hp,p.maxHp(),p.current().status,"");
+        var shown=State.Member.shown(p.displayed(),p.current().hp,p.maxHp(),p.current().status,"");
         return new State.Unit(p.slot,p.name,p.online,p.ready,false,0,List.of(shown),hidden,p.needsReplacement(),p.trainer);
     }
 }

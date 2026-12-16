@@ -4,6 +4,7 @@ import arena.server.ServerMain;
 import arena.model.*;
 import javax.swing.*;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
 import java.awt.image.BufferedImage;
 import java.io.*;
 import java.net.*;
@@ -65,11 +66,11 @@ public class UiTest {
                 }
             }
         }finally{canvas.g.dispose();}
-        System.out.println("PASS 全部 557 个仓库缩略图的浮动上下限、选框留白和属性徽章范围");
+        System.out.println("PASS 全部 732 个仓库缩略图的浮动上下限、选框留白和属性徽章范围");
     }
     static void checkArt(){
         checkWarehouseArt();
-        for(var item:HeldItem.ALL)if(!item.berry())verifyArt("held/"+item.id(),24,24);
+        for(var item:HeldItem.ALL)if(!item.berry()&&!Forms.drive(item.id()))verifyArt("held/"+item.id(),24,24);
         var formIcons=new java.util.HashSet<Integer>();
         for(var pet:Roster.ALL){
             int index=Roster.byKey(pet.art());
@@ -107,7 +108,7 @@ public class UiTest {
             if(img.getRGB(0,0)!=0||img.getRGB(12,12)==0)
                 throw new AssertionError("菜单图标切片错误 "+icon);
         }
-        System.out.println("PASS 557 个队伍头像、2228 个战斗帧位置、属性、招式分类、状态和功能图标");
+        System.out.println("PASS 732 个队伍头像、2928 个战斗帧位置、属性、招式分类、状态和功能图标");
     }
     static void click(int i,int x,int y){
         var p=panels[i];render(p);
@@ -336,17 +337,20 @@ public class UiTest {
         var darkVoid=Roster.pool(darkrai).get(464);
         var punch=Roster.pool(Roster.byDex(392)).get(7);
         var speed=Roster.pool(Roster.byDex(493)).get(245);
-        if(!MoveDetails.summary(darkVoid).contains("命中率 80%")||
+        if(!MoveDetails.summary(darkVoid).contains("命中率 55%")||
                 !MoveDetails.effect(darkVoid).contains("睡眠")||
                 !MoveDetails.summary(speed).contains("先制度 +1")||
                 !MoveDetails.effect(punch).contains("10% 概率使目标灼伤")||
                 !java.util.Arrays.equals(StatsView.values(Loadout.defaults(darkrai)),new int[]{145,110,110,155,110,145}))
             throw new AssertionError("招式详情或初始能力值错误");
-        checkStats(25,110,75,60,70,70,110);
+        checkStats(25,110,75,50,70,60,110);
+        checkStats(494,175,120,120,120,120,120);
+        checkStats(495,120,65,75,65,75,83);
+        checkStats(649,146,140,115,140,115,119);
         checkStats(292,76,110,65,50,50,60);
         checkStats(479,125,70,97,115,97,111);
         checkStats(487,225,120,140,120,140,110);
-        checkStats(488,195,90,130,95,140,105);
+        checkStats(488,195,90,140,95,150,105);
     }
     static void checkStats(int dex,int... expected){
         var actual=StatsView.values(Loadout.defaults(Roster.byDex(dex)));
@@ -381,9 +385,84 @@ public class UiTest {
                 if(dex<=previous)throw new AssertionError("图鉴顺序错误 "+previous+" / "+dex);
                 previous=dex;
             }
-            if(ids.isEmpty()||panel.search.getText().isEmpty()&&ids.size()!=493)
+            if(ids.isEmpty()||panel.search.getText().isEmpty()&&ids.size()!=Roster.DEX_COUNT)
                 throw new AssertionError("仓库数量错误 "+ids.size());
         }catch(ReflectiveOperationException e){throw new AssertionError(e);}
+    }
+    private static void escape(java.awt.Component component){
+        var key=new java.awt.event.KeyEvent(component,java.awt.event.KeyEvent.KEY_PRESSED,0,0,
+                java.awt.event.KeyEvent.VK_ESCAPE,(char)27);
+        for(var listener:component.getKeyListeners()){
+            listener.keyPressed(key);
+            listener.keyPressed(key); // 长按不应连续退出
+            listener.keyReleased(key);
+        }
+    }
+    private static void wheel(ArenaPanel panel,double rotation){
+        panel.dispatchEvent(new MouseWheelEvent(panel,MouseEvent.MOUSE_WHEEL,System.currentTimeMillis(),0,
+                110,313,110,313,0,false,MouseWheelEvent.WHEEL_UNIT_SCROLL,1,(int)rotation,rotation));
+    }
+    private static void warehouseNavigation(){
+        var p=panels[0];
+        p.name.setText("仓库操作");click(0,395,653);
+        try{
+            var results=ArenaPanel.class.getDeclaredField("visibleIds");
+            var page=ArenaPanel.class.getDeclaredField("page");
+            results.setAccessible(true);page.setAccessible(true);
+            var ids=(java.util.List<?>)results.get(p);
+            wheel(p,-1);
+            if(page.getInt(p)!=0)throw new AssertionError("首页向上越界");
+            wheel(p,.5);
+            if(page.getInt(p)!=0)throw new AssertionError("细滚轮过早翻页");
+            wheel(p,.5);
+            if(page.getInt(p)!=1)throw new AssertionError("细滚轮未累计");
+            wheel(p,-1);
+            p.search.setText("合众");
+            for(int i=0;i<15;i++)wheel(p,1);
+            if(page.getInt(p)!=12||!p.search.getText().equals("合众"))throw new AssertionError("筛选后末页越界");
+            wheel(p,-1);
+            if(page.getInt(p)!=11)throw new AssertionError("向上滚动未返回上一页");
+            click(0,640,239);
+            if(page.getInt(p)!=12)throw new AssertionError("滚轮与按钮页码不一致");
+            p.search.setText("99999");wheel(p,1);wheel(p,-1);
+            if(!ids.isEmpty()||page.getInt(p)!=0)throw new AssertionError("空结果翻页");
+            System.out.println("PASS 仓库滚轮上下翻页、精细滚动、按钮衔接、筛选首末页和空结果");
+            for(var q:java.util.Map.of("皮卡丘",25,"ＰｉＫａｃＨｕ",25,"＃０２５",25,"No. 025",25,
+                    "Mr. Mime",122,"Farfetch’d",83,"Nidoran♀",29,"Nidoran♂",32,"魔尼尼",439).entrySet()){
+                p.search.setText(q.getKey());
+                if(!ids.equals(java.util.List.of(Roster.byDex(q.getValue()))))throw new AssertionError("搜索 "+q);
+            }
+            p.search.setText("皮卡丘");escape(p.search);
+            if(!p.search.isVisible()||!p.search.getText().equals("皮卡丘"))throw new AssertionError("退出输入焦点");
+            click(0,110,313);
+            p.search.setText("a");click(0,640,239);
+            if(page.getInt(p)!=1)throw new AssertionError("未翻页");
+            click(0,930,294);click(0,940,74);click(0,956,207);
+            if(!p.itemSearch.isVisible())throw new AssertionError("未打开道具");
+            wheel(p,1);
+            if(page.getInt(p)!=1)throw new AssertionError("子页滚动影响仓库");
+            p.itemSearch.setText("生命宝珠");escape(p.itemSearch);escape(p);
+            if(p.itemSearch.isVisible()||p.search.isVisible())throw new AssertionError("道具应返回携带设置");
+            click(0,956,207);
+            if(!p.itemSearch.isVisible())throw new AssertionError("携带设置丢失");
+            escape(p);escape(p); // 道具 → 携带设置 → 配招
+            click(0,223,72);click(0,130,585);escape(p); // 训练 → 性格 → 训练
+            click(0,1010,586);
+            if(!p.itemSearch.isVisible())throw new AssertionError("性格未返回训练");
+            escape(p);escape(p); // 道具 → 训练 → 配招
+            click(0,316,72);escape(p); // 能力值 → 配招
+            if(p.search.isVisible())throw new AssertionError("跳过配招");
+            escape(p);
+            if(!p.search.isVisible()||!p.search.getText().equals("a")||page.getInt(p)!=1)
+                throw new AssertionError("返回时未保留仓库筛选和页码");
+            click(0,874,294);click(0,888,214);escape(p); // 训练 → 更换招式 → 训练
+            if(p.search.isVisible())throw new AssertionError("跳过训练");
+            escape(p);
+            if(!p.search.isVisible())throw new AssertionError("训练未返回仓库");
+            escape(p);
+            if(!p.name.isVisible())throw new AssertionError("仓库未返回首页");
+        }catch(ReflectiveOperationException e){throw new AssertionError(e);}
+        System.out.println("PASS 中英文名、全角编号、英文标点、中文道具和 Esc 逐层返回，保留筛选与页码");
     }
     static void training()throws Exception{
         int id=Roster.byDex(445);
@@ -459,6 +538,23 @@ public class UiTest {
         System.out.println("PASS 训练页：性格矩阵、拖动、单项与总上限、配招切换、取消、撤销、仓库存档");
         System.out.println("PASS 119 个携带道具图标、翻页、搜索、佩戴、取消、配招及取下");
     }
+    static void unovaBattle(){
+        var keys=java.util.List.of("kyurem-black","reshiram","serperior","samurott");
+        for(int size:new int[]{2,4}){
+            var units=new java.util.ArrayList<State.Unit>();
+            for(int i=0;i<size;i++){
+                var b=Loadout.defaults(Roster.byKey(keys.get(i)));
+                var m=new State.Member(b,b.stat(Training.Stat.HP),"",b.moves().stream().map(Roster.Move::uses).toList());
+                units.add(new State.Unit(i,"训练师"+i,true,true,false,0,java.util.List.of(m)));
+            }
+            for(int me=0;me<size;me++){
+                var panel=panels[me];
+                var s=new State("00000",size,State.Phase.BATTLE,2,-1,-1,me,units,java.util.List.of(),6);
+                panel.update(null,State.decode(s.encode()));
+                render(panel);save("unova-"+size+"-"+me,me);panel.leave();
+            }
+        }
+    }
     static void formBattle(){
         var p=panels[0];
         var units=new java.util.ArrayList<State.Unit>();
@@ -520,7 +616,33 @@ public class UiTest {
             throw new AssertionError("形态操作或存档失败 "+team.encode());
         team.forms.investigate(Forms.Appliance.NONE,true);team.syncForm(479);
         if(!team.current(479).equals(Loadout.defaults(Roster.byDex(479))))throw new AssertionError("脱离电器未还原招式");
-        System.out.println("PASS 493 个仓库位置、旧形态迁移、隐藏房间与陨石、石板配置、遗迹遭遇和读档");
+        System.out.println("PASS 649 个仓库位置、旧形态迁移、隐藏房间与陨石、石板配置、遗迹遭遇和读档");
+    }
+    static void unovaWarehouse()throws Exception{
+        SwingUtilities.invokeAndWait(()->{
+            var p=panels[0];
+            p.name.setText("合众训练师");click(0,395,653);
+            p.search.setText("合众");checkWarehouseOrder(p);save("unova");
+            for(String key:new String[]{"＃０４９４","Snivy","捷克罗姆","酋雷姆"}){
+                p.search.setText(key);checkWarehouseOrder(p);click(0,110,313);
+            }
+            click(0,500,599);click(0,450,371);save("unova-splice");click(0,955,78);
+            p.search.setText("盖诺赛克特");click(0,110,313);click(0,500,599);
+            click(0,450,371);click(0,146,218);click(0,873,575);save("unova-drive");click(0,947,617);
+            click(0,910,636);p.name.setText("星旅人");
+        });
+        var saved=new TeamStore("合众训练师");saved.read();
+        if(saved.size()!=4||saved.at(0)!=Roster.byDex(494)||saved.at(1)!=Roster.byDex(495)
+                ||saved.at(2)!=Roster.byKey("kyurem-black")||saved.at(3)!=Roster.byKey("genesect-douse"))
+            throw new AssertionError("合众仓库合体和卡带 "+saved.encode());
+        saved.splice(0);saved.learnSword();saved.write();
+        saved=new TeamStore("合众训练师");saved.read();
+        if(saved.at(4)!=Roster.byDex(644)||saved.current(647).species()!=Roster.byKey("keldeo-resolute"))
+            throw new AssertionError("分离和觉悟形态存档");
+        var sword=saved.current(647);
+        saved.apply(sword.put(sword.ids().indexOf(548),14),-1);
+        if(saved.current(647).species()!=Roster.byDex(647))throw new AssertionError("忘记神秘之剑");
+        System.out.println("PASS 合众搜索、编队、合体及分离、卡带、神秘之剑、存档往返");
     }
     static void expandedWarehouse()throws Exception{
         SwingUtilities.invokeAndWait(()->{
@@ -553,7 +675,7 @@ public class UiTest {
             click(0,960,74);click(0,938,611);
             p.search.setText("电");checkWarehouseOrder(p);save("search-type");
             click(0,410,238);
-            for(int i=1;i<42;i++){
+            for(int i=1;i<55;i++){
                 click(0,640,240);
                 if(i==3)save("national-dex");
             }
@@ -862,9 +984,12 @@ public class UiTest {
                     }
                     recall();
                     formBattle();
+                    unovaBattle();
                 });
+                SwingUtilities.invokeAndWait(UiTest::warehouseNavigation);
                 training();
                 formWarehouse();
+                unovaWarehouse();
                 expandedWarehouse();
                 configure();
                 SwingUtilities.invokeAndWait(()->{
@@ -968,7 +1093,7 @@ public class UiTest {
                 duel(server.port());
                 expandedDuel(server.port());
                 replacementDuel(server.port());
-                WeatherUiTest.abilityOptions();
+                WeatherUiTest.hiddenOptions();WeatherUiTest.abilityOptions();
                 WeatherUiTest.duelWeather(server.port());
                 System.out.println("PASS Swing: 建房、加入、翻页、编队、首发、换人、四人出招、战斗结束、返回房间");
             }finally{SwingUtilities.invokeAndWait(()->{for(var p:panels)if(p!=null)p.leave();});}

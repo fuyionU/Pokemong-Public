@@ -139,7 +139,8 @@ func run():
 	check(trip.desk.page==Trip.Desk.INVITE and not net.locked,"invitation before signup")
 	read_desk()
 	tap(KEY_2)
-	read_desk()
+	click(trip.desk.row(4).get_center())
+	check(trip.desk.page==Trip.Desk.PREP and trip.desk.index==4 and not trip.desk.speech.reading,"focus fifth entry without changing teams")
 	if n==0:
 		tap(KEY_1)
 		await wait_for(func():return trip.mode==Trip.Mode.PREP,"rules")

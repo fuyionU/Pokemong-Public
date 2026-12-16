@@ -34,8 +34,8 @@ public enum Weather {
         return m.power();
     }
     public int accuracy(Move m){
-        if(m.id()==87&&this==SUN)return 50;
-        if(m.id()==87&&this==RAIN||m.id()==59&&this==HAIL)return 0;
+        if((m.id()==87||m.id()==542)&&this==SUN)return 50;
+        if((m.id()==87||m.id()==542)&&this==RAIN||m.id()==59&&this==HAIL)return 0;
         return m.accuracy();
     }
     public static boolean oneHit(int id){return id==12||id==32||id==90||id==329;}

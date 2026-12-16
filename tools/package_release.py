@@ -82,9 +82,9 @@ with ZipFile(jar) as game:
     check_sound(game)
     manifest = game.read('META-INF/MANIFEST.MF')
     assert b'Implementation-Version: 2.3' in manifest and b'Main-Class: arena.client.ClientMain' in manifest
-    assert b'Implementation-Build: 557' in manifest
-    assert len(game.read('roster.tsv').decode().splitlines()) == 558
-    assert sum(n.startswith('art/party/forms/') and n.endswith('.png') for n in game.namelist()) == 64
+    assert b'Implementation-Build: 732' in manifest
+    assert len(game.read('roster.tsv').decode().splitlines()) == 733
+    assert sum(n.startswith('art/party/forms/') and n.endswith('.png') for n in game.namelist()) == 83
     assert {name for name in game.namelist() if name.startswith('art/weather/') and name.endswith('.png')} == {
         f'art/weather/{w}.png' for w in ('sunny','rain','sandstorm','hail','fog')}
     assert all(f'art/landscapes/{n:02}.png' in game.namelist() for n in range(1,21))

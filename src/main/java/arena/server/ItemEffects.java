@@ -64,11 +64,9 @@ final class ItemEffects {
         };
     }
     static int priority(Player p,Battle b){
-        return switch(p.item()){
-            case 217 -> b.chance(20)?1:0;
-            case 279,316 -> -1;
-            default -> 0;
-        };
+        if(p.item()==217&&b.chance(20))return 1;
+        if(p.item()==279||p.item()==316)return b.format.houseRules()?-1:-2;
+        return p.ability()==100?-1:0;
     }
     static boolean powerHerb(Player p,Battle b){
         if(p.item()!=271)return false;
@@ -77,12 +75,17 @@ final class ItemEffects {
         return true;
     }
     static boolean locked(Player p){
-        return p.current().item==Forms.ORB||p.baseAbility()==121;
+        return p.current().item==Forms.ORB||p.pet().dex()==649&&Forms.drive(p.current().item)||p.baseAbility()==121;
     }
     static void contact(Battle b,Player p,Player t,Move m){
         int id=t.current().item;
-        if(id==0||t.ability()==60||locked(t))return;
-        if(m.id()==282){
+        if(id==0||t.ability()==60&&!p.breaksAbility()||locked(t))return;
+        if((m.id()==365||m.id()==450)&&HeldItem.get(id).berry()&&p.alive()){
+            // 虫咬、啄食不是持有者消耗，不能被捡拾、回收利用或收获。
+            t.hold(0);
+            b.note(p,"吃掉了对手的"+HeldItem.get(id).name()+"！",Feedback.BERRY);
+            b.berry(p,id,true);
+        }else if(m.id()==282){
             b.note(t,"的"+HeldItem.get(id).name()+"被拍落了！");
             t.hold(0);
         }else if(!locked(p)&&p.current().item==0&&(m.id()==168||m.id()==343||
@@ -94,14 +97,14 @@ final class ItemEffects {
     }
     // 每个行动只结算一次，群攻合计各目标实扣 HP。急速折返须在换人前处理。
     static void afterMove(Battle b,Player p,int held){
-        if(p.v.dealt>0&&p.alive()&&p.item()==held){
+        if(!p.v.boostedMove&&p.v.dealt>0&&p.alive()&&p.item()==held){
             switch(held){
                 case 270 -> {if(p.ability()!=98)b.loss(p,p.maxHp()/10,"生命宝珠");}
                 case 253 -> b.heal(p,p,p.v.dealt/8,"贝壳之铃");
                 case 277 -> p.v.repeats=Math.min(10,p.v.repeats+1);
             }
         }else p.v.repeats=0;
-        p.v.dealt=0;
+        p.v.dealt=0;p.v.boostedMove=false;
     }
     static void restoreDrops(Battle b,Player p){
         if(!p.alive()||p.item()!=214)return;
