@@ -13,7 +13,7 @@ printf '构建完成  build/StarIsles.jar\n'
 if [ "${1:-}" = "test" ]; then
   find src/test/java -name '*.java' -print > "$out/tests.txt"
   javac --release 17 -encoding UTF-8 -cp build/StarIsles.jar -d "$out/tests" @"$out/tests.txt"
-  for main in arena.server.RulesTest arena.server.FormTest arena.server.UnovaTest arena.server.HiddenAbilityTest arena.server.OrdinaryAbilityTest arena.server.PlatinumTest arena.server.ItemTest arena.server.WeatherTest arena.server.FormatTest arena.server.BlackWhiteTest arena.server.TcpTest arena.server.StationTest arena.client.SaveArchiveTest; do
+  for main in arena.server.RulesTest arena.server.FormTest arena.server.UnovaTest arena.server.HiddenAbilityTest arena.server.OrdinaryAbilityTest arena.server.PlatinumTest arena.server.MoveInteractionTest arena.server.ItemTest arena.server.UnovaItemTest arena.server.WeatherTest arena.server.FormatTest arena.server.BlackWhiteTest arena.server.TcpTest arena.server.StationTest arena.client.SaveArchiveTest; do
     java -Djava.awt.headless=true -cp "build/StarIsles.jar:$out/tests" "$main"
   done
   shift

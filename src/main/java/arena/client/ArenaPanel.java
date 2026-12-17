@@ -749,9 +749,14 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
     private void submit(int turn,int skill,int seat){
         String command="ACT\t"+turn+"\t"+skill+"\t"+seat;
         int id=skillAt(skill).id();
-        if((id==226||id==521||id==369||id==361||id==461)&&java.util.stream.IntStream.range(0,state.self().party().size()).anyMatch(this::canReserve)){
-            openReserves(command);
-        }else play(command);
+        boolean pivot=id==226||id==521||id==369||id==361||id==461;
+        var current=state.self().current();
+        boolean eject=current.itemId()==arena.model.HeldItem.EJECT_BUTTON&&!current.suppressed();
+        if(pivot||eject){
+            int[] bench=java.util.stream.IntStream.range(0,state.self().party().size()).filter(this::canReserve).toArray();
+            if(bench.length>1||pivot&&bench.length>0){openReserves(command);return;}
+        }
+        play(command);
     }
     private void saveSketch(State s){
         if(team==null||saveFailed||personal!=null||s.format()!=Format.FREE)return;
@@ -1144,7 +1149,8 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
     private void reserves(){
         boolean replacing=canReplace();
         String caption=replacing?"选择出战精灵":pivotAction==null?"同行队伍":"选择接替精灵";
-        String hint=replacing?"补位不消耗下一回合行动":pivotAction!=null?"招式生效后上场":
+        String hint=replacing?"补位不消耗下一回合行动":pivotAction!=null?
+                (state.self().current().itemId()==arena.model.HeldItem.EJECT_BUTTON?"预选逃脱按键或招式的接替者":"招式生效后上场"):
                 !canAct()?"本回合仅可查看":state.self().current().trapped()?"当前无法普通换人":"主动换人会消耗本回合行动";
         hud.overlay(PARTY,187,100+hud.slide(),746,500,caption,hint,replacing?"查看战场":"返回",()->swapping=false);
         var self=state.self();

@@ -70,7 +70,26 @@ public class UiTest {
     }
     static void checkArt(){
         checkWarehouseArt();
-        for(var item:HeldItem.ALL)if(!item.berry()&&!Forms.drive(item.id()))verifyArt("held/"+item.id(),24,24);
+        var unovaIcons=new java.util.HashSet<Integer>();
+        for(var item:HeldItem.ALL)if(!item.berry()){
+            String key="held/"+item.id();
+            verifyArt(key,24,24);
+            if(!HeldItem.unova(item.id()))continue;
+            var image=CanvasPanel.image(key);
+            int[] pixels=image.getRGB(0,0,24,24,null,0,24);
+            if(opaque(image)<24||opaque(image)==576||!unovaIcons.add(java.util.Arrays.hashCode(pixels)))
+                throw new AssertionError("合众图标为空、重复或背景不透明 "+key);
+            var actual=new BufferedImage(24,24,BufferedImage.TYPE_INT_ARGB);
+            var panel=new CanvasPanel(){@Override void draw(){}};
+            panel.g=actual.createGraphics();
+            try{GameArt.item(panel,item,0,0,24);}finally{panel.g.dispose();}
+            for(int y=0;y<24;y++)for(int x=0;x<24;x++){
+                int pixel=image.getRGB(x,y);
+                if((pixel>>>24)==0)pixel=0;
+                if(actual.getRGB(x,y)!=pixel)throw new AssertionError("携带物绘制与原图不符 "+key);
+            }
+        }
+        if(unovaIcons.size()!=31)throw new AssertionError("合众携带物图标数量错误");
         var formIcons=new java.util.HashSet<Integer>();
         for(var pet:Roster.ALL){
             int index=Roster.byKey(pet.art());
@@ -325,7 +344,7 @@ public class UiTest {
             store.read();store.write();store.read();
             if(store.build(Roster.byDex(132)).itemId()!=i+23)throw new AssertionError("旧持有物 "+i);
         }
-        System.out.println("PASS 旧版存档迁移、源文件保留、空队伍、119 件白金道具与 77 件旧持有物");
+        System.out.println("PASS 旧版存档迁移、源文件保留、空队伍、白金与合众持有物、77 件旧持有物");
     }
     static void checkDetails(){
         for(int id=0;id<Roster.ALL.size();id++){
@@ -500,8 +519,14 @@ public class UiTest {
             click(0,578,219);
             save("items");
             click(0,223,139); // 全部
-            for(int i=0;i<12;i++)click(0,323,575);
+            for(int i=0;i<(HeldItem.ALL.size()-1)/15;i++)click(0,323,575);
             save("items-last");
+            click(0,929,138);save("items-unova");
+            click(0,581,214);save("items-drive");
+            click(0,1005,138);save("items-gems");
+            click(0,320,575);save("items-gems-last");
+            p.itemSearch.setText("进化辉石");save("items-eviolite");
+            p.itemSearch.setText("Flying Gem");save("items-flying-gem");
             p.itemSearch.setText("不存在");save("items-empty");
             p.itemSearch.setText("＃２７５");save("items-id");
             p.itemSearch.setText("life orb");save("items-search");
@@ -536,7 +561,7 @@ public class UiTest {
         if(saved.size()!=1||!saved.build(id).training().equals(Training.DEFAULT.withNature(16))||saved.build(id).itemId()!=0)
             throw new AssertionError("清零应保留性格");
         System.out.println("PASS 训练页：性格矩阵、拖动、单项与总上限、配招切换、取消、撤销、仓库存档");
-        System.out.println("PASS 119 个携带道具图标、翻页、搜索、佩戴、取消、配招及取下");
+        System.out.println("PASS 150 个携带道具图标、翻页、搜索、佩戴、取消、配招及取下");
     }
     static void unovaBattle(){
         var keys=java.util.List.of("kyurem-black","reshiram","serperior","samurott");
@@ -554,6 +579,25 @@ public class UiTest {
                 render(panel);save("unova-"+size+"-"+me,me);panel.leave();
             }
         }
+    }
+    static void ejectButton(){
+        var panel=panels[0];
+        var party=new java.util.ArrayList<State.Member>();
+        for(int dex:new int[]{445,25,7}){
+            var build=Loadout.defaults(Roster.byDex(dex)).equip(dex==445?HeldItem.EJECT_BUTTON:0);
+            party.add(new State.Member(build,build.stat(Training.Stat.HP),"",build.moves().stream().map(Roster.Move::uses).toList()));
+        }
+        var a=new State.Unit(0,"训练师甲",true,true,false,0,party);
+        var b=new State.Unit(1,"训练师乙",true,true,false,0,java.util.List.of(party.get(1)));
+        panel.update(null,new State("00000",2,State.Phase.BATTLE,2,-1,-1,0,java.util.List.of(a,b),java.util.List.of(),6));
+        click(0,823,155);
+        save("items-eject");
+        try{
+            var pending=ArenaPanel.class.getDeclaredField("pivotAction");pending.setAccessible(true);
+            if(!"ACT\t2\t0\t1".equals(pending.get(panel)))throw new AssertionError("逃脱按键应预选接替者");
+        }catch(ReflectiveOperationException e){throw new AssertionError(e);}
+        panel.leave();
+        System.out.println("PASS 逃脱按键携带者选招后预选后备");
     }
     static void formBattle(){
         var p=panels[0];
@@ -985,6 +1029,7 @@ public class UiTest {
                     recall();
                     formBattle();
                     unovaBattle();
+                    ejectButton();
                 });
                 SwingUtilities.invokeAndWait(UiTest::warehouseNavigation);
                 training();

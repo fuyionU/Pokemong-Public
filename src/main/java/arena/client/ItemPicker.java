@@ -10,7 +10,7 @@ import static arena.client.CanvasPanel.*;
 
 /** 只浏览携带道具，确认后写入训练草稿。 */
 final class ItemPicker {
-    private static final String[] TABS={"常用","全部","对战效果","培养","进化","华丽大赛","金钱","遇敌","亲密度","树果"};
+    private static final String[] TABS={"常用","全部","对战效果","培养","进化","华丽大赛","金钱","遇敌","亲密度","树果","合众","宝石"};
     private static final List<HeldItem> QUICK=List.of(234,270,275,220,297,287,268,271,214,281,273,272,253,278,277)
             .stream().map(HeldItem::get).toList();
     private static final int PAGE=15;
@@ -38,8 +38,16 @@ final class ItemPicker {
         refresh();
     }
     private void refresh(){
-        list=(tab==0?QUICK:HeldItem.ALL).stream().filter(item->tab<2||item.usage().equals(TABS[tab]))
+        list=(tab==0?QUICK:HeldItem.ALL).stream().filter(item->switch(TABS[tab]){
+                    case "合众" -> HeldItem.unova(item.id());
+                    case "宝石" -> HeldItem.gem(item.id());
+                    default -> tab<2||item.usage().equals(TABS[tab]);
+                })
                 .filter(item->query.isEmpty()||key(item.name()).contains(query)||key(item.english()).contains(query)
+                        ||HeldItem.unova(item.id())&&("合众".equals(query)||"黑白".equals(query))
+                        ||item.id()==HeldItem.EVIOLITE&&"进化辉石".contains(query)
+                        ||item.id()==HeldItem.ROCKY_HELMET&&"凹凸头盔".contains(query)
+                        ||item.id()==HeldItem.EJECT_BUTTON&&"脱出按钮".contains(query)
                         ||item.id()==283&&"平滑岩石".contains(query)||item.id()==307&&"精神石板".contains(query)||query.equals(""+item.id())).toList();
         if(!list.contains(selected))selected=list.isEmpty()?HeldItem.NONE:list.get(0);
         page=Math.max(0,list.indexOf(selected))/PAGE;
@@ -62,7 +70,7 @@ final class ItemPicker {
         ui.tab("返回",977,53,78,42,false,back);
         for(int i=0;i<TABS.length;i++){
             int index=i;
-            ui.tab(TABS[i],67+i*99,117,94,39,i==tab,()->{tab=index;selected=HeldItem.NONE;refresh();});
+            ui.tab(TABS[i],67+i*82,117,79,39,i==tab,()->{tab=index;selected=HeldItem.NONE;refresh();});
         }
         ui.rect(67,174,985,2,LINE);
         for(int i=0;i<PAGE&&page*PAGE+i<list.size();i++){
@@ -119,6 +127,7 @@ final class ItemPicker {
         boolean applies=selected.matches(Roster.get(editor.draft().species()).dex());
         String note=!selected.implemented()?"仅可携带，无效果":!applies?selected.id()==Forms.ORB?"仅骑拉帝纳可以携带":"当前精灵不适用":
                 selected.trainingWeight()?"对战中速度减半":"可在对战中生效";
-        ui.center(note,893,514,17,selected.implemented()&&applies?CYAN:DIM);
+        if(ui.teamFormat().bannedItem(selected.id()))ui.center("当前赛制禁用",893,514,17,PINK);
+        else ui.center(note,893,514,17,selected.implemented()&&applies?CYAN:DIM);
     }
 }

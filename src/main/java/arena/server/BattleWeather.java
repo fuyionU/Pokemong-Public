@@ -30,7 +30,10 @@ final class BattleWeather {
         // 所有入场者的速度基于发动前的同一时刻。慢者最后覆盖，平速沿用座位顺序。
         var order=players.stream().filter(Player::alive)
                 .sorted(Comparator.comparingInt(field::speed).reversed()).toList();
-        for(var p:order)field.abilities.enter(p);
+        for(var p:order){
+            field.abilities.enter(p);
+            if(p.item()==HeldItem.AIR_BALLOON)field.note(p,"借助气球浮在空中！",arena.model.State.Feedback.ITEM);
+        }
         field.abilities.retryTrace();
     }
     void ability(Player p){
@@ -94,7 +97,7 @@ final class BattleWeather {
                 if(a==87||a==94)field.loss(p,hp/8,Profile.abilityName(a));
             }
             case RAIN -> {
-                if(a==44||a==87)field.heal(p,p,hp/(a==44?16:8),Profile.abilityName(a));
+                if(a==44||a==87)field.passiveHeal(p,hp/(a==44?16:8),Profile.abilityName(a));
                 if(a==93&&!p.current().status.isEmpty()){
                     field.cure(p);field.note(p,"的湿润之躯治愈了异常状态！");
                 }
@@ -104,7 +107,7 @@ final class BattleWeather {
                     field.loss(p,hp/16,"沙暴");
             }
             case HAIL -> {
-                if(a==115)field.heal(p,p,hp/16,"冰冻之躯");
+                if(a==115)field.passiveHeal(p,hp/16,"冰冻之躯");
                 else if(!p.has(ICE)&&a!=81&&a!=98&&a!=142)field.loss(p,hp/16,"冰雹");
             }
             default -> {}

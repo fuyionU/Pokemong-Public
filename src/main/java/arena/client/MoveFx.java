@@ -195,14 +195,14 @@ final class MoveFx {
             boolean self=seat==event.from();
             Actor a=self?caster:target;
             Pose pose=self?frame.motion.caster:frame.motion.target;
-            var sprite=GameArt.frame(pose.copy?target.species:a.species,a.ally,attacking);
+            var sprite=GameArt.battleFrame(pose.copy?target.species:a.species,a.ally,attacking);
             if(pose.light!=1){
-                var tint=new BufferedImage(80,80,BufferedImage.TYPE_INT_ARGB);
+                var tint=new BufferedImage(sprite.getWidth(),sprite.getHeight(),BufferedImage.TYPE_INT_ARGB);
                 Graphics2D layer=tint.createGraphics();
                 layer.drawImage(sprite,0,0,null);
                 layer.setComposite(AlphaComposite.SrcAtop.derive(Math.min(.88f,Math.abs(1-pose.light))));
                 layer.setColor(pose.light>1?Color.WHITE:Color.BLACK);
-                layer.fillRect(0,0,80,80);
+                layer.fillRect(0,0,tint.getWidth(),tint.getHeight());
                 layer.dispose();
                 sprite=tint;
             }
@@ -223,7 +223,7 @@ final class MoveFx {
                     var old=g.getComposite();
                     g.setComposite(AlphaComposite.SrcOver.derive(m.alpha));
                     int x=caster.x+(m.copyX-64)*(caster.ally?3:-3);
-                    g.drawImage(GameArt.frame(target.species,caster.ally,false),x-caster.size/2,
+                    g.drawImage(GameArt.battleFrame(target.species,caster.ally,false),x-caster.size/2,
                             caster.foot-caster.size+(m.copyY-108)*3,caster.size,caster.size,null);
                     g.setComposite(old);
                 }

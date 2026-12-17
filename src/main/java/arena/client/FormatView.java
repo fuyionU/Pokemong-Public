@@ -56,7 +56,7 @@ final class FormatView {
             else if(f.flatRules())result.add("禁幻兽、限制级、聒噪鸟和心之水滴。");
             if(f.flatRules())result.add("禁用暗黑洞、自由落体，不限睡眠数量。");
             if(f.sleepLimit())result.add("对方被催眠的成员至多一只，自用睡觉不计。");
-            if(f==Format.BW1_OU||f==Format.BW_OU)result.add("接棒不能搭配强化招式、特性或树果。");
+            if(f==Format.BW1_OU||f==Format.BW_OU)result.add("接棒不能搭配强化招式、特性或道具。");
             if(f==Format.BW_OU){
                 result.add("同队禁降雨＋悠游自如、日照＋叶绿素。");
                 result.add("禁用属性宝石和主动催眠招式，允许睡觉。");
@@ -88,11 +88,13 @@ final class FormatView {
         if(f==Format.UXIE)names.add("家电洛托姆");
         for(int i=1;i<=559;i++)if(f.bannedMove(i))moves.add(Roster.move(i).name());
         for(int i=1;i<=164;i++)if(f.bannedAbility(i))other.add(Profile.abilityName(i));
-        for(var i:HeldItem.ALL)if(!Forms.drive(i.id())&&f.bannedItem(i.id()))other.add(i.name());
+        for(var i:HeldItem.ALL)if(!HeldItem.unova(i.id())&&f.bannedItem(i.id()))other.add(i.name());
         lines(result,"禁用精灵",names);
         lines(result,"禁用招式",moves);
         if(!f.gen5Mechanics())other.add("隐藏特性");
-        if(f.bannedItem(116))other.add("合众卡带");
+        if(!f.gen5Mechanics())other.add("合众新增携带物");
+        else if(f.bannedItem(116))other.add("合众卡带");
+        if(f.blackWhite()&&f.bannedItem(548))other.add("全部属性宝石");
         lines(result,"禁用特性与物品",other);
         return result;
     }

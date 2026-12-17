@@ -33,25 +33,36 @@ public class StarbrookTest {
     private static void checkSprites(){
         var panel=new ArenaPanel();
         panel.stadium=true;
-        for(int dex:new int[]{448,131,196,212,6,405,59,359,350}){
-            int species=Roster.byDex(dex);
+        var sizes=java.util.Map.of("reshiram",112,"zekrom",112,"kyurem",104,"kyurem-black",112,"kyurem-white",120);
+        var speciesIds=new java.util.ArrayList<Integer>();
+        for(int dex:new int[]{448,131,196,212,6,405,59,359,350})speciesIds.add(Roster.byDex(dex));
+        for(String key:sizes.keySet())speciesIds.add(Roster.byKey(key));
+        for(int species:speciesIds){
+            String key=Roster.get(species).art();
+            int side=sizes.getOrDefault(key,80);
             for(boolean attack:new boolean[]{false,true})for(boolean ally:new boolean[]{true,false}){
-                int size=ally?266:203;
-                var layer=new BufferedImage(size,size+8,BufferedImage.TYPE_INT_ARGB);
-                panel.g=layer.createGraphics();
-                panel.g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-                panel.duelPet(species,size/2,size+4,size,ally,false,attack);
-                panel.g.dispose();
-                var expected=new BufferedImage(size,size,BufferedImage.TYPE_INT_ARGB);
-                var g=expected.createGraphics();
-                g.drawImage(GameArt.frame(species,ally,attack),0,0,size,size,null);
-                g.dispose();
-                // Only the normal idle bob may differ from the 80 px source.
-                int[] row=expected.getRGB(0,0,size,size,null,0,size);
-                boolean matched=false;
-                for(int y=1;y<=7;y++)
-                    if(java.util.Arrays.equals(row,layer.getRGB(0,y,size,size,null,0,size))){matched=true;break;}
-                if(!matched)throw new AssertionError("单打背面或正面帧错误 "+dex);
+                var sprite=GameArt.battleFrame(species,ally,attack);
+                var menu=GameArt.frame(species,ally,attack);
+                if(sprite.getWidth()!=side||sprite.getHeight()!=side||menu.getWidth()!=80||menu.getHeight()!=80
+                        ||side==80&&sprite!=menu||opaque(sprite)<60)
+                    throw new AssertionError("战斗帧或原图集错误 "+key);
+                for(int size:new int[]{ally?266:203,ally?222:180}){
+                    var layer=new BufferedImage(size,size+8,BufferedImage.TYPE_INT_ARGB);
+                    panel.g=layer.createGraphics();
+                    panel.g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+                    panel.duelPet(species,size/2,size+4,size,ally,false,attack);
+                    panel.g.dispose();
+                    var expected=new BufferedImage(size,size,BufferedImage.TYPE_INT_ARGB);
+                    var g=expected.createGraphics();
+                    g.drawImage(sprite,0,0,size,size,null);
+                    g.dispose();
+                    // Only the normal idle bob may differ from the source.
+                    int[] row=expected.getRGB(0,0,size,size,null,0,size);
+                    boolean matched=false;
+                    for(int y=1;y<=7;y++)
+                        if(java.util.Arrays.equals(row,layer.getRGB(0,y,size,size,null,0,size))){matched=true;break;}
+                    if(!matched)throw new AssertionError("战斗帧错误 "+key+" "+size);
+                }
             }
         }
     }

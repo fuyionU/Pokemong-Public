@@ -15,9 +15,26 @@ final class GameArt {
     private static final Map<Integer, BufferedImage> icons = new HashMap<>();
     private static final Map<Integer, BufferedImage[]> frames = new HashMap<>();
     private static final Map<Integer,BufferedImage> thumbnails=new HashMap<>();
-    static boolean loaded(int species){return frames.containsKey(species);}
+    private static final Map<Integer,BufferedImage[]> battleFrames=new HashMap<>();
+    static boolean loaded(int species){return frames.containsKey(species)||battleFrames.containsKey(species);}
     static BufferedImage frame(int species,boolean back,boolean attacking){
         return frames.computeIfAbsent(species,GameArt::loadFrames)[(back?2:0)+(attacking?1:0)];
+    }
+    // 战斗专用四格图按原像素切片，仓库和旅行图鉴保留原有 80 像素图。
+    static BufferedImage battleFrame(int species,boolean back,boolean attacking){
+        var poses=battleFrames.computeIfAbsent(species,GameArt::loadBattleFrames);
+        return poses[(back?2:0)+(attacking?1:0)];
+    }
+    private static BufferedImage[] loadBattleFrames(int species){
+        String key="battle/"+Roster.get(species).art();
+        if(GameArt.class.getResource("/art/"+key+".png")==null)
+            return frames.computeIfAbsent(species,GameArt::loadFrames);
+        var sheet=CanvasPanel.readImage(key);
+        int side=sheet.getHeight();
+        if(sheet.getWidth()!=4*side)throw new IllegalStateException("战斗四格图尺寸错误 "+key);
+        var poses=new BufferedImage[4];
+        for(int i=0;i<4;i++)poses[i]=sheet.getSubimage(i*side,0,side,side);
+        return poses;
     }
     // 仅缓存实际使用的四帧。原 20 张图集无标题行，全图鉴上方多 33 像素。
     private static BufferedImage[] loadFrames(int species){
@@ -74,22 +91,13 @@ final class GameArt {
         return icon;
     }
 
-    // 道具包只有非树果的图标。树果用自然之恩的属性颜色和标记表示。
+    // 合众卡带和其他携带物按编号读取背包图标。树果使用自然之恩的属性颜色和标记。
     static void item(CanvasPanel ui,arena.model.HeldItem item,int x,int y,int size){
         if(item==arena.model.HeldItem.HONEY){
             int d=size/12;
             ui.rect(x+3*d,y+2*d,6*d,2*d,0xe49e45);
             ui.rect(x+2*d,y+4*d,8*d,6*d,0xffc94b);
             ui.rect(x+3*d,y+5*d,2*d,3*d,0xfff0ac);
-            return;
-        }
-        if(item.driveType()!=null){
-            int d=size/12;
-            ui.rect(x+d,y+d,10*d,10*d,0x293448);
-            ui.rect(x+2*d,y+2*d,8*d,8*d,item.driveType().rgb);
-            ui.rect(x+3*d,y+2*d,6*d,4*d,0xe6f1ee);
-            ui.rect(x+7*d,y+3*d,d,2*d,0x435469);
-            for(int i=0;i<3;i++)ui.rect(x+(3+2*i)*d,y+8*d,d,2*d,0x293448);
             return;
         }
         if(!item.berry()){ui.art("held/"+item.id(),x,y,size,size);return;}

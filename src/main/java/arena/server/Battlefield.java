@@ -32,7 +32,9 @@ class Battlefield {
     record Future(int round,int from,int damage,int move,Element type,boolean breaksAbility){}
     final Player[] seats;
     final Side[] sides={new Side(),new Side()};
-    final int[] wishes,sacrifice;
+    record Wish(int due,int amount){}
+    final Wish[] wishes;
+    final int[] sacrifice;
     final Future[] futures;
     final Random random;
     final List<Event> events;
@@ -54,6 +56,11 @@ class Battlefield {
     }
     Format format=Format.FREE;
     int losingSide=-1;
+    String lossReason="";
+    void ruleLoss(int team,String reason){
+        losingSide=team;
+        lossReason=reason;
+    }
     boolean eliminated(int team){
         return Arrays.stream(seats).noneMatch(p->p.team()==team&&p.totalHp()>0);
     }
@@ -61,7 +68,7 @@ class Battlefield {
     final BattleWeather weather=new BattleWeather(this);
     Battlefield(Player[] seats,Random random,List<Event> events){
         this.seats=seats;this.random=random;this.events=events;
-        wishes=new int[seats.length];sacrifice=new int[seats.length];futures=new Future[seats.length];
+        wishes=new Wish[seats.length];sacrifice=new int[seats.length];futures=new Future[seats.length];
     }
     Side side(Player p){return sides[p.team()];}
     Stream<Player> active(){return Arrays.stream(seats).filter(Player::alive);}
@@ -109,7 +116,13 @@ class Battlefield {
         }
     }
     void heal(Player p,Player t,int amount,String why){
-        if(!t.alive()||t.v.healBlock>0)return;
+        if(t.v.healBlock==0)restoreHp(p,t,amount,why);
+    }
+    void passiveHeal(Player p,int amount,String why){
+        if(!format.gen5Mechanics()||p.v.healBlock==0)restoreHp(p,p,amount,why);
+    }
+    private void restoreHp(Player p,Player t,int amount,String why){
+        if(!t.alive())return;
         int value=Math.min(t.maxHp()-t.current().hp,Math.max(1,amount));
         if(value<=0)return;
         t.current().hp+=value;
@@ -146,23 +159,44 @@ class Battlefield {
         return Math.max(1,speed);
     }
     boolean grounded(Player p){
-        return gravity>0||p.v.rooted||p.v.grounded||p.item()==278||!p.has(FLY)&&p.ability()!=26&&p.v.magnet==0&&p.v.telekinesis==0;
+        return grounded(p,false,false);
+    }
+    // 标靶仅移除属性免疫，撒菱、毒菱、沙穴仍按实际离地状态判断。
+    private boolean grounded(Player p,boolean ignoreAbility,boolean ignoreFlying){
+        if(gravity>0||p.v.rooted||p.v.grounded||p.item()==278)return true;
+        return (ignoreFlying||!p.has(FLY))&&(ignoreAbility||p.ability()!=26)
+                &&p.item()!=HeldItem.AIR_BALLOON&&p.v.magnet==0&&p.v.telekinesis==0;
     }
     int percent(Player p,Player t,Element type){
         if(type==null)return 100;
-        if(type==GROUND&&!grounded(t)&&!(p.breaksAbility()&&t.ability()==26&&!t.has(FLY)
-                &&t.v.magnet==0&&t.v.telekinesis==0))return 0;
+        boolean ring=t.item()==HeldItem.RING_TARGET;
+        if(type==GROUND&&!grounded(t,p.breaksAbility(),ring))return 0;
         int ratio=100;
         for(var e:Element.values())if(t.has(e)){
             if(type==GROUND&&e==FLY||e==GHOST&&(type==NORMAL||type==FIGHT)&&(t.v.foresight||p.ability()==113)
                     ||type==PSYCHIC&&e==DARK&&t.v.miracle)continue;
+            if(ring&&type.against(e)==0)continue;
             ratio=ratio*type.against(e)/100;
         }
         return ratio;
     }
     boolean uproar(){return active().anyMatch(p->p.v.forced!=null&&p.v.forced.id()==253);}
     void cure(Player t){
-        t.current().status="";t.current().externalSleep=false;t.current().initialSleep=t.current().sleep=t.current().poison=0;t.v.nightmare=false;
+        t.current().cure();t.v.nightmare=false;
+    }
+    // 不能按场位整体跳过隔音。共用队伍只遍历一次，当前出战者以实时特性为准。
+    void cureTeam(Player p,boolean sound){
+        var seen=new HashSet<Player.Member>();
+        for(Player q:seats)if(q.team()==p.team()&&q.online){
+            for(var member:q.party){
+                if(member.hp<=0||member.status.isEmpty()||!seen.add(member))continue;
+                Player active=member==q.current()?q:q.partner!=null&&member==q.partner.current()?q.partner:null;
+                int ability=active==null?member.build.profile().ability(Roster.get(member.appearance())):active.ability();
+                if(sound&&!format.gen5Mechanics()&&ability==43)continue;
+                if(active==null)member.cure();
+                else{cure(active);note(active,"解除了异常状态！");}
+            }
+        }
     }
     boolean status(Player t,String value,boolean external){return status(null,t,value,external);}
     enum Origin { MOVE, CONTACT, SYNCHRONIZE, SHIFT, FIELD }
@@ -191,7 +225,7 @@ class Battlefield {
                 if(format==Format.UXIE){
                     if(source==null)source=enemy(t);
                     if(source==null||source.v.encoreUntil==0||(!source.trapped&&!source.reserves().isEmpty())){
-                        losingSide=1-t.team();
+                        ruleLoss(1-t.team(),"违反多催条款");
                         note(t,"对方违反多催条款，判负。");
                     }else note(t,"对方受再来一次限制，豁免多催判负。");
                 }else note(t,sleep?"限睡条款阻止了第二只入睡。":"限冻条款阻止了第二只冰冻。");
@@ -234,9 +268,32 @@ class Battlefield {
             t.boost(ATTACK,2);note(t,"不服输提高了攻击！",Feedback.UP);
         }
     }
+    void bind(Player source,Player target,Move move){
+        var v=target.v;
+        if(!source.alive()||!target.alive()||v.bindingTurns>0)return;
+        v.boundBy=source.slot;
+        v.bindingMove=move.id();
+        v.bindingBand=source.item()==HeldItem.BINDING_BAND;
+        if(source.item()==286)v.bindingTurns=format.gen5Mechanics()?7:5;
+        else if(format.gen5Mechanics())v.bindingTurns=4+random.nextInt(2);
+        else v.bindingTurns=new int[]{2,2,2,3,3,3,4,5}[random.nextInt(8)];
+        note(target,"被"+move.name()+"束缚住了！");
+    }
+    private void bindingDamage(Player p){
+        var v=p.v;
+        if(!p.alive()||v.bindingTurns==0)return;
+        if(!seats[v.boundBy].alive()){v.unbind();return;}
+        String name=Roster.move(v.bindingMove).name();
+        indirect(p,p.maxHp()/(v.bindingBand?8:16),name);
+        if(--v.bindingTurns==0){
+            v.unbind();
+            if(p.alive())note(p,"挣脱了"+name+"！");
+        }
+    }
     void release(Player p,boolean passing){
         for(Player t:seats){
-            if(!passing&&t.v.trap==p.slot)t.v.trap=-1;
+            if((!passing||format.gen5Mechanics())&&t.v.trap==p.slot)t.v.trap=-1;
+            if(t.v.boundBy==p.slot)t.v.unbind();
             if(t.v.love==p.slot)t.v.love=-1;
             if(t.v.lockTarget==p.current())t.v.lockTarget=null;
         }
@@ -248,7 +305,7 @@ class Battlefield {
     void replace(Player p,int id,boolean pass){
         var old=p.v;
         var stages=p.stages.clone();
-        if(p.alive()&&p.ability()==144)heal(p,p,p.maxHp()/3,"再生力");
+        if(p.alive()&&p.ability()==144)restoreHp(p,p,p.maxHp()/3,"再生力");
         if(p.alive()&&p.ability()==30&&!p.current().status.isEmpty()){
             cure(p);note(p,"换下时通过自然回复解除了异常状态！");
         }
@@ -256,10 +313,22 @@ class Battlefield {
         p.switchTo(id);
         p.v.entered=p.v.acted=true;
         if(pass){
-            old.passTo(p.v);
+            old.passTo(p.v,format.gen5Mechanics());
             System.arraycopy(stages,0,p.stages,0,stages.length);
         }
         deploy(p);
+    }
+    private void receiveWish(Player p,int id){
+        if(id==0||!p.alive())return;
+        var member=p.current();
+        String name=Roster.move(id).name();
+        boolean cured=!member.status.isEmpty();
+        cure(p);
+        heal(p,p,p.maxHp(),name);
+        if(id==461){
+            for(int i=0;i<member.moves.size();i++)member.pp[i]=member.moves.get(i).uses();
+            note(p,"接受了新月舞，HP 和全部招式的 PP 已回满，异常状态已解除。");
+        }else if(cured)note(p,"治愈之愿解除了异常状态！");
     }
     void deploy(Player p){
         p.v.magicRoom=magic>0;
@@ -268,6 +337,7 @@ class Battlefield {
                 p.current().hp,p.maxHp(),p.current().status));
         var s=side(p);
         int wish=sacrifice[p.slot];sacrifice[p.slot]=0;
+        if(format.gen5Mechanics())receiveWish(p,wish);
         if(s.rocks&&p.ability()!=98)loss(p,p.maxHp()*percent(p,p,ROCK)/800,"隐形岩");
         if(p.alive()&&grounded(p)){
             if(s.spikes>0&&p.ability()!=98)loss(p,p.maxHp()/new int[]{1,8,6,4}[s.spikes],"撒菱");
@@ -276,10 +346,7 @@ class Battlefield {
                 else if(p.ability()!=98||format.gen5Mechanics())status(p,s.toxic==2?"剧毒":"中毒",true);
             }
         }
-        if(wish!=0&&p.alive()){
-            cure(p);heal(p,p,p.maxHp(),Roster.move(wish).name());
-            if(wish==461)p.current().pp=p.current().moves.stream().mapToInt(Move::uses).toArray();
-        }
+        if(!format.gen5Mechanics())receiveWish(p,wish);
         checkBerry(p);
     }
     boolean restricted(Player p,Move m,boolean selection){
@@ -288,7 +355,10 @@ class Battlefield {
         if(id==165)return false;
         if(format==Format.UXIE&&(id==194||id==195)&&p.reserves().isEmpty())return true;
         if(gravity>0&&switch(id){case 19,26,136,150,340,393,477,507 -> true;default -> false;})return true;
-        if(v.healBlock>0&&switch(id){case 105,135,156,208,234,235,236,256,273,303,355,456 -> true;default -> false;})return true;
+        if(v.healBlock>0&&switch(id){
+            case 105,135,156,208,234,235,236,256,273,303,355,361,456,461,505 -> true;
+            default -> false;
+        })return true;
         if(v.taunt>0&&m.category()==Category.STATUS||v.disableUntil>0&&v.disabled==id)return true;
         if(selection&&(v.encoreUntil>0&&v.encore!=id||v.torment&&v.lastMove==id))return true;
         for(Player q:seats)if(q.team()!=p.team()&&q.alive()&&q.v.imprison&&q.current().moveSlot(m.id())>=0)return true;
@@ -303,7 +373,7 @@ class Battlefield {
             if(v.trap>=0&&!seats[v.trap].alive())v.trap=-1;
             if(v.love>=0&&!seats[v.love].alive())v.love=-1;
             int trap=abilities.trapAbility(p);
-            p.trapped=(v.rooted||v.trap>=0||trap!=0)&&p.item()!=295||active().anyMatch(q->q.v.carried==p.current());
+            p.trapped=(v.rooted||v.trap>=0||v.bindingTurns>0||trap!=0)&&p.item()!=295||active().anyMatch(q->q.v.carried==p.current());
             for(int i=0;i<p.current().moves.size();i++)
                 if((p.held().choice()&&v.choice>=0&&v.choice!=i)||restricted(p,p.current().moves.get(i),true))p.blocked|=1<<i;
             var text=new StringJoiner("  ");
@@ -319,9 +389,11 @@ class Battlefield {
             if(v.sub>0)text.add("替身"+v.sub);
             if(v.perish>=0)text.add("终焉"+v.perish);
             if(v.confusion>0)text.add("混乱");
+            if(v.healBlock>0)text.add("回复封锁"+v.healBlock);
             if(v.taunt>0)text.add("挑衅"+v.taunt);
             if(v.disableUntil>0)text.add("定身"+v.disableUntil);
             if(v.encoreUntil>0)text.add("再来一次"+v.encoreUntil);
+            if(v.bindingTurns>0)text.add(Roster.move(v.bindingMove).name()+"束缚"+v.bindingTurns);
             if(p.trapped)text.add(trap!=0?Profile.abilityName(trap)+" · 无法换人":"无法换人");
             if(p.slowStart())text.add("慢启动剩余"+(5-v.slowStartTurns)+"回合");
             if(p.ability()==158)text.add("恶作剧之心 · 变化先制 +1");
@@ -369,8 +441,8 @@ class Battlefield {
             for(int i=0;i<m.pp.length;i++)if(m.pp[i]==0){slot=i;break;}
             if(slot<0)return;
             m.pp[slot]=Math.min(10,m.copied==null?m.moves.get(slot).uses():5);
-        }else if((fling||half)&&(id==155||id>=158&&id<=163)&&m.hp<p.maxHp()&&p.v.healBlock==0){
-            heal(p,p,id==155?10:p.maxHp()/(id==158?4:8),name);
+        }else if((fling||half)&&(id==155||id>=158&&id<=163)&&m.hp<p.maxHp()&&(!format.gen5Mechanics()||p.v.healBlock==0)){
+            passiveHeal(p,id==155?10:p.maxHp()/(id==158?4:8),name);
             if(id>=159){
                 Stat disliked=new Stat[]{ATTACK,SPECIAL,SPEED,RESIST,DEFENSE}[id-159];
                 if(m.build.training().nature().down()==disliked)confuse(p,true);
@@ -392,10 +464,11 @@ class Battlefield {
             p.order=p.followUp;p.followUp=null;
             if(!p.alive())continue;
             var v=p.v;
-            if(wishes[p.slot]==round)heal(p,p,p.maxHp()/2,"祈愿");
-            if(p.item()==234)heal(p,p,p.maxHp()/16,"吃剩的东西");
+            var wish=wishes[p.slot];
+            if(wish!=null&&wish.due==round)heal(p,p,format.gen5Mechanics()?wish.amount:p.maxHp()/2,"祈愿");
+            if(p.item()==234)passiveHeal(p,p.maxHp()/16,"吃剩的东西");
             if(p.item()==281){
-                if(p.has(POISON))heal(p,p,p.maxHp()/16,"黑色污泥");
+                if(p.has(POISON))passiveHeal(p,p.maxHp()/16,"黑色污泥");
                 else if(p.ability()!=98)loss(p,p.maxHp()/8,"黑色污泥");
             }
             if(v.ring)heal(p,p,p.maxHp()/16,"水流环");
@@ -412,7 +485,7 @@ class Battlefield {
             if(p.alive()&&p.ability()!=98){
                 if(p.ability()==90&&p.current().status.endsWith("毒")){
                     if(p.current().status.equals("剧毒"))p.current().poison++;
-                    heal(p,p,p.maxHp()/8,"毒疗");
+                    passiveHeal(p,p.maxHp()/8,"毒疗");
                 }else switch(p.current().status){
                     case "中毒" -> loss(p,p.maxHp()/8,"中毒",Feedback.POISON);
                     case "灼伤" -> loss(p,p.maxHp()/(p.ability()==85?16:8),"灼伤",Feedback.BURN);
@@ -421,6 +494,7 @@ class Battlefield {
                 if(v.nightmare&&p.current().sleep>0)loss(p,p.maxHp()/4,"恶梦",Feedback.NIGHTMARE);
                 if(v.cursed)loss(p,p.maxHp()/4,"咒术",Feedback.CURSE);
             }
+            bindingDamage(p);
             if(v.yawn>0&&v.yawn==round)status(p,"睡眠",true);
             if(p.item()==288&&p.ability()!=98)loss(p,p.maxHp()/8,"附着针");
             if(p.item()==272)status(p,"剧毒",false);
@@ -463,7 +537,7 @@ class Battlefield {
         int a=f.breaksAbility?0:p.ability();
         if(percent==0||f.type!=null&&a==25&&percent<=100){note(p,"不受"+name+"影响。");return;}
         int damage=Math.max(1,(int)(f.damage*percent/100.0*AbilityEffects.resistance(a,percent)));
-        if(p.v.sub>0){subDamage(p,damage);return;}
+        if(p.v.sub>0){subDamage(p,damage);ItemEffects.burstBalloon(this,p);return;}
         if(a==136&&p.current().hp==p.maxHp())damage=Math.max(1,damage/2);
         if(p.current().hp==p.maxHp()&&damage>=p.maxHp()){
             if(a==5&&format.gen5Mechanics()){
@@ -472,6 +546,7 @@ class Battlefield {
         }
         if(damage>0){
             loss(p,damage,name,Feedback.HIT);
+            ItemEffects.burstBalloon(this,p);
             abilities.colorChange(p,f.type);
         }
     }

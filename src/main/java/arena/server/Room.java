@@ -211,7 +211,7 @@ final class Room {
         int reserve=-1;
         if(args.length==5){
             reserve=index(args[4],Roster.ALL.size());
-            require(Battle.pivot(m.id())&&p.reserve(reserve),"后备精灵无效");
+            require((Battle.pivot(m.id())||p.item()==arena.model.HeldItem.EJECT_BUTTON)&&p.reserve(reserve),"后备精灵无效");
             checkClaim(p,reserve);
         }
         p.order=new Player.Order(move,target,reserve);
@@ -430,7 +430,7 @@ final class Room {
     private long maximum(int team){return trainers[team].party.stream().mapToLong(m->m.build.stat(arena.model.Training.Stat.HP)).sum();}
     private boolean finished() {
         if(battle.losingSide>=0){
-            end(1-battle.losingSide,series.format==Format.UXIE&&total(0)+total(1)>0?"违反多催条款":"自爆导致双方同时全灭，使用方负");
+            end(1-battle.losingSide,battle.lossReason);
             return true;
         }
         if (total(0)==0 && total(1)==0) end(2,"双方同时退场");

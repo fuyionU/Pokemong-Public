@@ -107,7 +107,7 @@ public enum Format {
     public boolean bannedItem(int item){
         if(houseRules())return false;
         if(blackWhite())return BlackWhiteRules.bannedItem(this,item);
-        return Forms.drive(item)||item==225||this==DPP&&(item==213||item==217||item==255)
+        return HeldItem.unova(item)||item==225||this==DPP&&(item==213||item==217||item==255)
                 ||this==UXIE&&item==112||this==VGC09&&item>=210&&item<=212;
     }
     public String problem(Loadout b){

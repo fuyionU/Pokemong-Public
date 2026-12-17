@@ -35,6 +35,7 @@ final class BlackWhiteRules {
     }
 
     static boolean bannedItem(Format f,int item){
+        if(f==BW_OU&&HeldItem.gem(item))return true;
         if(item==225)return true; // 心之水滴
         if(f.bw1()&&(Forms.drive(item)||item>=201&&item<=205||item>=209&&item<=212))return true;
         if(f==VGC11)return item>=177&&item<=179||item>=181&&item<=183;
@@ -51,6 +52,7 @@ final class BlackWhiteRules {
     static boolean illegalPass(Format f,Loadout b,int ability){
         return (f==BW1_OU||f==BW_OU)&&b.ids().contains(226)
                 &&(BOOST_ABILITIES.contains(ability)||b.itemId()>=201&&b.itemId()<=207
+                ||b.itemId()==HeldItem.ABSORB_BULB||b.itemId()==HeldItem.CELL_BATTERY
                 ||b.ids().stream().anyMatch(BOOST_MOVES::contains));
     }
     static String teamProblem(Format f,List<Loadout> roster){

@@ -17,6 +17,7 @@ final class Damage {
         int value=Profile.traits(p.pet()).weight()-p.v.lightened;
         if(!ignore&&p.ability()==134)value*=2;
         if(!ignore&&p.ability()==135)value/=2;
+        if(p.item()==HeldItem.FLOAT_STONE)value/=2;
         return Math.max(1,value);
     }
     private int weight(Player p,boolean ignore){
@@ -104,7 +105,9 @@ final class Damage {
         int id=m.id();
         if(id==263&&!p.current().status.isEmpty()||id==362&&t.current().hp*2<=t.maxHp()
                 ||id==265&&t.current().status.equals("麻痹")||id==358&&t.current().sleep>0
-                ||id==279&&p.lastDamage>0&&p.lastAttacker==t.slot||id==372&&t.lastDamage>0
+                ||(id==279||id==419)&&p.lastDamage>0&&p.lastAttacker==t.slot
+                ||id==371&&t.v.acted&&(!t.v.entered||!b.format.gen5Mechanics())
+                ||id==372&&t.lastDamage>0
                 ||(id==23||id==537)&&t.v.small||id==474&&t.current().status.endsWith("毒")
                 ||id==506&&!t.current().status.isEmpty()||id==512&&p.current().item==0
                 ||id==514&&b.side(p).lastFaint==b.round-1)scale*=2;
@@ -139,7 +142,8 @@ final class Damage {
             case 311 -> b.weather.effective().ballType;
             case 363 -> p.held().type();
             case 449,546 -> p.held().applyPlate(m,p.pet()).type();
-            case 165,117,251 -> null;
+            case 165,117 -> null;
+            case 251 -> b.format.gen5Mechanics()?m.type():null;
             default -> m.type();
         };
     }
@@ -170,6 +174,18 @@ final class Damage {
         return percent>100?Effectiveness.SUPER:percent<100?Effectiveness.RESISTED:Effectiveness.NORMAL;
     }
     boolean hit(Player p,Player t,Move m,boolean spread,double scale,int magnitude){
+        var items=new ItemEffects.Attack();
+        boolean result=hit(p,t,m,spread,scale,magnitude,items);
+        items.switchOut(b,p);
+        return result;
+    }
+    boolean hit(Player p,Player t,Move m,boolean spread,double scale,int magnitude,ItemEffects.Attack items){
+        int held=t.item(),hp=t.current().hp;
+        boolean hit=resolve(p,t,m,spread,scale,magnitude,items);
+        if(hit&&t.current().hp<hp&&!sheerForce(p,m.id()))items.consider(b,p,t,held);
+        return hit;
+    }
+    private boolean resolve(Player p,Player t,Move m,boolean spread,double scale,int magnitude,ItemEffects.Attack items){
         int id=m.id(),item=p.item();
         if(id==248||id==353){
             var f=b.futures[t.slot];
@@ -205,14 +221,15 @@ final class Damage {
         }
         t.v.lastIncoming=id;t.v.mirrorSource=p.slot;
         if(id==280)b.side(t).screen=b.side(t).reflect=0;
-        if(id==229){b.side(p).clearHazards();p.v.seed=-1;}
         if(id==251){
             boolean hit=false;
+            double gem=items.gemPower(b,p,id,type);
             for(var member:p.party)if(t.alive()&&p.alive()&&member.hp>0&&member.status.isEmpty()){
                 int atk=Roster.get(member.species).attack()-20;
                 int def=t.pet().defense()-20;
-                int amount=(22*10*atk/def/50+2)*(85+b.random.nextInt(16))/100;
-                deal(p,t,m,Math.max(1,amount),false,100,0);hit=true;
+                int amount=(22*(int)(10*gem)*atk/def/50+2)*(85+b.random.nextInt(16))/100;
+                if(t.v.sub==0)t.v.lastType=type;
+                deal(p,t,m,Math.max(1,amount*percent/100),false,percent,0);hit=true;
             }
             if(!hit)b.fail(p);
             return hit;
@@ -223,9 +240,12 @@ final class Damage {
         if(fixed!=null){
             amount=fixed.getAsInt();
             if(amount<=0){b.fail(p);return false;}
+            items.gemPower(b,p,id,type);
             percent=100;
         }else{
             double power=power(p,t,m,magnitude,item);
+            // 先消耗再计算杂技的空手加成，技术高手仍按宝石加成前的威力判断。
+            double gem=items.gemPower(b,p,id,type);
             if(id==217&&power==0){b.heal(p,t,t.maxHp()/4,m.name());return true;}
             boolean physical=m.category()==Category.PHYSICAL;
             int offense=b.combatStat(id==492?t:p,physical?ATTACK:SPECIAL,t.ability()==109&&!p.breaksAbility());
@@ -236,8 +256,8 @@ final class Damage {
             if(physical&&p.ability()==62&&!p.current().status.isEmpty())offense=offense*3/2;
             if(physical&&!p.breaksAbility()&&t.ability()==63&&!t.current().status.isEmpty())defense=defense*3/2;
             if(p.ability()==101&&power<=60)power*=1.5;
-            if(id==120||id==153)defense=Math.max(1,defense/2);
-            power*=modifiers(p,t,m,type,scale);
+            if((id==120||id==153)&&!b.format.gen5Mechanics())defense=Math.max(1,defense/2);
+            power*=gem*modifiers(p,t,m,type,scale);
             double raw=22.0*power*offense/defense/50;
             double first=Math.floor(raw)+2;
             power=first*ItemEffects.damage(p,m,type,percent);
@@ -312,6 +332,7 @@ final class Damage {
             if(!t.alive()&&t.v.grudge){p.current().pp[p.order.move()]=0;b.note(p,"受怨念影响，招式 PP 归零。");}
             if(!t.alive()&&t.destinyBond){b.loss(p,p.current().hp,"同命");return;}
         }
+        if(damage>0)ItemEffects.burstBalloon(b,t);
         if(m.effect()==Effect.DRAIN){
             int drain=Math.max(1,damage/2)*(p.item()==296?13:10)/10;
             if(t.ability()==64&&(m.id()!=138||b.format.gen5Mechanics()))b.indirect(p,drain,"污泥浆");
@@ -344,10 +365,18 @@ final class Damage {
             }
         }
         if(!sub&&damage>0){
-            ItemEffects.contact(b,p,t,m);
+            ItemEffects.onDamage(b,p,t,m);
+            if(p.alive())ItemEffects.contact(b,p,t,m);
             if(!t.alive()&&p.team()!=t.team()&&p.ability()==153){p.boost(ATTACK,1);b.note(p,"自信过度提高了攻击！",Feedback.UP);}
             b.abilities.onHit(p,t,m,crit);
+            switch(m.id()){
+                case 20,35,83,128,250,328,463 -> b.bind(p,t,m);
+            }
             if(m.id()==481)for(Player q:b.seats)if(q!=t&&q.team()==t.team()&&q.ability()!=98)b.loss(q,q.maxHp()/16,"烈焰溅射");
+        }
+        if(m.id()==229&&damage>0&&(p.alive()||!b.format.gen5Mechanics())){
+            b.side(p).clearHazards();
+            p.v.seed=-1;p.v.unbind();
         }
         int[] before=p.stages.clone();
         switch (m.id()) {

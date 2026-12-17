@@ -1,6 +1,6 @@
 # 本地素材库
 
-在浏览器打开 [离线目录](index.html)，按类别和关键词检索 27 组常用素材。每个卡片可打开预览或所在文件夹。[来源清单](catalog.csv) 可按原始路径、当前路径、来源与大小筛选，路径相对于项目根目录。原包中的说明、署名与索引随文件保留。
+在浏览器打开 [离线目录](index.html)，按类别和关键词检索 28 组常用素材。每个卡片可打开预览或所在文件夹。[来源清单](catalog.csv) 可按原始路径、当前路径、来源与大小筛选，路径相对于项目根目录。原包中的说明、署名与索引随文件保留。
 
 ## 查找素材
 
@@ -14,7 +14,7 @@
 | `weather/` | [天气机制](weather/宝可梦白金_天气系统.md) · [天气美术](weather/宝可梦白金_天气美术资源/README.md) | 截图、天气道具、形态和粒子 |
 | `effects/` | [387 招导入源](effects/招式特效补全_387/index.html) · [对照](effects/招式特效_387_全量复核版/对照/) · [第四世代 GIF](effects/宝可梦第四世代_全招式动画GIF/) | 图集、时间轴、原片、技能分图与粒子定义 |
 | `moves/` | [白金图鉴与招式](moves/platinum-json/platinum-dex.html) | 习得表、中文说明与旧版预设来源 |
-| `items/` | [道具图鉴](items/宝可梦白金_道具图鉴/index.html) · [携带道具](items/宝可梦白金_携带道具/index.html) | 全量数据与对战子集 |
+| `items/` | [道具图鉴](items/宝可梦白金_道具图鉴/index.html) · [携带道具](items/宝可梦白金_携带道具/index.html) · [合众图标](items/unova/README.md) | 白金数据及合众 31 枚背包图标 |
 | `abilities/`、`training/` | [特性图鉴](abilities/宝可梦白金_特性图鉴/index.html) · [性格倍率](training/宝可梦_全性格与属性倍率.csv) | 特性与精灵映射、性格修正 |
 | `reference/`、`planning/` | [提取参考](reference/) · [收集清单](planning/收集清单.png) | 外部工作区的源表、图集、切片、预览与项目早期美术清单 |
 

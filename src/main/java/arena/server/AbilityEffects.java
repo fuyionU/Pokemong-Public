@@ -163,7 +163,7 @@ final class AbilityEffects {
         switch(a){
             case 43 -> field.note(t,"隔音挡下了招式！");
             case 18 -> {t.v.flashFire=true;field.note(t,"引火吸收了攻击。");}
-            case 10,11,87 -> {field.note(t,name+"吸收了招式。");field.heal(t,t,t.maxHp()/4,name);}
+            case 10,11,87 -> {field.note(t,name+"吸收了招式。");field.passiveHeal(t,t.maxHp()/4,name);}
             default -> {
                 var stat=a==157?ATTACK:a==78?SPEED:SPECIAL;
                 var before=t.stages.clone();t.boost(stat,1);

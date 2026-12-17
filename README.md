@@ -33,17 +33,19 @@ Pokémong 为爱好者独立制作的非官方同人作品，仅供个人学习�
 
 ---
 
-# Pokémong · v3.6.1
+# Pokémong · v3.6.2
 
 > **下载试玩**　请从 [GitHub Releases](https://github.com/fuyionU/Pokemong-Public/releases) 选择 Windows x64 或 macOS Apple 芯片版，完整解压后按包内说明启动。
 >
 > 仓库保留 Java 和 Godot 源码、规则数据、测试、工具及素材来源说明。运行所需的图片、音频、字体和二进制场景随对应平台的游戏包提供。单独克隆源码无法运行完整游戏，部分预览链接也需要本地资源。
 
-**[v3.6.1 更新说明与下载](docs/releases/v3.6.1.md)**　打开「选择赛制」，在顶部切换「白金」和「黑白」。新增七套第五世代赛制，含选出预览、示例队和[黑白禁表查询](docs/battle/formats/black-white.html)。联机玩家和服务器请一起升级到 v3.6.1。
+**[v3.6.2 更新说明与下载](docs/releases/v3.6.2.md)**　新增 27 件对战携带物，连同四张卡带，统一使用 31 枚《黑／白》背包像素图标。更新合众三龙及合体形态的战斗立绘，修正治疗、换人与招式结算。联机玩家和服务器请一起升级到 v3.6.2。
+
+**[v3.6.1 更新说明与下载](docs/releases/v3.6.1.md)**　打开「选择赛制」，在顶部切换「白金」和「黑白」。新增七套第五世代赛制，含选出预览、示例队和[黑白禁表查询](docs/battle/formats/black-white.html)。
 
 **[v3.6 更新说明与下载](docs/releases/v3.6.md)**　图鉴扩至 649 只，新增合众精灵和隐藏特性，完善普通特性判定。仓库支持中文输入和滚轮翻页，招式详情可翻页，标题新增退出选项，画面设置可切换全屏。
 
-**更新到 v3.6.1**　先退出游戏和局域网服务器，把新版完整解压到新文件夹。使用同一台电脑和同一系统账号，星涧驿选回原训练家，独立对战输入原昵称（区分大小写）。首次启动会自动备份并迁移旧档，可在「标题 → 设置 → 存档管理」导出或恢复。到星弧接待处的「准备 → 精灵仓库」核对个人队伍。旅行菜单展示的是固定的初始伙伴。联机时服务器和玩家请一起更新。[存档备份与换机](#存档备份与换机)
+**更新到 v3.6.2**　先退出游戏和局域网服务器，把新版完整解压到新文件夹。使用同一台电脑和同一系统账号，星涧驿选回原训练家，独立对战输入原昵称（区分大小写）。首次启动会自动备份并迁移旧档，可在「标题 → 设置 → 存档管理」导出或恢复。到星弧接待处的「准备 → 精灵仓库」核对个人队伍。旅行菜单展示的是固定的初始伙伴。联机时服务器和玩家请一起更新。[存档备份与换机](#存档备份与换机)
 
 macOS 本机版和联机试玩版都从「Pokémong.app」启动。[白底双龙图标](docs/starbrook/title/pokemong-macos.png)
 
@@ -243,13 +245,32 @@ HP 条分十格，每格占体力上限的 10%。剩余一半时变黄，剩余�
 
 ## 携带道具
 
-从「精灵仓库 → 训练 → 选择道具」进入，按用途筛选，或输入中文名、英文名、白金编号查找。点「确认携带」后回到训练页，按「保存配置」生效。点击「取下」可清空道具槽。也可以从「配置 → 携带设置·特性 → 搜索道具」进入同一列表。
+从「精灵仓库 → 训练 → 选择道具」进入，按用途筛选，或输入中文名、英文名或道具编号查找。「合众」可以查看 4 张卡带和 27 件新增对战携带物，「宝石」单独列出 17 种属性宝石。点「确认携带」后回到训练页，按「保存配置」生效。点击「取下」可清空道具槽。也可以从「配置 → 携带设置·特性 → 搜索道具」进入同一列表。
 
 ![携带道具](docs/screenshots/items.png)
 
-- 123 件普通道具中，98 件接入对战效果，包括讲究系列、专属道具、天气岩石、光之黏土、石板和降低速度的培养道具。剩余 25 件没有被动对战效果，仍可携带和保存。特定精灵专用道具会显示适用提示，白金宝珠仅限骑拉帝纳携带。
+- 150 件非树果道具中，126 件接入对战效果，包括讲究系列、专属道具、天气岩石、光之黏土、紧缠钩爪、石板和降低速度的培养道具。剩余 24 件没有被动对战效果，仍可携带和保存。特定精灵专用道具会显示适用提示，白金宝珠仅限骑拉帝纳携带。
 - 64 种树果均可用于自然之恩。树果标记按自然之恩属性配色。树果的自动触发、投掷和回收利用按本作简化规则处理。
 - 对局中交换、拍落或消耗道具只影响本局。选招页和后备菜单显示当局的道具，查封期间暂停其效果。讲究系列锁定招式，换下后解除。训练和能力值预览不计入当局的道具修正。
+
+### 合众对战携带物
+
+[合众页](docs/screenshots/items-unova.png) · [属性宝石](docs/screenshots/items-gems.png) · [逃脱按键预选](docs/screenshots/items-eject.png) · [黑白查禁表](docs/battle/formats/black-white.html#lookup)
+
+| 道具 | 对战效果 |
+| --- | --- |
+| 进化奇石 | 按第五世代进化关系判断。尚能进化时，防御与特防提高 50%。也可搜「进化辉石」。 |
+| 轻石 | 体重减半，影响踢倒、打草结、重磅冲撞和高温重压。 |
+| 凸凸头盔 | 每次接触命中，攻击者损失自身最大 HP 的 1/6，魔法防守可以防止反伤。 |
+| 气球 | 使携带者离地，受到攻击或替身受击时破裂。重力等落地效果会压制浮空。破裂后不能回收。 |
+| 红牌 | 携带者受击存活时，让攻击者随机换上后备。扎根或吸盘可阻止换人。 |
+| 标靶 | 移除属性带来的招式免疫，保留特性免疫。飞行属性仍可避开撒菱。 |
+| 紧绑束带 | 束缚招式每回合造成的伤害提高到目标最大 HP 的 1/8。 |
+| 球根、充电电池 | 分别受水、电属性攻击后消耗，特攻或攻击提高 1 级。 |
+| 逃脱按键 | 受击存活后换下携带者。多名可用后备时，在选招后预选接替者，只有一名时自动选择。自动行动按队伍顺序取可用后备。 |
+| 17 种属性宝石 | 通常在对应属性攻击命中时消耗，威力提高 50%。群攻和连击整招生效一次。飞行宝石先消耗，杂技同时获得空手加成。固定伤害不增加，宝石不可投掷。 |
+
+按本项目赛制，白金正式赛制禁用合众新增携带物。后期黑白 OU 禁用全部属性宝石。黑白初版 OU 与后期 OU 的接棒限制都包括球根和充电电池。自由对战与四人村规保留开放设置。联机各端须使用相同构建。
 
 ## 招式特效
 
@@ -265,8 +286,8 @@ HP 条分十格，每格占体力上限的 10%。剩余一半时变黄，剩余�
 
 ![皮卡丘配招](docs/screenshots/added-moves.png)
 
-- 「携带设置」可选择 64 种树果和 123 件其他道具，调整性别和亲密度。默认空手，亲密度采用图鉴基础值，性别按照种族比例选择常见性别，等比例时默认雄性。树果旁标明自然之恩的属性和威力。试用时可搭配自然之恩与回收利用。
-- 接棒、急速折返、治愈之愿和新月舞可预选后备。普通换人会清除大多数临时状态。接棒保留能力等级、替身和部分可传递状态。写生会保存合法的新配招，模仿在换下时还原。
+- 「携带设置」可选择 64 种树果和 150 件其他道具，调整性别和亲密度。默认空手，亲密度采用图鉴基础值，性别按照种族比例选择常见性别，等比例时默认雄性。树果旁标明自然之恩的属性和威力。试用时可搭配自然之恩与回收利用。
+- 接棒、急速折返、伏特替换、治愈之愿和新月舞可预选后备。普通换人会清除大多数临时状态。接棒保留能力等级、替身和部分可传递状态。写生会保存合法的新配招，模仿在换下时还原。
 - 挑衅、定身法、再来一次等会改变可选的招式。双打中帮助要点队友，点穴可点自己或队友。选择被限制的招式或后备时，服务端会重新检查。
 - 特性互换、扮演、胃液和烦恼种子会改变或压制场上特性，换下后重置。星屿只有训练师对战，瞬间移动可选并消耗 PP，但会失败，不能逃跑或换人。此项遵循[第四世代瞬间移动的对战规则](https://bulbapedia.bulbagarden.net/wiki/Teleport_(move)#Effect)。
 - 场景插图仅作背景。参照第四世代通信对战规则，[自然之力](https://bulbapedia.bulbagarden.net/wiki/Nature_Power_(move)#Generation_IV)调用三重攻击，[保护色](https://bulbapedia.bulbagarden.net/wiki/Camouflage_(move)#Generation_IV)变为一般属性。
@@ -284,6 +305,13 @@ HP 条分十格，每格占体力上限的 10%。剩余一半时变黄，剩余�
 - **初始能力值**　全员固定 50 级。零努力值、性格无修正时，基础精灵和合众形态按[黑白种族值表](tools/data/unova/species.tsv)换算。HP 加 75，其余五项各加 20。皮卡丘的物防为 50，特防为 60。脱壳忍者的初始 HP 为 76，投入 252 点 HP 努力值后为 108。
 - **训练加成**　按个体值 31 计算努力值带来的增量。每项投入 4 点努力值时增加 1 点能力值，之后每多投入 8 点再增加 1 点，最多增加 32 点。最后乘以性格倍率并向下取整。HP 不受性格影响。
 - **示例**　爽朗的烈咬陆鲨分配 252 物攻、252 速度、6 HP 后，物攻为 182，速度为 169，HP 为 184。将 HP 努力值从 6 降到 4，HP 仍为 184。
+
+## 换人和治疗
+
+- **新月舞**　使用者倒下，自己的一个存活后备上场，恢复全部 HP、所有招式的 PP 并解除异常。只剩 1 HP 也可以，已经倒下的不能选。四人对战中，无法选择另一位训练师的精灵。没有存活后备时招式失败，使用者不会倒下。[新月舞规则](https://bulbapedia.bulbagarden.net/wiki/Lunar_Dance_%28move%29#Effect)
+- **治愈之愿**　同样要由存活后备接替，但不恢复 PP。白金赛制立即换入，先承受入场陷阱再治疗。自由、四人村规和黑白赛制在回合末换入，先治疗再结算陷阱。因此新成员可能在登场时又损失一些 HP。[治愈之愿](https://bulbapedia.bulbagarden.net/wiki/Healing_Wish_%28move%29#Effect)与[新月舞的世代变化](https://wiki.52poke.com/wiki/新月舞（招式）#第五世代)
+- **祈愿**　使用者可以留场。下一回合末为该位置的精灵回复 HP。白金按接收者最大 HP 的一半计算，黑白、自由和村规按许愿者的上限计算。[祈愿规则](https://bulbapedia.bulbagarden.net/wiki/Wish_%28move%29#Effect)
+- **束缚与换人**　绑紧、紧束、火焰旋涡、贝壳夹击、潮旋、流沙深渊和熔岩风暴会阻止普通换人，每回合末扣除最大 HP 的 1/16。高速旋转命中可解除束缚。紧缠钩爪延长束缚时间，美丽空壳允许换人。追打会在对手普通换人时提前攻击离场者。[束缚规则](https://bulbapedia.bulbagarden.net/wiki/Bind_%28move%29#Effect)和[追打规则](https://bulbapedia.bulbagarden.net/wiki/Pursuit_%28move%29#Effect)
 
 ## 招式详情与能力值
 
@@ -423,7 +451,7 @@ HP 条分十格，每格占体力上限的 10%。剩余一半时变黄，剩余�
 - 在工程目录运行 `python3 tools/import_moves.py` 可从白金资料和 `tools/data/unova/` 的黑白数据重建对战表。发布包的 `tools/data` 含源数据和旧版预设。本地工程中，缺少对应 JSON 时可从 `assets/moves/` 下的 `platinum-json` 与 `pokemon-platinum-moves-zh.json` 读取。加上 `--check` 可只读核对习得途径、进化前保留、全部预设和运行表。项目的命中率调整在导入器中单独记录，保留白金源数据。
 - `platinum-all-moves.json` 提供 467 招参数，`platinum-pokemon-zh.json` 提供 493 只基础精灵、64 个额外形态与可习得招式。单独的 `pokemon-platinum-moves-zh.json` 只覆盖原 20 只，作为交叉核对。来源见数据文件内的 [pret/pokeplatinum](https://github.com/pret/pokeplatinum) 和 [PokéAPI](https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv) 说明。
 - `tools/data/level50_stats.csv` 是《宝可梦白金_499只_50级能力值.csv》的副本。导入时按图鉴号和中文名核对 493 条「基础」记录，并检查六项合计。额外 64 个形态取自 `tools/data/level50_557.csv`，包含旧表的 5 种家电洛托姆和骑拉帝纳起源形态。两表生成原有预设后，按黑白图鉴修正 493 条基础能力值。更新表后运行 `python3 tools/import_moves.py`，再运行 `sh build.sh test`。
-- 合众的来源为本地全国图鉴总表、技能总表、形态清单与战斗像素清单。用 `python3 tools/import_unova.py --check` 对照本地原表，`python3 tools/import_unova.py --art` 重新提取数据并生成战斗图和头像。运行表 `unova-moves.tsv` 只存新增招式和与白金有差异的参数。每个形态使用普通配色的正背面静态图及 GIF 动作帧。新增招式复用已有的同类动效、音效。素材包未提供合众叫声。
+- 合众的来源为本地全国图鉴总表、技能总表、形态清单与战斗像素清单。用 `python3 tools/import_unova.py --check` 对照本地原表，`python3 tools/import_unova.py --art` 重新提取数据并生成战斗图和头像。运行表 `unova-moves.tsv` 只存新增招式和与白金有差异的参数。莱希拉姆、捷克罗姆和酋雷姆的三种形态使用从普通配色 GIF 选取的正背面待机与动作帧。其他合众形态使用静态图和 GIF 动作帧。新增招式复用已有的同类动效、音效。素材包未提供合众叫声。
 - 可选参数 `--art /路径/宝可梦白金_全图鉴` 可重新复制新增 473 只的素材。省略则沿用现有 PNG。重建及测试使用 `sh build.sh test`。
 - 联机快照使用 STATE20，补位阶段为 REPLACE。`TEAM` 追加形态记录，服务端逐个核对触发来源与携带物。服务器和所有玩家请使用同一版游戏。队伍以图片键、招式编号、性格编号和六项努力值编码，默认训练可省略后两项。性别、亲密度和道具仍按三项数值编码，选择第二特性时额外附加特性编号。快照同步地图、服务器月日、房主、天气、剩余回合、屏蔽状态和临时形态。快照另行发送各对手的招式效果预览、临时招式、受限槽位、换人限制、场地提示、当前道具和失效标记，行动事件附带实际招式编号。服务端校验并计算能力值。变身后的编队字段附加临时配置，换下时移除。每个成员始终发送四个 PP 字段，空槽填零。客户端只从本地 JAR 读取图片。
 
@@ -437,12 +465,13 @@ HP 条分十格，每格占体力上限的 10%。剩余一半时变黄，剩余�
 
 - `Weather.java` 与 `Climate.java` 记录天气参数和地图日期。服务端 `BattleWeather.java` 负责来源、计时、屏蔽、回合末与形态。第二普通特性由 `tools/import_traits.py` 根据本地 CSV 生成到 `src/main/resources/second-abilities.tsv`。
 - 从提供的《宝可梦白金_天气美术资源》仅采用 `01_battle_arcade_weather_screens/cropped_128x80` 下的五张小图，原始素材来自 pret/pokeplatinum 的 Battle Arcade 画面。游戏资源版权归原权利方。持续天气由 `WeatherArt.java` 在战场上绘制，沿用仓库现有形态图、天气岩石和招式特效。
-- `sh build.sh test` 包含天气规则、日期、形态回放、双端天气切换及四端地图选择测试。可用 `sh build.sh test build/screenshots` 导出界面。选定的新截图可更新到 `docs/screenshots/`。运行 `python3 tools/package_release.py`（Python 3.11+）生成 `dist/pokepang-3.6.1.zip`，含可编辑 Godot 工程、Java 源码、JAR、工具、启动器与文档。
+- `sh build.sh test` 包含天气规则、日期、形态回放、双端天气切换及四端地图选择测试。可用 `sh build.sh test build/screenshots` 导出界面。选定的新截图可更新到 `docs/screenshots/`。运行 `python3 tools/package_release.py`（Python 3.11+）生成 `dist/pokepang-3.6.2.zip`，含可编辑 Godot 工程、Java 源码、JAR、工具、启动器与文档。
 
 ### 道具与特效资源
 
-- `src/main/resources/held-items.tsv` 和 `src/main/resources/art/held` 来自提供的《宝可梦白金_携带道具》。道具图标来自 pret/pokeplatinum，中文说明来自神奇宝贝百科，英文名参考 PokéAPI。运行 `python3 tools/import_items.py assets/items/宝可梦白金_携带道具` 可重新导入原始目录。仅更新对战表可运行 `python3 tools/import_traits.py tools/data/traits`。
+- `src/main/resources/held-items.tsv` 和 `src/main/resources/art/held` 中的白金道具来自提供的《宝可梦白金_携带道具》。道具图标来自 pret/pokeplatinum，中文说明来自神奇宝贝百科，英文名参考 PokéAPI。运行 `python3 tools/import_items.py assets/items/宝可梦白金_携带道具` 可重新导入原始目录。仅更新对战表可运行 `python3 tools/import_traits.py tools/data/traits`。
 - `src/main/resources/fx` 保存 PNG 图集和时间轴。图集来自项目提供的第四世代《心金／魂银》录屏、白金粒子和补绘动画。在完整素材库中执行 `python3 tools/import_effects.py` 可从 `assets/effects/招式特效_387_精修` 重建运行资源。普通构建不需要这个目录。
+- 合众新增对战道具使用 [第五世代编号](https://bulbapedia.bulbagarden.net/wiki/List_of_items_by_index_number_in_Generation_V) 538–564，名称、投掷威力和进化关系由本地 PokéAPI 数据生成。运行 `python3 tools/import_unova_items.py --check` 校验，省略 `--check` 可重新生成。四张卡带和 27 件新增携带物使用《宝可梦_道具图标_31件》提供的第五世代 24×24 透明 PNG。整理包注明图标来自 Bulbagarden Archives，原图权利归 Pokémon / Nintendo / Creatures / GAME FREAK 等权利人所有。详见[编号、原路径、校验值与逐图来源](tools/data/unova/item-icons.tsv)。如有原包，在工程根目录运行 `java tools/UnovaItemIcons.java 宝可梦_道具图标_31件.zip` 可校验并导入。战斗效果参考 [第五世代道具资料](https://www.smogon.com/dex/bw/items/)、[属性宝石](https://bulbapedia.bulbagarden.net/wiki/Gem)、[红牌](https://bulbapedia.bulbagarden.net/wiki/Red_Card)和[逃脱按键](https://bulbapedia.bulbagarden.net/wiki/Eject_Button)。
 - `ItemEffects.java` 处理携带道具的修正与触发。`MoveFx.java` 在后台读取图集，按当前视角放置特效。群体招式的专用特效使用行动事件中的目标位置，各目标的伤害和倒下事件分别播放。
 
 ## 启动命令
@@ -492,7 +521,7 @@ java -jar build/StarIsles.jar
 | 目录 | 使用内容 | 素材来源 |
 | --- | --- | --- |
 | `src/main/resources/art` 与 `src/main/resources/art/party` | 493 个图鉴号的战斗图与头像。预切头像有误或形态不符时，直接读图集内对应的 32 × 32 格 | 《宝可梦白金_全图鉴》，The Spriters Resource |
-| `src/main/resources/art` 与 `art/party` | 合众 175 组正背面图、动作帧与头像 | 用户提供的《宝可梦黑白_新增156只_形态增补》，PokeAPI Sprites 的 `generation-v/black-white` 资源。原作权利归 Pokémon / Nintendo / Creatures / GAME FREAK 所有 |
+| `src/main/resources/art`、`art/party` 与 `art/battle` | 合众 175 组正背面图、动作帧与头像，含 5 组原尺寸战斗图 | 用户提供的《宝可梦黑白_新增156只_形态增补》，PokeAPI Sprites 的 `generation-v/black-white` 资源。原作权利归 Pokémon / Nintendo / Creatures / GAME FREAK 所有 |
 | `src/main/resources/art/ui/type_*.png` | 第四世代 17 种中文像素属性徽章，原图 32 × 14，仓库卡片显示为 52 × 23，战斗中显示为 64 × 28 | 按《宝可梦剑盾_图标包》的属性符号转绘，原素材来自 The Spriters Resource |
 | `src/main/resources/art/ui/cat_*.png` | 物理、特殊、变化三种中文像素分类徽章 | 沿用项目属性徽章样式，按《宝可梦白金_图标包》与 Pokémon Showdown 的分类符号重绘 |
 | `src/main/resources/art/ui/status_*.png` | 7 枚中文状态徽章，原图 32 × 14，显示为 64 × 28 | 参考《宝可梦剑盾_图标包》状态徽章，沿用项目的属性徽章样式重绘 |
@@ -503,6 +532,8 @@ java -jar build/StarIsles.jar
 
 图集来自用户提供的《白金精灵图鉴》和《宝可梦白金_全图鉴》。素材包注明出处为 The Spriters Resource 的 [第一世代](https://www.spriters-resource.com/ds_dsi/pokemonplatinum/asset/132561/)、[第二世代](https://www.spriters-resource.com/ds_dsi/pokemonplatinum/asset/132562/)、[第三世代](https://www.spriters-resource.com/ds_dsi/pokemonplatinum/asset/132563/) 和 [第四世代](https://www.spriters-resource.com/ds_dsi/pokemonplatinum/asset/132564/) 图集。相关角色和图片权利归原权利人所有，工程用于个人课程演示。
 
-每格 80 × 80 像素，间隔 1 像素。原 20 张图集没有标题行，新增图集跳过顶部 33 像素。程序读取普通色的两格正面与两格背面，攻击时切换第二帧。未知图腾每个字母及标点各有正背面一帧。飘浮泡泡的三种天气形态采用纵向排列的正背面帧。
+常规图集每格 80 × 80 像素，间隔 1 像素。原 20 张图集没有标题行，新增图集跳过顶部 33 像素。程序读取普通色的两格正面与两格背面，攻击时切换第二帧。未知图腾每个字母及标点各有正背面一帧。飘浮泡泡的三种天气形态采用纵向排列的正背面帧。
+
+[暗黑与焰白酋雷姆](docs/screenshots/unova-kyurem.png)在战斗待机时保留能量管线。[合众三龙的战斗图](docs/screenshots/unova-dragons.png)单独存放在 `art/battle/`，每格边长为 104、112 或 120 像素，按正面待机、正面动作、背面待机、背面动作横排，无间隔。仓库、旅行图鉴和队伍头像沿用原图。
 
 背景 dusk.png 为 560 × 350，浮岛 island.png 为 230 × 82。tools/PixelWorkshop.java 保存原始绘图代码。若要重新导出原版美术，可执行 `java tools/PixelWorkshop.java`。此操作会覆盖同名 PNG，替换过素材时请先留副本。

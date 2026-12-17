@@ -84,6 +84,10 @@ with ZipFile(jar) as game:
     assert b'Implementation-Version: 2.3' in manifest and b'Main-Class: arena.client.ClientMain' in manifest
     assert b'Implementation-Build: 732' in manifest
     assert len(game.read('roster.tsv').decode().splitlines()) == 733
+    for row in (root/'tools/data/unova/item-icons.tsv').read_text(encoding='utf8').splitlines():
+        if row.startswith('#'):continue
+        index,_,expected,_=row.split('\t')
+        assert hashlib.sha256(game.read(f'art/held/{index}.png')).hexdigest()==expected,index
     assert sum(n.startswith('art/party/forms/') and n.endswith('.png') for n in game.namelist()) == 83
     assert {name for name in game.namelist() if name.startswith('art/weather/') and name.endswith('.png')} == {
         f'art/weather/{w}.png' for w in ('sunny','rain','sandstorm','hail','fog')}

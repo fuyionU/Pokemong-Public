@@ -250,7 +250,7 @@ final class MoveEditor {
                 secret?(allowed?GOLD:PINK):CYAN);
         ui.fit(Profile.abilityHelp(inspected),451,570,16,574,WHITE);
         ui.rect(85,592,945,2,LINE);
-        ui.text(preview.name()+"    "+(preview.id()==0?"不携带道具":"投掷威力 "+preview.fling()),86,623,18,WHITE);
+        ui.text(preview.name()+"    "+(preview.id()==0?"不携带道具":preview.fling()==0?"不可投掷":"投掷威力 "+preview.fling()),86,623,18,WHITE);
         ui.text("返回配招后点击「保存配置」生效",692,623,17,GOLD);
     }
 }

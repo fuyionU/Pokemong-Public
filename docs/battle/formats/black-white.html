@@ -50,9 +50,9 @@ footer{color:var(--sub);font-size:14px;padding:24px 0 45px;display:flex;justify-
 <section id="lookup"><h2>查禁表</h2><p>按名称、英文形态键或全国图鉴编号查精灵，也能搜索招式、特性、道具。</p>
 <div class="bar"><input id="q" type="search" placeholder="例如 土地云、645、降雨" aria-label="查禁表" autocomplete="off" value="土地云"><div class="filters" id="chips"></div></div>
 <div id="options"></div><div aria-live="polite"><div id="label"></div><div id="results"></div></div>
-<p class="fine">「需改配」表示默认配置触发了限制。隐藏特性还须符合性别要求。具体配招、形态取得条件、同队去重与天气组合以报名校验为准。</p></section><section id="ou"><h2><span>02</span>OU 条款</h2><p>三套 OU 都按全国编号去重，道具可重复。禁止一击必杀招式、影子分身、变小、点穴、虚张声势、心情不定、光粉、悠闲薰香与心之水滴。两套单打还禁止王者之证、锐利之牙，以及接棒搭配能力强化手段。限睡指被同一方催眠的场上与后备成员合计至多一只，自用睡觉不计。黑白赛制的睡眠计数在重新上场时恢复到入睡时的值。</p>
+<p class="fine">「需改配」表示默认配置触发了限制。隐藏特性还须符合性别要求。具体配招、形态取得条件、同队去重与天气组合以报名校验为准。</p></section><section id="ou"><h2><span>02</span>OU 条款</h2><p>三套 OU 都按全国编号去重，道具可重复。禁止一击必杀招式、影子分身、变小、点穴、虚张声势、心情不定、光粉、悠闲薰香与心之水滴。两套单打还禁止王者之证、锐利之牙，以及接棒搭配能力强化手段，包括球根和充电电池。限睡指被同一方催眠的场上与后备成员合计至多一只，自用睡觉不计。黑白赛制的睡眠计数在重新上场时恢复到入睡时的值。</p>
 <p><strong>初版单打</strong>　烈咬陆鲨和龙头地鼠禁用。刺甲贝、化身土地云和防御形态代欧奇希斯可用。不能使用黑白 2 新增形态，凯路迪欧、美洛耶塔和盖诺赛克特也不在初版名单内。</p>
-<p><strong>后期单打</strong>　按现行第五世代 OU 分级。禁止八种主动催眠招式、借助、沙隐、雪隐、踩影、沙穴和拨沙。禁止属性宝石，当前游戏道具库尚未收录这类道具。灵兽龙卷云、化身雷电云、化身土地云及焰白酋雷姆禁用，允许对应的另一形态。</p>
+<p><strong>后期单打</strong>　按现行第五世代 OU 分级。禁止八种主动催眠招式、借助、沙隐、雪隐、踩影、沙穴和拨沙。禁止全部 17 种属性宝石。灵兽龙卷云、化身雷电云、化身土地云及焰白酋雷姆禁用，允许对应的另一形态。</p>
 <p><strong>双打 OU</strong>　采用双打禁表。例如基拉祈禁用，盖诺赛克特可用。另禁沙隐、雪隐、踩影、重力和暗黑洞。单打的天气组合限制不适用。</p>
 </section><section id="flat"><h2><span>03</span>GBU 与 VGC</h2><p>同队不能重复图鉴编号和携带物，空道具槽可重复。禁用幻兽、限制级传说、聒噪鸟、心之水滴、暗黑洞和自由落体。没有 OU 的限睡和天气组合限制。VGC 2011 与 2012 采用初版范围。VGC 2011 另禁茸丹果、檬柠果、刺角果、瓜西果、金枕果和靛莓果。</p>
 </section><section id="source"><h2><span>04</span>版本与资料</h2><p>以 <a href="https://github.com/smogon/pokemon-showdown/blob/master/config/formats.ts">Pokémon Showdown 赛制配置</a>、<a href="https://github.com/smogon/pokemon-showdown/blob/master/data/rulesets.ts">通用条款</a>、<a href="https://github.com/smogon/pokemon-showdown/blob/master/data/mods/gen5/rulesets.ts">第五世代规则</a>、<a href="https://github.com/smogon/pokemon-showdown/blob/master/data/mods/gen5bw1/formats-data.ts">初版分级</a>和<a href="https://github.com/smogon/pokemon-showdown/blob/master/data/mods/gen5/formats-data.ts">后期分级</a>为依据。VGC 采用 <a href="https://www.smogon.com/forums/threads/bw-vgc-2011-2013.3771894/">Smogon 2011–2013 赛季汇总</a>的聒噪鸟与招式限制。初版额外核对<a href="https://github.com/smogon/pokemon-showdown/blob/master/data/mods/gen5bw1/pokedex.ts">隐藏特性</a>和<a href="https://github.com/smogon/pokemon-showdown/blob/master/data/mods/gen5bw1/items.ts">道具</a>。</p>
@@ -1694,7 +1694,34 @@ footer{color:var(--sub);font-size:14px;padding:24px 0 45px;display:flex;justify-
 ["道具","116","水流卡带","Douse Drive","1000110"],
 ["道具","117","闪电卡带","Shock Drive","1000110"],
 ["道具","118","火焰卡带","Burn Drive","1000110"],
-["道具","119","冰冻卡带","Chill Drive","1000110"]
+["道具","119","冰冻卡带","Chill Drive","1000110"],
+["道具","538","进化奇石","Eviolite","0000000"],
+["道具","539","轻石","Float Stone","0000000"],
+["道具","540","凸凸头盔","Rocky Helmet","0000000"],
+["道具","541","气球","Air Balloon","0000000"],
+["道具","542","红牌","Red Card","0000000"],
+["道具","543","标靶","Ring Target","0000000"],
+["道具","544","紧绑束带","Binding Band","0000000"],
+["道具","545","球根","Absorb Bulb","0000000"],
+["道具","546","充电电池","Cell Battery","0000000"],
+["道具","547","逃脱按键","Eject Button","0000000"],
+["道具","548","火之宝石","Fire Gem","0100000"],
+["道具","549","水之宝石","Water Gem","0100000"],
+["道具","550","电之宝石","Electric Gem","0100000"],
+["道具","551","草之宝石","Grass Gem","0100000"],
+["道具","552","冰之宝石","Ice Gem","0100000"],
+["道具","553","格斗宝石","Fighting Gem","0100000"],
+["道具","554","毒之宝石","Poison Gem","0100000"],
+["道具","555","地面宝石","Ground Gem","0100000"],
+["道具","556","飞行宝石","Flying Gem","0100000"],
+["道具","557","超能力宝石","Psychic Gem","0100000"],
+["道具","558","虫之宝石","Bug Gem","0100000"],
+["道具","559","岩石宝石","Rock Gem","0100000"],
+["道具","560","幽灵宝石","Ghost Gem","0100000"],
+["道具","561","龙之宝石","Dragon Gem","0100000"],
+["道具","562","恶之宝石","Dark Gem","0100000"],
+["道具","563","钢之宝石","Steel Gem","0100000"],
+["道具","564","一般宝石","Normal Gem","0100000"]
 ]</script>
 <script>
 const $=id=>document.getElementById(id), db=JSON.parse($('data').textContent);
@@ -1714,7 +1741,8 @@ function render(row){
    if(!denied&&ability&&ability!=='-')add(box,'small','隐藏特性「'+ability+'」'+(hidden[i]==='1'?(male==='1'?'限雄性':'可用'):'禁用'));
    if(!denied&&type==='特性'&&i<2&&['降雨','悠游自如'].includes(name))add(box,'small','降雨与悠游自如不能同队');
    if(!denied&&type==='特性'&&i===1&&['日照','叶绿素'].includes(name))add(box,'small','日照与叶绿素不能同队');
-   if(!denied&&type==='招式'&&name==='接棒'&&i<2)add(box,'small','不能搭配能力强化手段');
+   if(!denied&&type==='道具'&&i<2&&['球根','充电电池'].includes(name))add(box,'small','不能搭配接棒');
+   if(!denied&&type==='招式'&&name==='接棒' &&i<2)add(box,'small','不能搭配能力强化手段');
  })
 }
 const normal=s=>s.normalize('NFKC').toLowerCase().replace(/[ #－-]/g,'');
@@ -1729,7 +1757,7 @@ function search(){
  });
  render(hits[0])
 }
-for(const word of ['土地云','酋雷姆','烈咬陆鲨','降雨','暗黑洞','心之水滴'])add($('chips'),'button',word).onclick=()=>{$('q').value=word;search()};
+for(const word of ['土地云','酋雷姆','烈咬陆鲨','降雨','暗黑洞','心之水滴','飞行宝石'])add($('chips'),'button',word).onclick=()=>{$('q').value=word;search()};
 $('q').addEventListener('input',search);search();
 const navA=[...document.querySelectorAll('nav a')];
 function mark(){let active=navA.filter(a=>$(a.hash.slice(1)).getBoundingClientRect().top<110).pop()||navA[0];if(innerHeight+scrollY>=document.body.scrollHeight-3)active=navA.at(-1);navA.forEach(a=>a.classList.toggle('active',a===active))}

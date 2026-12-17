@@ -72,7 +72,15 @@ final class Player {
         v.choice=-1;
         v.repeats=0;
     }
-    boolean has(Roster.Element type){return v.changedType==null?pet().has(type):v.changedType==type;}
+    boolean has(Roster.Element type){
+        boolean usual=v.changedType==null?pet().has(type):v.changedType==type;
+        if(!v.roost)return usual;
+        if(type==Roster.Element.FLY)return false;
+        // 单飞行在白金暂时无属性，黑白暂时为一般。变色、浸水等改属性后按新属性。
+        boolean monoFly=v.changedType!=null?v.changedType==Roster.Element.FLY:
+                pet().element()==Roster.Element.FLY&&pet().secondary()==null;
+        return usual||monoFly&&format.gen5Mechanics()&&type==Roster.Element.NORMAL;
+    }
     void boost(Stat stat, int change) {
         stage(stat.ordinal(),change);
     }
@@ -135,6 +143,9 @@ final class Player {
             return true;
         }
         boolean externalSleep;
+        void cure(){
+            status="";externalSleep=false;poison=initialSleep=sleep=0;
+        }
         Member fresh(){
             Member m=new Member(build);
             m.flowerDay=flowerDay;
@@ -233,7 +244,8 @@ final class Player {
         active=party.isEmpty()?-1:0;
     }
     void cure(){
-        for(Member m:party){m.status="";m.externalSleep=false;m.poison=m.initialSleep=m.sleep=0;}
+        party.forEach(Member::cure);
+        v.nightmare=false;
     }
     void reset() {
         partner=null;format=Format.FREE;

@@ -105,8 +105,9 @@ public final class PlatinumTest {
         check(state.events().get(0).from()==0,"戏法空间解除");
         setup(dog(273,150),dog(150));
         a.party.get(1).hp=10;
+        int wish=a.maxHp()/2;
         turn(273,150);swap(0,FISH);act(1,150,1);
-        check(a.current().hp==57,"祈愿按接替成员 HP");
+        check(a.current().hp==Math.min(95,10+wish),"自由对战祈愿按使用者 HP");
         setup(dog(356,150),dog(19,150,14));
         a.boost(SPEED,-1);turn(356,19);
         check(!b.hidden&&b.order==null&&!state.at(1).current().usable(0),"重力拉回空中目标");

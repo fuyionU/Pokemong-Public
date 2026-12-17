@@ -44,47 +44,86 @@ final class Battle extends Battlefield {
     void play(List<Player> players,int number){
         round=number;
         queue.clear();previousHit=0;pledgePartner=null;
-        var entering=new ArrayList<Player>();
+        var switches=new ArrayList<Player>();
         for(Player p:players){
             if(p.resting){
                 p.resting=false;p.v.acted=true;
                 note(p,"休息一回合");
-            }else if(p.order.switching()){
+            }else if(p.order.switching())switches.add(p);
+            else queue.add(new Action(p,p.current(),p.move(),ItemEffects.priority(p,this)));
+        }
+        var entering=new ArrayList<Player>();
+        if(!switches.isEmpty()){
+            sortActions();
+            for(Player p:switches){
+                var leaving=p.current();
+                intercept(p);
+                if(!p.alive()||p.current()!=leaving)continue;
                 replace(p,p.order.target(),false);entering.add(p);
-            }else queue.add(new Action(p,p.current(),p.move(),ItemEffects.priority(p,this)));
+            }
         }
         weather.entrants(entering);
+        sortActions();
+        for(var a:queue)if(a.move.id()==264)note(a.actor,"开始集中精神！");
+        while(!queue.isEmpty()){
+            var a=queue.remove(0);
+            act(a,null);
+            if(losingSide>=0||eliminated(1-a.actor.team()))break;
+        }
+        endTurn();
+        // 黑白的献祭留空场位至本回合结束，不能让新成员承受余下招式或本轮天气。
+        if(format.gen5Mechanics()){
+            var next=new ArrayList<Player>();
+            for(Player p:seats)if(p.online&&!p.alive()&&p.v.successor>=0){
+                int chosen=p.v.successor;
+                p.v.successor=-1;
+                if(!p.reserve(chosen))continue;
+                p.switchTo(chosen);
+                deploy(p);
+                next.add(p);
+            }
+            weather.entrants(next);
+        }
+    }
+    private void sortActions(){
         queue.sort(Comparator.<Action>comparingInt(a->-priority(a.actor,a.move))
                 .thenComparingInt(a->-a.priority)
                 .thenComparingInt(a->(trick>0||!format.gen5Mechanics()&&a.priority==-1?1:-1)*speed(a.actor))
                 .thenComparingInt(a->Math.floorMod(a.actor.slot-round+1,seats.length)));
-        for(var a:queue)if(a.move.id()==264)note(a.actor,"开始集中精神！");
-        while(!queue.isEmpty()){
-            var a=queue.remove(0);
-            Player p=a.actor;
-            if(!p.alive()||p.current()!=a.member)continue;
-            if(a.priority>0)note(p,"的先制之爪发动了！",Feedback.ITEM);
-            int held=p.item();
-            execute(p,a.move);
-            if(p.current()==a.member){
-                ItemEffects.afterMove(this,p,held);
-                p.v.acted=true;
-                if(p.followUp==null){p.v.forced=null;p.v.chain=0;}
-            }
-            for(Player q:seats){
-                ItemEffects.restoreDrops(this,q);
-                checkBerry(q);
-            }
-            if(losingSide>=0||eliminated(1-p.team()))break;
+    }
+    // 追打从尚未执行的行动中取出，先攻击即将离场的对手。不能再击中新上场的成员。
+    private void intercept(Player departing){
+        for(var action:List.copyOf(queue)){
+            if(!departing.alive())break;
+            var hunter=action.actor;
+            if(action.move.id()!=228||hunter.team()==departing.team()||!hunter.alive()
+                    ||hunter.current()!=action.member||hunter.v.encoreUntil>0&&hunter.v.encore!=228)continue;
+            queue.remove(action);
+            act(action,departing);
         }
-        endTurn();
+    }
+    private void act(Action a,Player departing){
+        Player p=a.actor;
+        if(!p.alive()||p.current()!=a.member)return;
+        if(a.priority>0)note(p,"的先制之爪发动了！",Feedback.ITEM);
+        int held=p.item();
+        execute(p,a.move,departing);
+        if(p.current()==a.member){
+            ItemEffects.afterMove(this,p,held);
+            p.v.acted=true;
+            if(p.followUp==null){p.v.forced=null;p.v.chain=0;}
+        }
+        for(Player q:seats){
+            ItemEffects.restoreDrops(this,q);
+            checkBerry(q);
+        }
     }
     boolean lastActor(){
         return queue.stream().noneMatch(a->a.actor.alive()&&a.actor.current()==a.member);
     }
     int backup(Player p){
         if(p.order!=null&&p.reserve(p.order.reserve()))return p.order.reserve();
-        return p.reserves().stream().findFirst().orElse(-1);
+        return p.reserves().stream().filter(id->p.partner==null||p.partner.claimed()!=id).findFirst().orElse(-1);
     }
     private boolean canAct(Player p,Move m){
         var v=p.v;
@@ -116,7 +155,7 @@ final class Battle extends Battlefield {
         if(p.current().status.equals("麻痹")&&(format.gen5Mechanics()||p.ability()!=98)&&chance(25)){note(p,"麻痹，无法行动",Feedback.PARALYSIS);return false;}
         return true;
     }
-    private void execute(Player p,Move selected){
+    private void execute(Player p,Move selected,Player departing){
         var v=p.v;
         p.destinyBond=v.grudge=false;
         boolean returning=v.forced!=null||p.hidden||p.charging;
@@ -128,16 +167,18 @@ final class Battle extends Battlefield {
         }
         if(!canAct(p,m)){v.carried=null;v.fury=v.guardChain=0;return;}
         int id=m.id();
-        Player t=seats[p.order.target()];
+        boolean pursuit=id==228&&departing!=null;
+        if(pursuit)m=new Move(m.name(),m.effect(),2*m.power(),m.priority(),m.uses(),m.help(),id,m.type(),m.category(),0);
+        Player t=pursuit?departing:seats[p.order.target()];
         if(id==270)t=active().filter(q->q!=p&&q.team()==p.team()).findFirst().orElse(p);
         else if(id==367&&(!t.alive()||p.team()!=t.team()))t=p;
         else if(m.ally()&&id!=367||id==174&&!p.has(GHOST))t=p;
         else if(!t.alive()||!m.canTarget(t==p,t.team()==p.team()))t=enemy(p);
         if(t==null&&id!=117){v.carried=null;return;}
-        if(t!=null&&side(t).swapped&&t!=p&&!m.area()&&hasPartner(t))t=seats[t.slot^2];
+        if(!pursuit&&t!=null&&side(t).swapped&&t!=p&&!m.area()&&hasPartner(t))t=seats[t.slot^2];
         if(!returning&&m!=Roster.STRUGGLE){
             if(p.current().pp[slot]==0){fail(p);return;}
-            if(t!=null)t=abilities.redirect(p,t,m,damage.attackType(p,m));
+            if(t!=null&&!pursuit)t=abilities.redirect(p,t,m,damage.attackType(p,m));
             p.current().pp[slot]=Math.max(0,p.current().pp[slot]-abilities.ppCost(p,t,m));
             if(p.held().choice())v.choice=slot;
         }
@@ -222,6 +263,7 @@ final class Battle extends Battlefield {
             }else effects.apply(p,t,m,slot);
             return;
         }
+        var items=new ItemEffects.Attack();
         if(m.area()){
             boolean hitsAlly=m.includesPartner(format);
             var targets=active().filter(q->q!=p&&(hitsAlly||q.team()!=p.team()))
@@ -234,13 +276,14 @@ final class Battle extends Battlefield {
             }
             boolean affected=false;
             for(Player q:targets)if(p.alive()&&(q.team()!=p.team()||q.ability()!=140||p.breaksAbility()))
-                affected|=damage.hit(p,q,m,targets.size()>1,scale,magnitude);
+                affected|=damage.hit(p,q,m,targets.size()>1,scale,magnitude,items);
             if(id==547&&affected&&p.originalPet().dex()==648&&p.ability()!=125)
                 changeForm(p,p.originalPet().isForm()?Roster.byDex(648):Roster.byKey("meloetta-pirouette"));
             if(id==120||id==153){
                 if(p.alive())loss(p,p.current().hp,m.name());
-                if(format.selfKo()&&eliminated(0)&&eliminated(1))losingSide=p.team();
+                if(format.selfKo()&&eliminated(0)&&eliminated(1))ruleLoss(p.team(),"自爆导致双方同时全灭，使用方负");
             }
+            items.switchOut(this,p);
             return;
         }
         if(id==507){
@@ -264,17 +307,20 @@ final class Battle extends Battlefield {
             }
         }
         boolean substitute=t.v.sub>0;
-        boolean hit=damage.hit(p,t,m,false,combo?scale*3:scale,0);
+        boolean hit=damage.hit(p,t,m,false,combo?scale*3:scale,0,items);
         previousHit=hit?id:0;
+        if(hit&&id==515)loss(p,p.current().hp,m.name());
+        if(hit&&!substitute&&(id==509||id==525)&&t.alive()&&!t.v.rooted&&(t.ability()!=21||p.breaksAbility())&&!t.reserves().isEmpty())
+            switchIn(t,pick(t.reserves()),false);
+        var attacker=p.current();
+        boolean ejected=items.switchOut(this,p);
+        if(p.current()!=attacker)return;
         if(combo&&hit){
             int missing=518+519+520-id-chainPledge;
             if(missing==518){side(t).sea=4;note(t,"陷入火海！");}
             if(missing==519){side(t).swamp=4;note(t,"陷入湿地！");}
             if(missing==520){side(p).rainbow=4;note(p,"一侧出现了彩虹！");}
         }
-        if(hit&&id==515)loss(p,p.current().hp,m.name());
-        if(hit&&!substitute&&(id==509||id==525)&&t.alive()&&!t.v.rooted&&(t.ability()!=21||p.breaksAbility())&&!t.reserves().isEmpty())
-            switchIn(t,pick(t.reserves()),false);
         if(id==255&&v.stock>0)clearStock(p);
         if(!p.alive())return;
         if(id==210)v.fury=hit?Math.min(v.fury+1,4):0;
@@ -283,10 +329,11 @@ final class Battle extends Battlefield {
         }else if(id==37||id==80||id==200||id==253){
             if(--v.chain>0&&hit)repeat(p,m,t);
             else if(id!=253&&v.chain==0)confuse(p,true);
-        }else if((id==369||id==521)&&hit&&backup(p)>=0&&Arrays.stream(seats).anyMatch(q->q.team()!=p.team()&&q.totalHp()>0))
+        }else if((id==369||id==521)&&hit&&!ejected&&backup(p)>=0&&Arrays.stream(seats).anyMatch(q->q.team()!=p.team()&&q.totalHp()>0))
         {
             ItemEffects.afterMove(this,p,p.item());
-            if(p.alive())switchIn(p,backup(p),false);
+            if(p.alive())intercept(p);
+            if(p.alive()&&p.current()==attacker&&backup(p)>=0)switchIn(p,backup(p),false);
         }
     }
     private boolean attacking(Player p){
@@ -294,6 +341,7 @@ final class Battle extends Battlefield {
     }
     private boolean stealable(int id){
         return switch(id){
+            case 361,461 -> format.gen5Mechanics();
             case 14,54,74,96,97,104,105,106,107,110,111,112,113,115,116,133,135,151,156,159,164,187,
                  208,215,219,234,235,236,254,256,268,275,287,294,303,312,322,334,336,339,347,349,355,
                  366,381,392,393,397,417,455,456 -> true;

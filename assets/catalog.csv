@@ -143,3 +143,5 @@ ui,assets/ui/arena/lobby-echo.png,用户指定 · 内置 ImageGen 存档残像 0
 pokemon,assets/pokemon/unova/dex,用户提供 · 黑白第五世代,宝可梦黑白_全国图鉴649只,3,5204403
 pokemon,assets/pokemon/unova/learn,用户提供 · 黑白第五世代,宝可梦黑白_新增156只_可习得技能,4,3723653
 pokemon,assets/pokemon/unova/forms,用户提供 · 黑白第五世代,宝可梦黑白_新增156只_形态增补,1406,45934682
+packages/items,archive/packages/items/宝可梦_道具图标_31件.zip,用户提供,宝可梦_道具图标_31件.zip,1,677599
+items,assets/items/unova,用户提供,宝可梦_道具图标_31件.zip,129,728657

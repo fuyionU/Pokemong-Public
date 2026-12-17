@@ -45,9 +45,9 @@ public class ItemTest {
         act(b,3);
     }
     private void catalog(){
-        check(HeldItem.ALL.size()==187,"道具数量");
-        check(HeldItem.ALL.stream().filter(i->i.usage().equals("对战效果")).count()==95,"对战分类");
-        check(HeldItem.ALL.stream().filter(HeldItem::implemented).count()==98,"已接入效果数量");
+        check(HeldItem.ALL.size()==214,"道具数量");
+        check(HeldItem.ALL.stream().filter(i->i.usage().equals("对战效果")).count()==122,"对战分类");
+        check(HeldItem.ALL.stream().filter(HeldItem::implemented).count()==126,"已接入效果数量");
         check(Loadout.parse("ditto:144").itemId()==0,"旧存档");
         reject(()->pet(25,1));
         reject(()->Loadout.parse("ditto:144:1:0,0,0,0,0,0:275:270"));
@@ -129,6 +129,6 @@ public class ItemTest {
     public static void main(String[] args){
         var t=new ItemTest();
         t.catalog();t.persistence();t.choice();t.boosts();
-        System.out.println("PASS 123 件道具与 64 种树果、消耗、转移、重赛、锁招、能力修正和出招顺序");
+        System.out.println("PASS 150 件道具与 64 种树果、消耗、转移、重赛、锁招、能力修正和出招顺序");
     }
 }

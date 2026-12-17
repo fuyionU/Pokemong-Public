@@ -5,6 +5,8 @@ import java.util.*;
 
 /** 随当前出战成员离场而消失的状态。持续时间在回合末递减，哈欠、锁定与充电记录触发回合。 */
 final class Volatile {
+    int successor=-1;
+    boolean roost;
     int ability, weatherForm=-1,illusion=-1;
     final int[] shared=new int[6];
     int lightened,telekinesis,slowStartTurns,pickupOrder;
@@ -17,6 +19,9 @@ final class Volatile {
     int yawn, charge, magnet, disabled, disableUntil, encore, encoreUntil, taunt, embargo, healBlock;
     int lockUntil, lastMove, lastIncoming, chain, bideDamage, bideTarget=-1, mirrorSource=-1;
     int seed=-1, trap=-1, love=-1;
+    boolean bindingBand;
+    int boundBy=-1,bindingMove,bindingTurns;
+    void unbind(){bindingBand=false;boundBy=-1;bindingMove=bindingTurns=0;}
     Player.Member lockTarget;
     Move forced;
     Element changedType, lastType;
@@ -25,14 +30,14 @@ final class Volatile {
     boolean hitBody, wasAsleep, entered;
     final Set<Integer> used=new HashSet<>();
     void finishTurn(){
-        forcedFlinch=acted=magic=snatch=endure=help=followMe=hitBody=false;
+        roost=forcedFlinch=acted=magic=snatch=endure=help=followMe=hitBody=false;
         if(!entered)turns++;
         entered=false;
     }
-    void passTo(Volatile next){
+    void passTo(Volatile next,boolean gen5){
         next.sub=sub; next.confusion=confusion; next.perish=perish; next.seed=seed;
         next.cursed=cursed; next.rooted=rooted; next.ring=ring; next.focus=focus;
-        next.magnet=magnet; next.powerTrick=powerTrick; next.trap=trap;
+        next.magnet=magnet; next.powerTrick=powerTrick; if(!gen5)next.trap=trap;
         next.healBlock=healBlock; next.embargo=embargo; next.lockTarget=lockTarget; next.lockUntil=lockUntil;
     }
 }

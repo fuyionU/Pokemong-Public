@@ -3,7 +3,7 @@ package arena.model;
 import arena.model.Roster.*;
 import java.util.*;
 
-/** 编号来自白金道具表。0 只表示空槽。 */
+/** 编号沿用白金与黑白的道具索引。0 只表示空槽。 */
 public record HeldItem(int id,String name,String english,String usage,String description,Element boost,
                        int fling,Element type,int power) {
     public static final HeldItem NONE=new HeldItem(0,"未携带","","","",null,0,null,0);
@@ -11,9 +11,15 @@ public record HeldItem(int id,String name,String english,String usage,String des
     private static final Map<Integer,HeldItem> INDEX=new LinkedHashMap<>();
     private static final Map<Integer,HeldItem> REWARDS=new HashMap<>();
     public boolean rewardOnly(){return REWARDS.containsKey(id);}
+    public static final int EVIOLITE=538,FLOAT_STONE=539,ROCKY_HELMET=540,AIR_BALLOON=541,
+            RED_CARD=542,RING_TARGET=543,BINDING_BAND=544,ABSORB_BULB=545,CELL_BATTERY=546,EJECT_BUTTON=547;
+    public static boolean gem(int id){return id>=548&&id<=564;}
+    public static boolean unova(int id){return Forms.drive(id)||id>=EVIOLITE&&id<=564;}
+    private static final BitSet EVOLVABLE=new BitSet();
     public static final List<HeldItem> ALL;
     static {
-        for(String source:List.of("held","drives"))for(String[] f:Roster.rows(source)){
+        for(String[] row:Roster.rows("gen5-evolvable"))EVOLVABLE.set(Integer.parseInt(row[0]));
+        for(String source:List.of("held","drives","unova-items"))for(String[] f:Roster.rows(source)){
             int id=Integer.parseInt(f[0]);
             var item=new HeldItem(id,f[1],f[2],f[3],f[4],element(f[5]),
                     Integer.parseInt(f[6]),element(f[7]),Integer.parseInt(f[8]));
@@ -41,12 +47,13 @@ public record HeldItem(int id,String name,String english,String usage,String des
     public boolean implemented(){
         if(trainingWeight())return true;
         return switch(id){
-            case 219,228,280,286 -> false;
+            case 219,228,280 -> false;
             default -> usage.equals("对战效果");
         };
     }
     public boolean matches(int dex){
         return switch(id){
+            case EVIOLITE -> EVOLVABLE.get(dex);
             case 112 -> dex==487;
             case 116,117,118,119 -> dex==649;
             case 135 -> dex==483;

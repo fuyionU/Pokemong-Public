@@ -88,14 +88,20 @@ final class Effects {
                 if(left>0){b.fail(p);return;}
                 switch(id){
                     case 54->side.mist=5;case 113->side.screen=duration;case 115->side.reflect=duration;
-                    case 219->side.safe=5;case 366->side.wind=3;case 381->side.lucky=5;
+                    case 219->side.safe=5;case 366->side.wind=b.format.gen5Mechanics()?4:3;case 381->side.lucky=5;
                 }
             }
             case 73 -> {
                 if(t.has(LEAF)||w.seed>=0){b.fail(p);return;}
                 w.seed=p.slot;
             }
-            case 74 -> p.boost(SPECIAL,1);
+            case 74 -> {
+                int n=b.format.gen5Mechanics()&&b.weather.effective()==Weather.SUN?2:1;
+                if(b.format.gen5Mechanics())p.boost(ATTACK,n);
+                p.boost(SPECIAL,n);
+                b.note(p,(b.format.gen5Mechanics()?"攻击和特攻":"特攻")+"提高了 "+n+" 级。",Battlefield.stages(stagesBefore,p));
+                return;
+            }
             case 81,178,184 -> {b.drop(p,t,SPEED,id==81?1:2);return;}
             case 96,159,336 -> p.boost(ATTACK,1);
             case 97,397 -> p.boost(SPEED,2);
@@ -116,7 +122,12 @@ final class Effects {
             }
             case 104,107 -> {p.stage(EVA,1);if(id==107)v.small=true;}
             case 105,135,208,234,235,236,303,355,456 -> {
+                if(a.hp==p.maxHp()){b.fail(p);return;}
                 int amount=p.maxHp()/2;
+                if(id==355){
+                    if(p.has(FLY))v.roost=true;
+                    if(b.format.gen5Mechanics())amount=(p.maxHp()+1)/2;
+                }
                 if(id>=234&&id<=236)amount=b.weather.effective().recovery(p.maxHp());
                 b.heal(p,p,amount,m.name());return;
             }
@@ -134,7 +145,7 @@ final class Effects {
             }
             case 150 -> {b.note(p,"什么也没发生。");return;}
             case 156 -> {
-                if(p.ability()==15||p.ability()==72||b.uproar()&&p.ability()!=43
+                if(a.hp==p.maxHp()||p.ability()==15||p.ability()==72||b.uproar()&&(p.ability()!=43||b.format.gen5Mechanics())
                         ||b.format.gen5Mechanics()&&p.ability()==102&&b.weather.effective()==Weather.SUN){b.fail(p);return;}
                 b.cure(p);a.status="睡眠";a.initialSleep=a.sleep=2;b.heal(p,p,p.maxHp(),m.name());return;
             }
@@ -191,7 +202,7 @@ final class Effects {
                 if(a.build.profile().gender()*z.build.profile().gender()!=2||t.ability()==12&&!p.breaksAbility()){b.fail(p);return;}
                 if(id==213)w.love=p.slot;else{b.drop(p,t,SPECIAL,2);return;}
             }
-            case 215,312 -> {for(Player q:b.seats)if(q.team()==p.team()&&(id!=215||q.ability()!=43))q.cure();}
+            case 215,312 -> b.cureTeam(p,id==215);
             case 220 -> {
                 int avg=(a.hp+z.hp)/2;
                 balance(p,avg);balance(t,avg);return;
@@ -202,11 +213,17 @@ final class Effects {
                 b.switchIn(p,reserve,true);return;
             }
             case 361,461 -> {
-                if(p.reserves().isEmpty()){b.fail(p);return;}
+                if(b.backup(p)<0){
+                    b.note(p,m.name()+"失败了，没有存活的后备精灵，不能复活已倒下的精灵。");return;
+                }
+                int reserve=p.order==null?-1:p.order.reserve();
                 b.sacrifice[p.slot]=id;
                 b.loss(p,a.hp,m.name());
-                // 直接使用时可预选接替者。间接发动或超时没有预选，留到回合末由本人决定。
-                if(p.order!=null&&p.reserve(p.order.reserve()))b.switchIn(p,p.order.reserve(),false);
+                // 间接发动或超时没有预选，由本人在补位阶段选择。
+                if(p.reserve(reserve)){
+                    if(b.format.gen5Mechanics())v.successor=reserve;
+                    else b.switchIn(p,reserve,false);
+                }
                 return;
             }
             case 230,432 -> {
@@ -245,7 +262,11 @@ final class Effects {
                 if(id==285)gained(t);
                 return;
             }
-            case 273 -> {if(b.wishes[p.slot]>=b.round){b.fail(p);return;}b.wishes[p.slot]=b.round+1;}
+            case 273 -> {
+                var wish=b.wishes[p.slot];
+                if(wish!=null&&wish.due()>=b.round){b.fail(p);return;}
+                b.wishes[p.slot]=new Battlefield.Wish(b.round+1,p.maxHp()/2);
+            }
             case 275 -> v.rooted=true;
             case 277 -> v.magic=true;
             case 278 -> {
@@ -347,7 +368,10 @@ final class Effects {
                 side.swapped=!side.swapped;
             }
             case 504 -> {p.boost(DEFENSE,-1);p.boost(RESIST,-1);p.boost(ATTACK,2);p.boost(SPECIAL,2);p.boost(SPEED,2);}
-            case 505 -> {b.heal(p,t,t.maxHp()/2,m.name());return;}
+            case 505 -> {
+                if(p==t||w.healBlock>0||z.hp==t.maxHp()){b.fail(p);return;}
+                b.heal(p,t,(t.maxHp()+1)/2,m.name());return;
+            }
             case 508 -> {p.boost(ATTACK,1);p.boost(SPEED,2);}
             case 516 -> {
                 if(a.item==0||z.item!=0||ItemEffects.locked(p)||ItemEffects.locked(t)){b.fail(p);return;}

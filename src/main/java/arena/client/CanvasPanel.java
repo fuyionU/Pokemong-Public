@@ -188,12 +188,12 @@ abstract class CanvasPanel extends JPanel {
         pet(index,x,foot,size,flip,dim,false);
     }
     void pet(int index,int x,int foot,int size,boolean flip,boolean dim,boolean attacking){
-        drawPet(index,x,foot,size,flip,dim,attacking,false);
+        drawPet(index,x,foot,size,flip,dim,attacking,false,false);
     }
     void duelPet(int index,int x,int foot,int size,boolean mine,boolean dim,boolean attacking){
-        drawPet(index,x,foot,size,!mine,dim,attacking,mine);
+        drawPet(index,x,foot,size,true,dim,attacking,mine,true);
     }
-    private void drawPet(int index,int x,int foot,int size,boolean flip,boolean dim,boolean attacking,boolean back){
+    private void drawPet(int index,int x,int foot,int size,boolean flip,boolean dim,boolean attacking,boolean back,boolean battle){
         if (!hasArt(index)) {
             var sp = Roster.get(index);
             if (size >= 100) {
@@ -206,10 +206,9 @@ abstract class CanvasPanel extends JPanel {
         }
         int bob=(int)(3*Math.sin(System.nanoTime()/310_000_000.0+index));
         if(dim)g.setComposite(AlphaComposite.SrcOver.derive(.42f));
-        BufferedImage frame=GameArt.frame(index,back,attacking);
+        BufferedImage frame=battle?GameArt.battleFrame(index,back,attacking):GameArt.frame(index,back,attacking);
         int left=x-size/2, right=left+size;
-        if(back)flip=true;
-        g.drawImage(frame,flip?left:right,foot-size+bob,flip?right:left,foot+bob,0,0,80,80,null);
+        g.drawImage(frame,flip?left:right,foot-size+bob,flip?right:left,foot+bob,0,0,frame.getWidth(),frame.getHeight(),null);
         if(dim)g.setComposite(AlphaComposite.SrcOver);
     }
     void star(int x,int y,int r,int c){
