@@ -2,6 +2,7 @@ package arena.client;
 
 import javax.swing.SwingUtilities;
 import arena.model.Roster;
+import arena.model.State;
 import java.awt.RenderingHints;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
@@ -73,6 +74,8 @@ public class StarbrookTest {
         for(String name:new String[]{"斗也","斗子","黑连","白露"}){
             SwingUtilities.invokeAndWait(()->{
                 panels[0]=new ArenaPanel();
+                // 透明度的逐像素断言需要无天气开场。自动构筑的其他队伍可能自带沙暴或日照。
+                panels[0].practiceTeams.setSeed(2);
                 panels[0].arrive(name);
             });
             try{
@@ -122,7 +125,9 @@ public class StarbrookTest {
                         tap(panel,VK_ENTER);
                     }
                 });
-                waitUntil(s->s.round()>1&&!s.events().isEmpty(),1);
+                // 过热等克制招式可能直接击倒首发。补位完成前仍停在原回合。
+                waitUntil(s->(s.round()>1||s.phase()==State.Phase.REPLACE&&s.self().needsReplacement())
+                        &&s.events().stream().anyMatch(e->e.kind()==State.Kind.ACTION&&e.from()==0&&e.moveId()==245),1);
                 SwingUtilities.invokeAndWait(()->{
                     var panel=panels[0];
                     var layer=frame(panel);

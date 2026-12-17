@@ -26,6 +26,19 @@ final class Room {
     final Series series=new Series();
     private long gameDeadline;
     private Battle battle;
+    private final Map<Player,Scout> scouts=new IdentityHashMap<>();
+    Scout scout(Player p){return scouts.computeIfAbsent(p,k->new Scout());}
+    // 回合开始就保存隔离视图。后续点击、提交与撤回不会重建它。补位需要反映己方已占用的后备。
+    private final Map<Player,Battle> openingViews=new IdentityHashMap<>();
+    private void captureOpening(){
+        openingViews.clear();
+        if(phase==Phase.BATTLE)for(var entry:scouts.entrySet())
+            openingViews.put(entry.getKey(),Forecast.observe(battle,entry.getKey(),entry.getValue(),round));
+    }
+    Battle forecast(Player owner){
+        if(phase==Phase.BATTLE)return Objects.requireNonNull(openingViews.get(owner),"电脑缺少回合开始视图");
+        return Forecast.observe(battle,owner,scout(owner),round);
+    }
     private Phase phase = Phase.LOBBY;
     private int round, winner = -1;
     private int backgroundId;
@@ -141,6 +154,13 @@ final class Room {
     }
     private void beginGame(){
         series.begin(trainers);
+        if(series.game==1)scouts.clear();
+        for(var p:trainers)if(p.computer){
+            List<Integer> preview=new ArrayList<>();
+            if(series.format.preview)for(var other:trainers)if(other.team()!=p.team())
+                for(var m:series.view(p,other,Phase.SELECT).party())preview.add(m.species());
+            scout(p).start(series.format,preview,series.game);
+        }
         winner=-1;round=0;events.clear();date=MonthDay.now();
         if(series.format.select()){
             phase=Phase.SELECT;
@@ -160,6 +180,7 @@ final class Room {
         battle.format=series.format;
         battle.weather.start(setup());
         battle.refresh();
+        captureOpening();
         if(series.format.vgc()){
             gameDeadline=clock.getAsLong()+TimeUnit.MILLISECONDS.toNanos(State.OPENING_MS+900000L);
             startClock(State.OPENING_MS);
@@ -167,7 +188,7 @@ final class Room {
     }
     private void resetRoom(boolean next){
         seats=trainers;
-        phase=Phase.LOBBY;winner=-1;round=0;battle=null;
+        phase=Phase.LOBBY;winner=-1;round=0;battle=null;openingViews.clear();
         counting=false;gameDeadline=0;events.clear();date=MonthDay.now();
         series.restore(trainers);
         if(!next)series.clear();
@@ -321,7 +342,7 @@ final class Room {
             Player from=proposer[team];
             if(from!=null&&now-voteDeadline[team]>=0)updateVote(from,false);
         }
-        if(landShaymin(gameTime.get()))broadcast();
+        if(landShaymin(gameTime.get())){captureOpening();broadcast();}
         if(phase==Phase.SELECT&&now-deadline>=0){startBattle();broadcast();return;}
         if((phase==Phase.BATTLE||phase==Phase.REPLACE)&&series.format.vgc()&&now-gameDeadline>=0){
             timeDecision();broadcast();return;
@@ -358,6 +379,7 @@ final class Room {
             battle.weather.sync();
             battle.refresh();
             if (!finished() && allLocked()) resolve();
+            else captureOpening();
         }
         broadcast();
     }
@@ -382,6 +404,7 @@ final class Room {
             }
             finishRound();
         } while (phase == Phase.BATTLE && allLocked());
+        captureOpening();
         // 蓄力或休息会自动锁定下一轮。为其余玩家保留旁白播放时间。
         if(phase==Phase.BATTLE&&(series.format.vgc()||players().anyMatch(p->p.alive()&&p.order!=null)))
             startClock(events.size()*(long)State.TEXT_MS);
@@ -395,7 +418,14 @@ final class Room {
                 events.add(new Event(p.slot, p.slot, 0, p.tag() + " 超时，自动行动"));
             }
         }
+        var before=scouts.isEmpty()?null:Scout.capture(seats);
+        int offset=events.size();
         battle.play(order,round);
+        if(before!=null){
+            var after=Scout.capture(seats);
+            for(var entry:scouts.entrySet())
+                entry.getValue().resolve(entry.getKey().team(),round,before,after,events.subList(offset,events.size()));
+        }
         // 倒下成员的蓄力、休息等后续指令不能锁定补位选择。
         for (Player p : seats) if (!p.alive()) p.order = null;
     }

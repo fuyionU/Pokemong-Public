@@ -13,6 +13,7 @@ final class Battle extends Battlefield {
     private final Damage damage=new Damage(this);
     private record Action(Player actor,Player.Member member,Move move,int priority){}
     Battle(Player[] seats,Random random,List<Event> events){super(seats,random,events);}
+    Battle(Player[] seats,Random random,Weather.Sky sky){super(seats,random,new ArrayList<>(),sky);}
     List<Matchup> matchups(Player p){
         if(!p.alive()||p.order!=null)return List.of();
         boolean struggle=p.exhausted();

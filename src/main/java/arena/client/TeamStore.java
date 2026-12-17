@@ -12,6 +12,8 @@ import java.util.*;
 /** 本机按昵称保存同行顺序、仓库配招和训练配置，不保存对局消耗。 */
 final class TeamStore {
     final String name;
+    static final int SLOTS=6;
+    final int slot;
     private final Path original,platinum,v2,v2Forms,v21,file;
     private boolean preserve;
     Forms forms=new Forms();
@@ -25,15 +27,48 @@ final class TeamStore {
                 Path.of(System.getProperty("user.home"),".starisles","teams").toString()));
     }
     TeamStore(String name){this(name,directory());}
-    TeamStore(String name,Path base){
+    TeamStore(String name,Path base){this(name,base,0);}
+    private TeamStore(String name,Path base,int slot){
+        if(slot<0||slot>SLOTS)throw new IllegalArgumentException("队位不存在");
         this.name=name;
-        String key=HexFormat.of().formatHex(name.getBytes(StandardCharsets.UTF_8));
+        this.slot=slot;
+        // 昵称不允许 #，因此队位与主队不重名。沿用原有校验、导出和迁移流程。
+        String owner=slot==0?name:name+"#"+slot;
+        String key=HexFormat.of().formatHex(owner.getBytes(StandardCharsets.UTF_8));
         original=base.resolve(key+".team");
         platinum=base.resolve(key+".platinum.team");
         v2=base.resolve(key+".v2.team");
         v2Forms=base.resolve(key+".v2-557.team");
         v21=base.resolve(key+".v2.1-557.team");
         file=base.resolve(key+CURRENT);
+    }
+    TeamStore open(int number)throws IOException{
+        var other=new TeamStore(name,file.getParent(),number);
+        if(number!=0&&Files.notExists(other.file))return null;
+        other.read();
+        return other;
+    }
+    void saveAs(int number,boolean replace)throws IOException{
+        if(number==0||size()==0)throw new IllegalArgumentException("请选择非空队伍和备用队位");
+        var other=new TeamStore(name,file.getParent(),number);
+        other.forms=Forms.decode(forms.encode());
+        other.order.addAll(order);
+        other.sets.putAll(sets);
+        other.inactive.putAll(inactive);
+        other.write(replace);
+    }
+    void removeSlot(int number)throws IOException{
+        if(number==0||number==slot)throw new IllegalArgumentException("不能删除主队或使用中的队伍");
+        Files.delete(new TeamStore(name,file.getParent(),number).file);
+    }
+    static TeamStore collected(String name,String party,String journal){
+        var result=new TeamStore(name);
+        result.forms=Forms.decode(journal);
+        for(var build:Loadout.party(party)){
+            result.apply(build,-1);
+            result.toggle(build.species());
+        }
+        return result;
     }
     // 只在读取本机旧存档时跳过下架的成员。联机和其他未知配置仍严格校验。
     private static final Set<String> RETIRED=Set.of("ram","whale","deer","owl","otter","turtle");
@@ -117,7 +152,8 @@ final class TeamStore {
             preserve=false;
         }catch(IllegalArgumentException e){throw new IOException("队伍文件无效",e);}
     }
-    void write()throws IOException{
+    void write()throws IOException{write(true);}
+    private void write(boolean replace)throws IOException{
         Files.createDirectories(file.getParent());
         var lines=new ArrayList<String>();
         lines.add(encode());
@@ -132,6 +168,7 @@ final class TeamStore {
                 Files.copy(file,file.resolveSibling(file.getFileName()+"."+System.currentTimeMillis()+".bak"));
                 preserve=false;
             }
+            if(!replace){Files.move(temp,file);return;}
             try{Files.move(temp,file,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
             catch(AtomicMoveNotSupportedException e){Files.move(temp,file,StandardCopyOption.REPLACE_EXISTING);}
         }finally{Files.deleteIfExists(temp);}

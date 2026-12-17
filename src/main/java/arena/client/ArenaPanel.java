@@ -91,6 +91,8 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
     private Connection link;
     private long session;
     private PracticeMatch match;
+    // 单独的构筑种子可重现对手阵容，不控制实战或行动随机数。
+    final java.util.Random practiceTeams=new java.util.Random();
     private String traveller;
     Trainer selectedTrainer=Trainer.HILBERT;
     void arrive(String trainer){
@@ -186,7 +188,8 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
         preparing=false;typing=null;clearHits();
     }
     private void backDesk(){
-        if(typing!=null)typing=null;
+        if(slots!=null)slots.back();
+        else if(typing!=null)typing=null;
         else if(confirm)confirm=false;
         else if(formats.visible())formats.close();
         else if(help||climateOpen)help=climateOpen=false;
@@ -231,6 +234,46 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
     private long voteEnds;
     private State state;
     private TeamStore team,personal;
+    private TeamSlots slots;
+    private PracticeMatch.Lineup chosen;
+    void cueSave(){cue("DP_SAVE");}
+    private void openSlots(TeamStore source,boolean collecting){
+        typing=null;noticeEnd=0;
+        TeamStore active=collecting?null:personal!=null?personal:source;
+        slots=new TeamSlots(this,source,active,collecting,loaded->{
+            slots=null;
+            if(loaded!=null){
+                team=loaded;personal=null;saveFailed=false;
+                refreshWarehouse();
+                if(!localWarehouse)send(team.command());
+                note(loaded.slot==0?"已载入主队":"已载入队位 "+loaded.slot+"，修改将自动保存");
+            }
+            clearHits();syncFields();repaint();
+        });
+        syncFields();requestFocusInWindow();
+    }
+    private void offerRival(int x,int y){
+        if(match==null||state.contest().continuing())return;
+        var rival=match.finishedRival();
+        String owner=traveller==null?name.getText().strip():selectedTrainer.label;
+        if(rival!=null)hud.button("收藏电脑队伍",x,y,214,48,false,()->{
+            if(!DesktopPreferences.validName(owner)){note("请在首页设置有效昵称后再练习");return;}
+            openSlots(TeamStore.collected(owner,rival.party(),rival.journal()),true);
+        });
+    }
+    private void useTeam(){
+        if(team.size()==0){note("请先选择队员");return;}
+        writeTeam();
+        if(saveFailed){note("请先确认本机队伍已保存");return;}
+        chosen=new PracticeMatch.Lineup(team.encode(),team.forms.encode());
+        localWarehouse=false;
+        try{
+            startPractice(size,selectedFormat);
+            noticeEnd=0;team=null;
+        }catch(IllegalArgumentException e){
+            localWarehouse=true;chosen=null;bridge=false;note(e.getMessage());syncFields();
+        }
+    }
     private final FormatView formats=new FormatView(this);
     private Format selectedFormat=Format.FREE;
     private long gameEnds;
@@ -380,7 +423,7 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
         long id=session;
         match=new PracticeMatch(players,
                 s->SwingUtilities.invokeLater(()->{if(id==session)update(null,s);}),
-                message->SwingUtilities.invokeLater(()->{if(id==session)note(message);}),fieldTraining,traveller==null?selectedTrainer.label:traveller,f,selectedTrainer);
+                message->SwingUtilities.invokeLater(()->{if(id==session)note(message);}),fieldTraining,traveller==null?selectedTrainer.label:traveller,f,selectedTrainer,practiceTeams.nextLong(),chosen);
         syncFields();
         requestFocusInWindow();
     }
@@ -388,7 +431,7 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
         itemSearch.setVisible(editor!=null&&editor.pickingItem());
         boolean show=state==null && match==null && link==null && !help && !localWarehouse&&!formats.visible();
         name.setVisible(show);host.setVisible(show);port.setVisible(show);code.setVisible(show && join);
-        search.setVisible((localWarehouse||state!=null&&state.phase()==Phase.LOBBY)&&statsId<0&&editor==null&&formView==null&&!help&&!confirm&&!climateOpen&&!formats.visible());
+        search.setVisible(slots==null&&(localWarehouse||state!=null&&state.phase()==Phase.LOBBY)&&statsId<0&&editor==null&&formView==null&&!help&&!confirm&&!climateOpen&&!formats.visible());
     }
     void launchLocal(String nick,int serverPort,int players,String room,Consumer<String> after){
         name.setText(nick);port.setText(""+serverPort);size=players;
@@ -414,7 +457,7 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
         audio.clear();
         if(desktop!=null)audio.music("lobby");
         if(!keepLink&&link!=null)cue("DP_PC_LOGOFF");
-        session++;formats.close();formats.reset();personal=null;
+        session++;formats.close();formats.reset();personal=null;slots=null;chosen=null;
         if(match!=null){match.close();match=null;}
         bridge=false;holdingOK=holdingDetails=false;aim=reserve=-1;hud.reset();
         timer.setDelay(MENU_FRAME_MS);clearHits();
@@ -448,6 +491,7 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
         if(stationMode){
             if(s.phase()!=Phase.LOBBY){preparing=false;typing=null;}
         }
+        if(slots!=null&&(s.phase()!=Phase.LOBBY||s.self().ready()||previous!=null&&s.format()!=previous.format()))slots=null;
         state=s;deadline=incoming.deadline();
         gameEnds=deadline+(s.contest().gameMs()-s.remainingMs())*1_000_000L;
         if(formats.visible()&&(s.phase()!=Phase.LOBBY||previous==null||previous.format()!=s.format()))formats.close();
@@ -588,6 +632,13 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
             else if(state.phase()==Phase.SELECT)formats.selection(state,deadline,this::send,this::askQuit);
             else battle((int)elapsed);
         }
+        if(slots!=null){
+            slots.draw();
+            if(System.nanoTime()<noticeEnd){
+                box(190,10,740,42,CYAN,INK);center(notice,560,31,17,CYAN);
+            }
+            return;
+        }
         if(formView!=null)formView.draw();
         if(editor!=null)editor.draw();
         if(statsId>=0)drawStats();
@@ -614,7 +665,8 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
             button("离开房间",572,380,196,47,PINK,this::leave);
         }
         if(System.nanoTime()<noticeEnd){
-            box(233,12,654,45,PINK,INK);center(notice,560,34,17,PINK);
+            int top=localWarehouse?83:12;
+            box(233,top,654,45,PINK,INK);center(notice,560,top+22,17,PINK);
         }
     }
     private void fieldBox(JTextField f,int x,int y,int w){
@@ -950,6 +1002,8 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
         bold("精灵仓库",29,30,24,GOLD);
         text("训练师   "+team.name,185,30,19,WHITE);
         tab(BACK,"返回首页",952,10,140,39,false,this::leave);
+        fit(selectedFormat.title+"  ·  "+(selectedFormat==Format.FREE?(size==2?"1v1":"2v2"):selectedFormat.roster()),428,30,17,295,DIM);
+        button("用此队练习",741,10,172,39,GOLD,team.size()==0?null:this::useTeam);
         bold("组建同行队伍",46,112,28,INK);
         shade(39,139,769,34,0xffffff,190);
         text("左键编队，右键查看能力值，滚轮翻页。可搜「合众」「梦特」或特性名。",47,156,18,INK);
@@ -1073,10 +1127,10 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
         int count=team.size();
         Format f=state==null?Format.FREE:state.format();
         menuPanel(715,207,381,471);
-        menu(PARTY,735,239);
-        bold("同行队伍",766,239,22,WHITE);
-        if(f==Format.FREE)text(saveFailed?"未保存":"本机已保存",878,239,15,saveFailed?PINK:CYAN);
-        else tab(personal==null?"示例队":"恢复自选",875,219,122,37,personal!=null,ready?null:this::sample);
+        bold(personal!=null?"示例":team.slot==0?"主队":"队 "+team.slot,735,239,21,WHITE);
+        if(!ready)tab("配队存档",795,219,96,37,false,()->openSlots(team,false));
+        if(f==Format.FREE)text(saveFailed?"未保存":"本机已保存",905,239,15,saveFailed?PINK:CYAN);
+        else tab(personal==null?"示例队":"恢复自选",899,219,106,37,personal!=null,ready?null:this::sample);
         bold(count+" / "+(f==Format.FREE?Roster.LIMIT:f.register),1016,239,19,GOLD);
         for(int i=0;i<Roster.LIMIT;i++){
             int y=271+i*50;
@@ -1253,10 +1307,17 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
         }else if(state.contest().continuing()){
             if(!state.contest().confirmed())send("NEXT\t"+state.contest().serial());
         }else if(match==null)send("BACK");
+        else if(chosen!=null){
+            var again=chosen;
+            leave();chosen=again;
+            try{startPractice(size,selectedFormat);}
+            catch(IllegalArgumentException e){leave();note(e.getMessage());}
+        }
         else if(state.format()!=Format.FREE)trial(state.format());
         else practice(state.size());
     }
     private void battleKey(int code){
+        if(slots!=null){if(code==VK_ESCAPE)slots.back();return;}
         boolean ok=code==VK_ENTER||code==VK_SPACE;
         boolean back=code==VK_ESCAPE;
         if(ok){
@@ -1647,6 +1708,7 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
                     fieldTraining!=null?"返回精灵仓库":match==null?"返回备战":"再来一局";
             hud.courtResult(title,text,primary,stadium?"返回星涧驿":"返回主界面",this::finishMatch,
                     match!=null||stationMode?this::exitCourt:null,()->logOpen=true);
+            offerRival(W+inset()-478,592);
         }else{
             hud.courtResult(canReplace()?"选择下一位伙伴":"等待补位",
                     canReplace()?"补位不消耗下一回合的行动。":"正在等待其他训练师选择出战精灵…",
@@ -1685,6 +1747,7 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
                 fit(state.format().title+"    "+score.score()+(score.continuing()?"    "+state.format().series():"    本场结束"),38,566,20,870,TEXT);
             }else text(fieldTraining!=null?"场地练习结束，结草儿换上了"+team.forms.cloak().label+"蓑衣。":match==null?"返回房间后保留阵容，恢复全队生命和招式次数。":"再来一局将恢复全队生命和招式次数。",38,566,20,TEXT);
             hud.button(state.contest().continuing()?(state.contest().confirmed()?"等待其他训练师":"确认下一局"):fieldTraining!=null?"返回精灵仓库":match==null?"全员返回房间":"再来一局",38,605,242,58,true,this::finishMatch);
+            offerRival(532,609);
             if(match!=null||stationMode)hud.button(stadium?"返回星涧驿":"返回主界面",300,605,210,58,false,this::exitCourt);
         }else if(state.phase()==Phase.REPLACE){
             if(canReplace()){

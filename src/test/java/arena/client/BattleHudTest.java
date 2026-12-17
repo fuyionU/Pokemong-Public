@@ -151,8 +151,14 @@ public final class BattleHudTest {
                   (frame.getRGB(752,560)&0xffffff)==BattleHud.PAPER,"单打反黑焦点和白底普通招式");
             for(int slot:new int[]{0,3}){
                 int count=0,y=BattleHud.courtSlot(slot,0,false).y;
+                var effect=get(0).matchups().get(0).moves().get(slot);
+                int expected=slot==0?switch(effect){
+                    case SUPER->0xa6f1a8;case NORMAL->BattleHud.PAPER;default->0xffab93;
+                }:switch(effect){
+                    case SUPER->BattleHud.PINE;case NORMAL->BattleHud.MUTED;default->BattleHud.RUST;
+                };
                 for(int xx=970;xx<1110;xx++)for(int yy=y+35;yy<y+59;yy++)
-                    if((frame.getRGB(xx,yy)&0xffffff)==(slot==0?BattleHud.PAPER:BattleHud.RUST))count++;
+                    if((frame.getRGB(xx,yy)&0xffffff)==expected)count++;
                 check(count>40,"单打相性预览 "+slot);
             }
             return;
@@ -191,6 +197,8 @@ public final class BattleHudTest {
             ArenaPanel p=panels[0]=new ArenaPanel(()->time);
             p.setSize(1120,700);
             if(size==2){
+                // 固定构筑，避免击掌奇袭阻断测试中指定的神速。
+                p.practiceTeams.setSeed(2);
                 click(0,770,447);click(0,221,646);
             }else p.practice(4);
         });
@@ -260,12 +268,29 @@ public final class BattleHudTest {
         });
         waitUntil(s->s.self().active()==2,1);
         finishPlayback(1);
+        // 轮转上场的成员可能在同一回合被集火击倒。先完成强制补位，确保点击的是设置。
+        if(get(0).self().needsReplacement()){
+            SwingUtilities.invokeAndWait(()->press(VK_ENTER));
+            waitUntil(s->s.self().active()!=2&&s.self().current().hp()>0,1);
+        }
+        waitUntil(s->s.phase()==State.Phase.BATTLE&&s.round()>=3,1);
+        finishPlayback(1);
         SwingUtilities.invokeAndWait(()->{
             check(get(0).contest().surrender()==State.Surrender.SOLO,"电脑搭档不参与投票");
             click(0,1050,31);click(0,455,459);
         });
         waitUntil(s->s.phase()==State.Phase.END&&s.winner()==1,1);
         check(get(0).events().stream().anyMatch(e->e.text().contains("投降")),"单人直接投降");
+        if(size==2){
+            finishPlayback(1);
+            SwingUtilities.invokeAndWait(()->{
+                save("rival-result");click(0,720,617);save("rival-save");click(0,860,267);
+            });
+            var store=new TeamStore(panels[0].name.getText());
+            check(store.open(1)!=null&&store.open(1).size()==3&&store.open(0).size()==0,"结算页只另存电脑队");
+            store.removeSlot(1);
+            System.out.println("PASS 练习结算页收藏电脑报名队，保留主队");
+        }
         SwingUtilities.invokeAndWait(()->panels[0].leave());
         System.out.println("PASS "+size+" 人练习赛、按键去重、换图、选招、选目标、记录和换人");
     }

@@ -65,8 +65,12 @@ class Battlefield {
         return Arrays.stream(seats).noneMatch(p->p.team()==team&&p.totalHp()>0);
     }
     final AbilityEffects abilities=new AbilityEffects(this);
-    final BattleWeather weather=new BattleWeather(this);
+    final BattleWeather weather;
     Battlefield(Player[] seats,Random random,List<Event> events){
+        this(seats,random,events,Weather.Sky.CLEAR_SKY);
+    }
+    Battlefield(Player[] seats,Random random,List<Event> events,Weather.Sky sky){
+        weather=new BattleWeather(this,sky);
         this.seats=seats;this.random=random;this.events=events;
         wishes=new Wish[seats.length];sacrifice=new int[seats.length];futures=new Future[seats.length];
     }

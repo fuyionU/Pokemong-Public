@@ -34,6 +34,56 @@ public final class FormatUiTest {
         if(i==0)save("format-select-"+get(0).format());
         click(i,948,628);
     }
+    private static void squads()throws Exception{
+        var team=new TeamStore("练习者");
+        team.toggle(Roster.byDex(25));team.toggle(Roster.byDex(6));team.write();
+        SwingUtilities.invokeAndWait(()->{
+            panels[0].name.setText(team.name);
+            click(0,382,654);click(0,839,237);save("team-slots");
+            check(!panels[0].search.isVisible());
+            click(0,868,266);
+            click(0,1047,293);
+            click(0,839,237);click(0,855,266);save("team-confirm");
+            click(0,386,396);click(0,745,266);
+            check(panels[0].search.isVisible());
+            panels[0].chooseFormat(Format.BW_DOU);
+            click(0,800,32);
+            check(panels[0].search.isVisible()&&!panels[0].waitingForMatch());
+            panels[0].chooseFormat(Format.FREE);
+            save("team-loaded");click(0,800,32);
+        });
+        waitFor(()->get(0)!=null&&get(0).phase()==BATTLE);
+        check(get(0).self().party().size()==2&&team.open(0).size()==1&&team.open(1).size()==2);
+        SwingUtilities.invokeAndWait(()->panels[0].leave());
+        var out=new LinkedBlockingQueue<State>();
+        var errors=new LinkedBlockingQueue<String>();
+        try(var match=new arena.server.PracticeMatch(2,out::add,errors::add,null,team.name,Format.PLATINUM)){
+            for(int i=1;i<=2;i++){
+                State state;
+                do{state=out.poll(6,TimeUnit.SECONDS);check(state!=null);}while(state.phase()!=BATTLE);
+                check(match.finishedRival()==null);
+                match.send("SURRENDER\t"+state.contest().serial()+"\t0\tSOLO");
+                do{state=out.poll(6,TimeUnit.SECONDS);check(state!=null);}while(state.phase()!=END);
+                if(i==1){
+                    check(match.finishedRival()==null&&state.contest().continuing());
+                    match.send("NEXT\t"+state.contest().serial());
+                }
+            }
+            var rival=match.finishedRival();
+            check(rival!=null&&errors.isEmpty());
+            var collected=TeamStore.collected(team.name,rival.party(),rival.journal());
+            collected.saveAs(6,false);
+            check(team.open(6).size()==6&&team.open(6).encode().equals(rival.party()));
+        }
+        var partners=Loadout.encodeParty(ExampleTeams.forSeat(Format.PARTNERS,2));
+        out.clear();
+        try(var match=new arena.server.PracticeMatch(4,out::add,errors::add,null,team.name,
+                Format.PARTNERS,Trainer.HILBERT,1L,new arena.server.PracticeMatch.Lineup(partners,new Forms().encode()))){
+            var first=out.poll(6,TimeUnit.SECONDS);
+            check(first!=null&&first.phase()==SELECT&&match.finishedRival()==null&&errors.isEmpty());
+        }
+        System.out.println("PASS 配队存档界面、取消覆盖、带队实战、打完系列赛才可收藏电脑报名队");
+    }
     private static void practice()throws Exception{
         SwingUtilities.invokeAndWait(()->{
             click(0,835,375);
@@ -155,5 +205,10 @@ public final class FormatUiTest {
             SwingUtilities.invokeAndWait(()->{for(var p:panels)p.leave();});
         }
         try(var files=java.nio.file.Files.list(saves)){check(files.findAny().isEmpty());}
+        try{squads();}
+        finally{
+            try(var files=java.nio.file.Files.list(saves)){for(var f:files.toList())java.nio.file.Files.delete(f);}
+            java.nio.file.Files.delete(saves);
+        }
     }
 }

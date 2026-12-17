@@ -170,6 +170,7 @@ final class Station {
         final List<Guest> passengers=new ArrayList<>();
         Room room;
         Player bot;
+        Format soloRoster;
         long botTick,dispatch;
         boolean sealed;
 
@@ -197,7 +198,7 @@ final class Station {
                 }else g.player.reset();
                 room.join(g.player);
             }
-            bot=null;
+            bot=null;soloRoster=null;
             if(passengers.size()<seats){
                 var rivals=Trainer.RIVALS;
                 var npc=rivals.get(room.random.nextInt(rivals.size()));
@@ -211,6 +212,14 @@ final class Station {
         void configureBot(){
             if(bot==null)return;
             Format format=room.series.format;
+            if(room.trainers.length==2){
+                // 单人专列与独立练习共享构筑。即使玩家改队或重新准备，也不针对报名表重抽。
+                if(soloRoster==format)return;
+                var team=PracticeMatch.opponent(format,java.util.concurrent.ThreadLocalRandom.current());
+                Tactics.register(bot,team);
+                soloRoster=format;
+                return;
+            }
             if(format==Format.FREE){
                 bot.configure("");
                 for(int dex:new int[]{59,359,350})bot.edit("PICK",Roster.byDex(dex));

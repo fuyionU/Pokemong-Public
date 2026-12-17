@@ -84,6 +84,12 @@ with ZipFile(jar) as game:
     assert b'Implementation-Version: 2.3' in manifest and b'Main-Class: arena.client.ClientMain' in manifest
     assert b'Implementation-Build: 732' in manifest
     assert len(game.read('roster.tsv').decode().splitlines()) == 733
+    model = game.read('arena-intent.bin')
+    assert model[:8] == b'ARINT001' and len(model) == 8 + (5_000_000 + 507) * 4
+    for component in ('IntentNetwork', 'Search', 'Scout', 'TeamBuilder', 'SetPlanner'):
+        assert game.getinfo('arena/server/' + component + '.class').file_size > 0
+    for table in ('arena-builder.txt', 'arena-value.txt', 'arena-human.txt', 'arena-teams.txt', 'arena-sets.txt', 'arena-usage.tsv'):
+        assert game.getinfo(table).file_size > 0
     for row in (root/'tools/data/unova/item-icons.tsv').read_text(encoding='utf8').splitlines():
         if row.startswith('#'):continue
         index,_,expected,_=row.split('\t')

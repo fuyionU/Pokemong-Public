@@ -25,6 +25,38 @@ public final class StationTest {
         reject(()->issue(s,g,"POS NaN .05 0 0"));
         issue(s,g,"POS 0 .05 1.3 0");
     }
+    private static void soloTraining(){
+        for(var f:List.of(Format.FREE,Format.DPP,Format.BW_OU,Format.VGC13)){
+            var time=new AtomicLong(100);
+            var station=new Station("12345",time::get);
+            var views=new ArrayList<State>();
+            var p=station.join("hilbert",s->{if(s.startsWith("STATE"))views.add(State.decode(s));});
+            platform(station,p);issue(station,p,"BOARD");
+            time.addAndGet(SECONDS.toNanos(10));desk(station,p);
+            if(f!=Format.FREE)issue(station,p,"FORMAT "+f);
+            var party=ExampleTeams.forSeat(f==Format.FREE?Format.PLATINUM:f,0);
+            issue(station,p,"TEAM "+Loadout.encodeParty(party));
+            issue(station,p,"READY 1");
+            var view=views.get(views.size()-1);
+            if(f.select()){
+                require(view.phase()==State.Phase.SELECT&&view.at(1).party().size()==6);
+                if(f==Format.BW_OU)require(view.at(1).party().stream().noneMatch(m->m.pet().dex()==612));
+                issue(station,p,"SELECT 1 "+(f.pick==4?"0,1,2,3":"0,1,2,3,4,5"));
+                station.tick(time.addAndGet(SECONDS.toNanos(1)));
+            }
+            view=views.get(views.size()-1);
+            require(view.phase()==State.Phase.BATTLE&&view.round()==1);
+            if(f==Format.FREE)require(view.at(1).remaining()==3&&view.at(1).pet().dex()!=59);
+            for(int i=0;i<(f.vgc()?2:1);i++){
+                var actor=views.get(views.size()-1).self();
+                int target=actor.current().moves().get(0).ally()?actor.seat():1;
+                issue(station,p,(f==Format.FREE?"":"PLAY 1 "+actor.seat()+" ")+"ACT 1 0 "+target);
+            }
+            for(int i=0;i<2;i++)station.tick(time.addAndGet(SECONDS.toNanos(1)));
+            require(views.stream().anyMatch(v->v.round()>1||v.phase()==State.Phase.REPLACE));
+        }
+        System.out.println("PASS 单人专列自由、白金、黑白单打及双控的电脑构筑、选出与首回合");
+    }
     private static void timing(){
         var time=new AtomicLong(100);
         var s=new Station("12345",time::get);
@@ -228,7 +260,7 @@ public final class StationTest {
         throw new AssertionError("未进入 "+phase);
     }
     public static void main(String[] args)throws Exception{
-        timing();boardingOrder();waiting();drop();pairing();
+        soloTraining();timing();boardingOrder();waiting();drop();pairing();
         try(var server=new ServerMain(InetAddress.getByName("127.0.0.1"),0)){
             new Thread(()->{try{server.serve();}catch(IOException e){throw new UncheckedIOException(e);}}).start();
             int port=server.port();

@@ -13,6 +13,7 @@ final class BattleWeather {
     private final Battlefield field;
     private Sky sky=Sky.CLEAR_SKY;
     BattleWeather(Battlefield field){this.field=field;}
+    BattleWeather(Battlefield field,Sky initial){this.field=field;sky=initial;}
     Sky snapshot(){return sky;}
     Weather effective(){return sky.effective();}
 

@@ -18,7 +18,15 @@ public final class PracticeMatch implements AutoCloseable {
         return thread;
     });
     private final Room room;
-    private State snapshot;
+    private static final PositionValue VALUE=PositionValue.load();
+    private volatile State snapshot;
+    public record Lineup(String party,String journal){}
+    private Lineup rival;
+    /** 只在单人对练的整个系列赛结束后提供电脑报名表。 */
+    public Lineup finishedRival(){
+        var last=snapshot;
+        return last!=null&&last.phase()==State.Phase.END&&!last.contest().continuing()?rival:null;
+    }
     private final Consumer<String> errors;
 
     public record FieldTraining(Loadout burmy,String journal,Forms.Terrain terrain){
@@ -41,6 +49,27 @@ public final class PracticeMatch implements AutoCloseable {
     }
     public PracticeMatch(int players,Consumer<State> output,Consumer<String> errors,FieldTraining training,
                          String trainer,Format format,Trainer avatar){
+        this(players,output,errors,training,trainer,format,avatar,ThreadLocalRandom.current().nextLong());
+    }
+    public PracticeMatch(int players,Consumer<State> output,Consumer<String> errors,FieldTraining training,
+                         String trainer,Format format,Trainer avatar,long teamSeed){
+        this(players,output,errors,training,trainer,format,avatar,teamSeed,null);
+    }
+    public PracticeMatch(int players,Consumer<State> output,Consumer<String> errors,FieldTraining training,
+                         String trainer,Format format,Trainer avatar,long teamSeed,Lineup chosen){
+        Player human=new Player(trainer,packet->{
+            snapshot=State.decode(packet);
+            if(snapshot.phase()!=State.Phase.LOBBY)output.accept(snapshot);
+        });
+        if(chosen!=null){
+            if(training!=null)throw new IllegalArgumentException("场地练习使用指定队伍");
+            var party=Loadout.party(chosen.party());
+            if(party.isEmpty()||format!=Format.FREE&&party.size()!=format.register)
+                throw new IllegalArgumentException("请按当前赛制组队 · "+format.roster());
+            String issue=format.check(party);
+            if(!issue.isEmpty())throw new IllegalArgumentException(issue);
+            human.configure(chosen.party(),Forms.decode(chosen.journal()),java.time.LocalDateTime.now());
+        }
         if(!Trainer.PLAYERS.contains(avatar))throw new IllegalArgumentException("请先选择玩家角色");
         if(!format.fits(players))throw new IllegalArgumentException("练习人数不符");
         if(training!=null&&players!=2)throw new IllegalArgumentException("场地练习仅限单打");
@@ -48,6 +77,12 @@ public final class PracticeMatch implements AutoCloseable {
         room.series.format=format;
         this.errors=errors;
         game.execute(()->{
+            // 电脑对手的构筑只依赖赛制和独立随机数。
+            var rng=new java.util.Random(teamSeed);
+            var opponent=training!=null||format==Format.FREE&&players==4?
+                    java.util.List.<Loadout>of():opponent(format,rng);
+            if(players==2&&!opponent.isEmpty())
+                rival=new Lineup(Loadout.encodeParty(opponent),Tactics.formsFor(opponent).encode());
             int[][] teams={{448,131,196,212,6,405},{59,359,350},{395,94},{282,389}};
             var npcs=new java.util.ArrayList<>(Trainer.RIVALS);
             java.util.Collections.shuffle(npcs);
@@ -56,14 +91,28 @@ public final class PracticeMatch implements AutoCloseable {
             for(int i=0;i<players;i++){
                 String name=i==0?trainer:cast[i].label;
                 if(i!=0&&name.equalsIgnoreCase(trainer))name="搭档"+name;
-                Player p=new Player(name,i==0?packet->{
-                    snapshot=State.decode(packet);
-                    if(snapshot.phase()!=State.Phase.LOBBY)output.accept(snapshot);
-                }:packet->{});
+                Player p=i==0?human:new Player(name,packet->{});
                 p.trainer=cast[i];
                 p.computer=i!=0;
                 room.join(p);
-                if(format!=Format.FREE)p.configure(Loadout.encodeParty(ExampleTeams.forSeat(format,i)));
+                if(i==0&&chosen!=null){
+                    // 自选队已在启动前通过校验。搭档从两份示例名单中避开重复编号。
+                    room.command(p,new String[]{"READY","1"});
+                    continue;
+                }
+                if(i==2&&chosen!=null&&format.multi()){
+                    var members=java.util.stream.Stream.of(2,0)
+                            .flatMap(seat->ExampleTeams.forSeat(format,seat).stream())
+                            .filter(b->human.party.stream().noneMatch(m->Roster.get(m.species).dex()==Roster.get(b.species()).dex()))
+                            .limit(format.register).toList();
+                    p.configure(Loadout.encodeParty(members));
+                }else if(format.multi()&&i%2==1){
+                    // 四人练习的两位对手从同一组合各带一半。两位首发分属不同场位。
+                    var part=new java.util.ArrayList<Loadout>();
+                    for(int j=i/2;part.size()<format.register;j+=2)part.add(opponent.get(j));
+                    Tactics.register(p,part);
+                }else if(i==1&&!opponent.isEmpty())Tactics.register(p,opponent);
+                else if(format!=Format.FREE)p.configure(Loadout.encodeParty(ExampleTeams.forSeat(format,i)));
                 else if(training==null)for(int dex:teams[i])p.edit("PICK",Roster.byDex(dex));
                 else if(i==0)room.command(p,new String[]{"TEAM",training.burmy.encode(),training.journal});
                 else p.edit("PICK",Roster.byDex(129));
@@ -75,6 +124,10 @@ public final class PracticeMatch implements AutoCloseable {
             catch(IllegalArgumentException e){errors.accept(e.getMessage());}
         },250,280,TimeUnit.MILLISECONDS);
     }
+    static java.util.List<Loadout> opponent(Format format,java.util.Random rng){
+        if(format==Format.FREE)return TeamBuilder.build(Format.GBU,rng).subList(0,3);
+        return TeamBuilder.build(format.multi()?Format.VGC11:format,rng);
+    }
     private void tick(){
         room.expire(System.nanoTime());
         if(snapshot==null)return;
@@ -83,8 +136,8 @@ public final class PracticeMatch implements AutoCloseable {
             for(var t:room.trainers)if(!t.ready)room.command(t,new String[]{"READY","1"});
             return;
         }
-        Player user=room.focus(room.trainers[0]);
-        if(phase==State.Phase.BATTLE&&user.alive()&&user.order==null)return;
+        // 只依据界面快照的锁定标记排定提交时间。决策视图在进入回合时已冻结。
+        if(phase==State.Phase.BATTLE&&snapshot.self().alive()&&!snapshot.self().locked())return;
         for(int i=1;i<room.trainers.length;i++)if(automate(room,room.trainers[i]))return;
     }
 
@@ -98,11 +151,9 @@ public final class PracticeMatch implements AutoCloseable {
         }
         if(phase==State.Phase.SELECT){
             if(room.series.locked(owner))return false;
-            var picks=new java.util.ArrayList<Integer>();
-            for(int j=0;j<owner.count();j++)picks.add(j);
-            if(room.series.game>1)java.util.Collections.shuffle(picks,room.random);
-            String choice=picks.stream().limit(room.series.format.pick).map(String::valueOf)
-                    .collect(java.util.stream.Collectors.joining(","));
+            var party=owner.party.stream().map(m->m.build).toList();
+            var picks=Strategy.select(room.series.format,party,room.scout(owner),room.scout(owner).random);
+            String choice=picks.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
             room.command(owner,new String[]{"SELECT",""+room.series.serial,choice});
             return true;
         }
@@ -110,26 +161,26 @@ public final class PracticeMatch implements AutoCloseable {
         if(p.order!=null)return false;
         String turn=""+room.round();
         if(phase==State.Phase.REPLACE&&p.needsReplacement()){
-            var target=p.reserves().stream().filter(v->p.partner==null||v!=p.partner.claimed()).findFirst();
-            if(target.isEmpty())return false;
-            submit(room,owner,p,"REPLACE",turn,""+p.active,""+target.get());
+            var view=room.forecast(owner);
+            int target=Strategy.reserve(view.seats[p.slot],view);
+            if(target<0)return false;
+            submit(room,owner,p,"REPLACE",turn,""+p.active,""+target);
             return true;
         }
         if(phase!=State.Phase.BATTLE||!p.alive())return false;
-        var enemies=java.util.Arrays.stream(room.seats).filter(u->u.team()!=p.team()&&u.alive()).toList();
-        if(enemies.isEmpty())return false;
-        int target=enemies.get(room.random.nextInt(enemies.size())).slot;
-        var order=p.automatic(target);
-        int count=p.current().moves.size();
-        for(int j=0;j<count;j++){
-            int index=(room.round()+p.slot+j)%count;
-            if(!p.usable(index))continue;
-            var m=p.current().moves.get(index);
-            if(!m.canTarget(false,false)&&!m.canTarget(true,true))continue;
-            order=new Player.Order(index,m.ally()?p.slot:target);
-            break;
+        var scout=room.scout(owner);
+        var order=scout.pending;
+        scout.pending=null;
+        if(order==null||scout.pendingRound!=room.round()||p==owner){
+            var plan=Search.plan(room.forecast(owner),owner.slot,scout,scout.random,VALUE);
+            order=plan[p.slot];
+            if(p==owner&&owner.partner!=null){
+                scout.pending=plan[owner.partner.slot];scout.pendingRound=room.round();
+            }
         }
-        submit(room,owner,p,"ACT",turn,""+order.move(),""+order.target());
+        if(order.switching())submit(room,owner,p,"SWAP",turn,""+order.target());
+        else if(order.reserve()>=0)submit(room,owner,p,"ACT",turn,""+order.move(),""+order.target(),""+order.reserve());
+        else submit(room,owner,p,"ACT",turn,""+order.move(),""+order.target());
         return true;
     }
     private static void submit(Room room,Player trainer,Player p,String... action){
