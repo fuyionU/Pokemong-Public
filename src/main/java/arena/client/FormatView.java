@@ -168,6 +168,10 @@ final class FormatView {
         ui.menuPanel(32,10,1056,62);
         ui.bold(f.title,48,43,28,GOLD);
         ui.text(s.contest().score(),342,43,20,WHITE);
+        // 只显示服务器确认的电脑锁定状态，不公开选出的成员和顺序。
+        var computers=s.units().stream().filter(u->!Trainer.PLAYERS.contains(u.trainer())).toList();
+        if(!computers.isEmpty()&&computers.stream().allMatch(Unit::locked))
+            ui.center("电脑已锁定",633,43,18,GOLD);
         ui.bold("选出倒计时  "+Math.max(0,(deadline-System.nanoTime()+999999999)/1000000000)+" s",730,43,19,CYAN);
         ui.tab("离开",986,23,99,40,false,quit);
         ui.menuPanel(32,85,1056,186);

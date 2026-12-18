@@ -195,6 +195,7 @@ final class Damage {
             b.futures[t.slot]=new Battlefield.Future(b.round+2,p.slot,dmg,id,delayed,p.breaksAbility());
             b.note(p,"预见了两回合后的攻击。");return true;
         }
+        if(b.abilities.telepathy(p,t,p.breaksAbility()))return false;
         if(id==138&&t.current().sleep==0||id==364&&!t.protectedTurn||id==255&&p.v.stock==0
                 ||missingItem(p,id)){b.fail(p);return false;}
         if(id==364||id==467)t.protectedTurn=false;

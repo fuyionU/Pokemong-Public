@@ -84,6 +84,8 @@ final class Strategy {
             var m=stuck?Roster.STRUGGLE:p.current().moves.get(i);
             int replacement=Battle.pivot(m.id())||p.item()==HeldItem.EJECT_BUTTON?reserve:-1;
             for(var q:b.seats){
+                // 伤害评分按打击对手计算，不能把打伤同伴也当成收益。
+                if(m.category()!=Category.STATUS&&p.team()==q.team())continue;
                 if(!q.alive()||!m.canTarget(p==q,p.team()==q.team())&&
                     !(m.id()==270&&p==q&&!b.hasPartner(p)))continue;
                 double v=score(b,p,q,m,threats);

@@ -50,7 +50,9 @@ final class MoveDetails {
         }
         if(m.ally())return "自身";
         if(!pair)return "单体";
-        return m.canTarget(false,true)?"指定单体":"敌方单体";
+        if(m.randomOpponent())return "随机对手";
+        if(m.retaliates())return "自动反击";
+        return m.canTarget(false,true)&&s.at(s.me()^2).alive()?"指定单体":"敌方单体";
     }
     static String battleEffect(Move m){
         // 范围另有常驻标签，避免把“敌方全体”写进会波及队友的效果或翻页后丢失范围。
@@ -73,6 +75,7 @@ final class MoveDetails {
         if(m.id()==156)return "回满 HP，治愈异常并睡眠 2 回合。满 HP 时失败。";
         if(m.id()==74)return "白金特攻升 1 级。黑白攻击和特攻各升 1 级，大晴天各升 2 级。";
         if(m.id()==228)return "对手普通换人或用折返类招式离场时，提前追击，威力翻倍。";
+        if(m.id()==507)return "第一回合带目标升空，第二回合摔下。对队友使用会失败。";
         if(m.id()==371)return "后于目标行动时威力翻倍。对手本回合换入时，仅白金规则翻倍。";
         if(m.id()==419)return "本回合受到目标的攻击伤害后，威力翻倍。";
         if(switch(m.id()){case 20,35,83,128,250,328,463 -> true;default -> false;})

@@ -125,7 +125,13 @@ func run():
 	check(game.journey.desk.has_met("bianca") and game.journey.desk.has_met("hilda"),"reception")
 	game.title.hide()
 	game.enter_lobby()
-	check(not game.departure.playing and game.foot.is_equal_approx(pos),"resume safe spot outside the gallery")
+	var trip=game.saves.trips.hilda
+	check(Nav.support(Vector2(trip.x,trip.z)).is_equal_approx(pos),"gallery preserves the safe checkpoint")
+	check(game.departure.playing and game.foot==game.departure.path(0.) and not game.player.visible,"saved trainer starts inside after restart")
+	game.departure.advance(4.8)
+	check(game.player.visible and game.departure.playing,"saved trainer walks through the door")
+	game.departure.advance(game.departure.END)
+	check(not game.departure.playing and game.foot==Nav.SPAWN,"saved trainer ends outside the bakery")
 	check(game.clock.label()=="12:30" and game.clock.days==7 and game.clock.paused and game.clock.rate_index==1,"resume time")
 	chat=game.hud.chat
 	chat.begin("elesa","hilda")
@@ -145,6 +151,14 @@ func run():
 	game.saves.save()
 	check(game.saves.trips.hilbert.z==game.journey.start_foot.z,"station checkpoint during battle")
 	game.journey.mode=game.journey.Mode.WALK
+	game.foot=game.journey.start_foot
+	game.return_to_title()
+	game.title.hide()
+	tap(KEY_ENTER)
+	check(game.departure.playing and game.departure.elapsed==0.,"reselecting a trainer replays the departure")
+	game.departure.advance(.65)
+	tap(KEY_SPACE)
+	check(not game.departure.playing and game.foot==Nav.SPAWN,"skipping also ends outside, away from the station")
 	game.return_to_title()
 	check(game.saves.export_zip(file),"portable export")
 	game.set_fullscreen(false)

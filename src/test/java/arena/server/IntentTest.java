@@ -35,12 +35,10 @@ public final class IntentTest {
             for(int i=0;i<2;i++){
                 var p=new Player("P"+i,x->{});p.computer=true;
                 room.join(p);Tactics.register(p,TeamBuilder.build(f,rng));
-                room.command(p,new String[]{"READY","1"});room.scout(p).random.setSeed(2701+i);
+                room.scout(p).random.setSeed(2701+i);
+                room.command(p,new String[]{"READY","1"});
             }
-            if(f.select())for(var p:room.trainers){
-                room.scout(p).random.setSeed(2701+p.slot);
-                PracticeMatch.automate(room,p);
-            }
+            check(room.phase()==State.Phase.BATTLE&&room.round()==1,"全电脑房应直接开始首回合");
             var observer=room.trainers[1];var rival=room.trainers[0];
             var board=room.forecast(observer);
             var memory=room.scout(observer);

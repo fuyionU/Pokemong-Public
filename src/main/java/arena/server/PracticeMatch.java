@@ -149,14 +149,8 @@ public final class PracticeMatch implements AutoCloseable {
             room.command(owner,new String[]{"NEXT",""+room.series.serial});
             return true;
         }
-        if(phase==State.Phase.SELECT){
-            if(room.series.locked(owner))return false;
-            var party=owner.party.stream().map(m->m.build).toList();
-            var picks=Strategy.select(room.series.format,party,room.scout(owner),room.scout(owner).random);
-            String choice=picks.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(","));
-            room.command(owner,new String[]{"SELECT",""+room.series.serial,choice});
-            return true;
-        }
+        // 选出在 Room.beginGame 中已经锁定，定时任务不再参与。
+        if(phase==State.Phase.SELECT)return false;
         Player p=room.focus(owner);
         if(p.order!=null)return false;
         String turn=""+room.round();

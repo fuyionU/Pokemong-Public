@@ -180,6 +180,13 @@ public final class HiddenAbilityTest {
         check(b.seats[2].current().status.isEmpty(),"治愈之心");
         setup(base(235).put(0,222),base(143),hidden(202),base(25));use(222);
         check(b.seats[2].current().hp==b.seats[2].maxHp()&&t.current().hp<t.maxHp(),"心灵感应");
+        setup(base(235).put(0,33),base(143),hidden(202),base(25));
+        var mate=b.seats[2];
+        a.order=new Player.Order(0,2);b.play(List.of(a),1);
+        check(mate.current().hp==mate.maxHp()&&t.current().hp==t.maxHp()
+                &&b.events.stream().anyMatch(e->e.text().contains("心灵感应")),"心灵感应也能避开指定的单体攻击");
+        a.v.ability=104;a.order=new Player.Order(0,2);b.play(List.of(a),2);
+        check(mate.current().hp<mate.maxHp(),"破格无视同伴的心灵感应");
         setup(base(235),base(143),base(25),hidden(35));hit(33);int guarded=t.maxHp()-t.current().hp;
         b.seats[3].v.suppressed=true;t.current().hp=t.maxHp();hit(33);
         check(guarded<t.maxHp()-t.current().hp,"友情防守");

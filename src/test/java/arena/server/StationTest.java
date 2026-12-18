@@ -40,9 +40,11 @@ public final class StationTest {
             var view=views.get(views.size()-1);
             if(f.select()){
                 require(view.phase()==State.Phase.SELECT&&view.at(1).party().size()==6);
+                require(!view.self().locked()&&view.at(1).locked());
+                require(views.stream().filter(s->s.phase()==State.Phase.SELECT).allMatch(s->s.at(1).locked()));
                 if(f==Format.BW_OU)require(view.at(1).party().stream().noneMatch(m->m.pet().dex()==612));
                 issue(station,p,"SELECT 1 "+(f.pick==4?"0,1,2,3":"0,1,2,3,4,5"));
-                station.tick(time.addAndGet(SECONDS.toNanos(1)));
+                // 不需要等下一次 station.tick，玩家确认后就能开战。
             }
             view=views.get(views.size()-1);
             require(view.phase()==State.Phase.BATTLE&&view.round()==1);

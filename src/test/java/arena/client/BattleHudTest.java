@@ -85,6 +85,10 @@ public final class BattleHudTest {
             check(MoveDetails.partnerInRange(s,Roster.move(222))==(seats==4),"震级范围");
             check(MoveDetails.scope(state,Roster.move(240)).equals("全场")&&
                   MoveDetails.scope(state,Roster.move(270)).equals(seats==4?"队友":"无队友"),"场地与辅助范围");
+            check(MoveDetails.scope(state,Roster.move(85)).equals(seats==4?"指定单体":"单体")
+                    &&!MoveDetails.partnerInRange(state,Roster.move(85)),"手选同伴不能显示群攻预警");
+            if(seats==4)check(MoveDetails.scope(state,Roster.move(200)).equals("随机对手")
+                    &&MoveDetails.scope(state,Roster.move(68)).equals("自动反击"),"自动目标提示");
             p.update(null,state);
             press(VK_2);
             var first=render(p);
@@ -241,6 +245,11 @@ public final class BattleHudTest {
                 var frame=render(p);
                 check(labelPixels(frame,1,10,127,CanvasPanel.GOLD)==0&&labelPixels(frame,1,131,248,CanvasPanel.GOLD)>100,
                         "效果框应跟随键盘切换到第二个对手");
+                press(VK_RIGHT);
+                save("practice-target-ally");
+                frame=render(p);
+                check(labelPixels(frame,1,10,248,CanvasPanel.GOLD)==0,"选中同伴时不应高亮对手的相性");
+                press(VK_LEFT);
             }
             press(VK_ENTER);
         });

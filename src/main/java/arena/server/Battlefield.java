@@ -536,6 +536,7 @@ class Battlefield {
         if(magic>0&&--magic==0)for(var seat:seats)seat.v.magicRoom=false;
     }
     private void delayedHit(Player p,Future f){
+        if(abilities.telepathy(seats[f.from],p,f.breaksAbility))return;
         String name=Roster.move(f.move).name();
         int percent=f.type==null?100:percent(seats[f.from],p,f.type);
         int a=f.breaksAbility?0:p.ability();

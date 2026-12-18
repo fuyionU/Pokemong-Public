@@ -1377,7 +1377,7 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
             else if(code==VK_V)hud.ribbon.next();
             else if(ok)confirmTarget();
             else if(direction!=0){
-                if(aim>=0)aim=cycle(aim,direction,state.size(),i->target(state.at(i)));
+                if(aim>=0)aim=cycleTarget(direction);
                 else select(cycle(move,direction,4,this::usable));
             }
         }
@@ -1386,7 +1386,14 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
     private void confirmTarget(){
         if(!canAct())return;
         if(aim>=0&&target(state.at(aim)))submit(state.round(),move,aim);
-        else aim=cycle(-1,1,state.size(),i->target(state.at(i)));
+        else aim=cycleTarget(1);
+    }
+    private int cycleTarget(int direction){
+        // 两个对手从左到右排在前面，避免第二席直接连按确认时误伤队友。
+        int me=state.me(),foe=1-me%2;
+        var order=state.size()==4?List.of(foe,foe+2,me,me^2):List.of(foe,me);
+        int next=cycle(order.indexOf(aim),direction,order.size(),i->target(state.at(order.get(i))));
+        return next<0?-1:order.get(next);
     }
     private void quitDialog(){
         String detail=fieldTraining!=null?"提前离开不会更换蓑衣。":stationMode?"本局将退场，返回星涧驿站台。":
@@ -1680,7 +1687,14 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
         return highlighted;
     }
     private String prompt(Move m){
-        if(aim>=0)return "确认目标  "+Roster.seat(aim)+" "+state.at(aim).pet().shortName();
+        if(aim>=0){
+            if(m.randomOpponent())return "确认随机攻击一名对手";
+            if(m.retaliates())return "确认使用，自动判定反击目标";
+            if(m.id()==507&&aim==(state.me()^2))return "对队友使用会失败";
+            return (aim==(state.me()^2)?"确认队友  ":"确认目标  ")+Roster.seat(aim)+" "+state.at(aim).pet().shortName();
+        }
+        if(m.randomOpponent())return "点击任一对手，随机攻击一名对手";
+        if(m.retaliates())return "点击任一对手，自动判定反击目标";
         if(MoveDetails.partnerInRange(state,m))return "点击对手，范围也覆盖己方另一席";
         return switch(m.id()){
             case 100->"训练师对战中必定失败";
@@ -1688,7 +1702,8 @@ final class ArenaPanel extends BattleCanvas implements Connection.View {
             case 367->"点击自己或队友";
             case 174->"点击亮起的目标";
             case 144->"点击要复制的对手";
-            default->m.canTarget(false,true)&&m.canTarget(false,false)?"点击队友或对手":
+            case 507->"点击对手，对队友使用会失败";
+            default->m.canTarget(false,true)&&m.canTarget(false,false)&&!noPartner()?"点击对手或队友":
                     m.ally()?"点击自己使用":m.area()?"点击任一对手攻击全体":"点击对手发动攻击";
         };
     }

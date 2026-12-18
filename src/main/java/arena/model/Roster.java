@@ -44,11 +44,20 @@ public final class Roster {
         public boolean includesPartner(Format format) {
             return switch(id){
                 case 222,298,485 -> true;
-                case 57,89,120,153,435,436,482,523 -> format!=Format.FREE;
+                case 57,89,120,153,435,436,482,523,545 -> format!=Format.FREE;
                 default -> false;
             };
         }
+        public boolean randomOpponent() {
+            return switch(id){case 37,80,165,200,253 -> true; default -> false;};
+        }
+        public boolean retaliates() {
+            return switch(id){case 68,117,243,368 -> true; default -> false;};
+        }
         public boolean canTarget(boolean sameSeat, boolean sameTeam) {
+            // 范围、随机和反击招式仍用对手席位确认，实际受击者在行动时确定。
+            if(category!=Category.STATUS)
+                return !sameSeat&&(!sameTeam||!area()&&!randomOpponent()&&!retaliates());
             if(id==270)return sameTeam&&!sameSeat;
             if(id==470||id==471||id==493||id==494||id==495||id==505||id==516)return !sameSeat;
             if(id==272||id==285||id==380||id==388)return !sameSeat;
@@ -166,7 +175,7 @@ public final class Roster {
         Effect effect = switch (id) {
             case 13,51,57,59,75,89,120,129,145,153,157,181,196,239,257,284,304,314,323,330,435,436 -> Effect.SWEEP;
             case 71,72,138,141,202,409 -> Effect.DRAIN;
-            case 222,482,485,510,522,523,527,547,549,555 -> Effect.SWEEP;
+            case 222,482,485,510,522,523,527,545,547,549,555 -> Effect.SWEEP;
             case 532 -> Effect.DRAIN;
             case 470,471,477,487,493,494,495,505,516 -> Effect.DEBUFF;
             case 18,28,46,48,50,73,102,108,109,134,148,166,169,170,171,174,180,186,191,193,

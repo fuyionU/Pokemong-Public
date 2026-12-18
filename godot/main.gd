@@ -84,7 +84,11 @@ func _ready():
 	if "classic" in args: lights.set_source(false)
 	if "blender" in args: lights.set_source(true)
 	update_scene()
-	if show_title and not review:open_title()
+	# Direct play can skip the title, but still uses the same trainer entrance.
+	if not review and (show_title or saves.active):
+		departure=Departure.new()
+		departure.setup(self)
+		if show_title:open_title()
 	if review:
 		capturing=true
 		if args[0]!="smoke":
@@ -99,8 +103,6 @@ func _ready():
 func open_title() -> void:
 	# Running starbrook.tscn directly skips the title at startup.
 	if not title:
-		departure=Departure.new()
-		departure.setup(self)
 		title=Title.new()
 		add_child(title)
 		move_child(title,hud.get_index())
@@ -131,8 +133,8 @@ func enter_lobby() -> void:
 	sound.one("dp_decide")
 	player.choose_trainer(Cast.PLAYERS.keys()[hud.selection])
 	hud.trainer=player.key
-	var resume:=saves.resume(player.key)
-	if departure and not resume:
+	saves.select_trainer(player.key)
+	if departure:
 		departure.begin()
 		return
 	hud.started=seconds

@@ -174,9 +174,13 @@ final class Battle extends Battlefield {
         if(id==270)t=active().filter(q->q!=p&&q.team()==p.team()).findFirst().orElse(p);
         else if(id==367&&(!t.alive()||p.team()!=t.team()))t=p;
         else if(m.ally()&&id!=367||id==174&&!p.has(GHOST))t=p;
-        else if(!t.alive()||!m.canTarget(t==p,t.team()==p.team()))t=enemy(p);
+        else if(!t.alive()&&t!=p&&t.team()==p.team()&&m.category()!=Category.STATUS&&m.canTarget(false,true)){
+            // 同伴换人时攻击该位置的新成员，空位则不能改打对手。
+            v.carried=null;note(p,"选定的队友已离场，招式失败了。");return;
+        }else if(!t.alive()||!m.canTarget(t==p,t.team()==p.team()))t=enemy(p);
         if(t==null&&id!=117){v.carried=null;return;}
-        if(!pursuit&&t!=null&&side(t).swapped&&t!=p&&!m.area()&&hasPartner(t))t=seats[t.slot^2];
+        boolean swapped=!pursuit&&t!=null&&side(t).swapped&&t!=p&&!m.area()&&hasPartner(t);
+        if(swapped)t=seats[t.slot^2];
         if(!returning&&m!=Roster.STRUGGLE){
             if(p.current().pp[slot]==0){fail(p);return;}
             if(t!=null&&!pursuit)t=abilities.redirect(p,t,m,damage.attackType(p,m));
@@ -189,6 +193,9 @@ final class Battle extends Battlefield {
         v.lastMove=id;v.used.add(id);
         int previous=lastMove;
         lastMove=id;
+        if(swapped&&t==p){
+            v.carried=null;note(p,"交换场地后无法对自己使用"+m.name()+"！");return;
+        }
         use(p,t==null?p:t,m,slot,returning,previous,0,1);
     }
     private void repeat(Player p,Move m,Player t){
@@ -202,10 +209,10 @@ final class Battle extends Battlefield {
         if(depth>0||returning)t=abilities.redirect(p,t,m,damage.attackType(p,m));
         if(id==174)t=p.has(GHOST)?(t.team()!=p.team()?t:enemy(p)):p;
         if(t==null)return;
-        if(id==37||id==80||id==200||id==253){
+        if(m.randomOpponent()){
             var targets=active().filter(q->q.team()!=p.team()).toList();
             if(targets.isEmpty())return;
-            t=pick(targets);
+            t=targets.size()==1?targets.get(0):pick(targets);
         }
         events.add(new Event(p.slot,t.slot,0,p.tag()+" 使用了"+m.name()+"！",Kind.ACTION,p.current().species,id));
         if((id==120||id==153)&&abilities.damp(p)){note(p,"湿气阻止了爆炸！");return;}
@@ -239,7 +246,7 @@ final class Battle extends Battlefield {
                     if(ItemEffects.powerHerb(p,this))break;
                     p.hidden=true;repeat(p,m,t);note(p,"暂时离开了视野！");return;}
                 case 507 -> {
-                    if(t.v.sub>0||t.hidden||missed(p,t,m)){fail(p);return;}
+                    if(t.team()==p.team()||t.v.sub>0||t.hidden||missed(p,t,m)){fail(p);return;}
                     p.hidden=true;v.carried=t.current();repeat(p,m,t);note(t,"被带到空中！");return;
                 }
                 case 13,76,130,143,553,554 -> {
@@ -276,7 +283,7 @@ final class Battle extends Battlefield {
                 magnitude=new int[]{10,30,50,70,90,110,150}[level-4];note(p,"震级 "+level+"！");
             }
             boolean affected=false;
-            for(Player q:targets)if(p.alive()&&(q.team()!=p.team()||q.ability()!=140||p.breaksAbility()))
+            for(Player q:targets)if(p.alive())
                 affected|=damage.hit(p,q,m,targets.size()>1,scale,magnitude,items);
             if(id==547&&affected&&p.originalPet().dex()==648&&p.ability()!=125)
                 changeForm(p,p.originalPet().isForm()?Roster.byDex(648):Roster.byKey("meloetta-pirouette"));

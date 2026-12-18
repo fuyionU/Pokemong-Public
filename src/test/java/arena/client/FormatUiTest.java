@@ -101,6 +101,8 @@ public final class FormatUiTest {
         waitFor(()->get(0)!=null&&get(0).phase()==SELECT);
         SwingUtilities.invokeAndWait(()->{
             check(get(0).format()==Format.VGC);
+            check(!get(0).self().locked()&&get(0).at(1).locked());
+            save("format-prelocked");
             choose(0,4);
         });
         waitFor(()->get(0).phase()==BATTLE);
@@ -135,7 +137,11 @@ public final class FormatUiTest {
             });
             waitFor(()->get(0)!=null&&get(0).format()==f);
             if(f.select()){
-                SwingUtilities.invokeAndWait(()->choose(0,f.pick));
+                SwingUtilities.invokeAndWait(()->{
+                    check(!get(0).self().locked());
+                    check(get(0).units().stream().filter(u->u.seat()!=0).allMatch(State.Unit::locked));
+                    choose(0,f.pick);
+                });
                 waitFor(()->get(0).phase()==BATTLE);
             }
             SwingUtilities.invokeAndWait(()->{
@@ -165,6 +171,7 @@ public final class FormatUiTest {
         });
         waitUntil(s->s.phase()==SELECT,count);
         SwingUtilities.invokeAndWait(()->{
+            check(get(0).units().stream().noneMatch(State.Unit::locked));
             for(int i=0;i<count;i++)choose(i,format.pick);
         });
         waitUntil(s->s.phase()==BATTLE,count);

@@ -89,6 +89,13 @@ public final class FormatTest {
         System.out.println("PASS 物种、形态、特性、接棒、招式道具、双人报名、GS 4/2 与超时自动选出");
     }
     static void dual(){
+        for(var format:List.of(VGC,BW_DOU)){
+            var pair=new FormatTest(format);pair.start();
+            pair.play(0,"ACT 1 1 2");
+            check(pair.room.seats[0].order.target()==2&&pair.view[0].me()==2,"双控第一席可攻击同伴");
+            pair.play(0,"ACT 1 1 0");
+            check(pair.room.seats[2].order.target()==0,"双控第二席可攻击同伴");
+        }
         var x=new FormatTest(VGC);
         x.start();
         var p=x.room.seats[0];var q=x.room.seats[2];

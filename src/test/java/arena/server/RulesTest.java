@@ -44,6 +44,22 @@ public class RulesTest {
     private void command(int seat, String line){
         room.command(players[seat],line.split(" "));
     }
+    private void allyTargets(){
+        String fish="PICK "+FISH;
+        setupTeams("TEAM smeargle:49,200,68,89",fish,fish,fish);
+        invalid(()->act(0,0,0));
+        for(int slot:new int[]{1,2,3})invalid(()->act(0,slot,2));
+        check(!view.self().locked()&&view.remainingMs()==State.NO_TIMER,"非法友方目标不能锁定指令");
+        int hp=view.at(2).hp(),pp=view.self().pp().get(0);
+        act(0,0,2);act(1,3,1);act(2,3,2);act(3,3,3);
+        check(view.at(2).hp()==hp-20&&view.at(1).hp()==hp&&view.at(3).hp()==hp
+                &&view.self().pp().get(0)==pp-1,"音爆只命中选定的同伴，扣一次 PP");
+        check(view.events().stream().anyMatch(e->e.kind()==State.Kind.ACTION&&e.from()==0&&e.to()==2&&e.moveId()==49),
+                "回放指向同伴");
+        room.leave(players[2]);
+        invalid(()->act(0,0,2));
+        System.out.println("PASS 四人双打可指定同伴，拒绝自身、离场、随机、反击和范围招式的非法目标");
+    }
     private void parties(){
         room=new Room("12345",2);
         // 首回合咬碎若击中要害，图图犬会提前倒下，无法在换人后使用龙之怒。
@@ -491,6 +507,7 @@ public class RulesTest {
         forms();
         nationalDex();
         customMoves();
+        allyTargets();
         parties();
         replacements();
         platinum();

@@ -154,15 +154,20 @@ final class Room {
     }
     private void beginGame(){
         series.begin(trainers);
-        if(series.game==1)scouts.clear();
         for(var p:trainers)if(p.computer){
             List<Integer> preview=new ArrayList<>();
             if(series.format.preview)for(var other:trainers)if(other.team()!=p.team())
                 for(var m:series.view(p,other,Phase.SELECT).party())preview.add(m.species());
-            scout(p).start(series.format,preview,series.game);
+            var memory=scout(p);
+            memory.start(series.format,preview,series.game);
+            // 游戏线程先锁定所有电脑的完整选出，再开放玩家输入并发送首帧。
+            if(series.format.select()){
+                var party=p.party.stream().map(m->m.build).toList();
+                series.choose(p,Strategy.select(series.format,party,memory,memory.random));
+            }
         }
         winner=-1;round=0;events.clear();date=MonthDay.now();
-        if(series.format.select()){
+        if(series.format.select()&&!Arrays.stream(trainers).allMatch(series::locked)){
             phase=Phase.SELECT;
             deadline=clock.getAsLong()+TimeUnit.SECONDS.toNanos(90);
         }else startBattle();
@@ -186,12 +191,16 @@ final class Room {
             startClock(State.OPENING_MS);
         }
     }
+    private void clearSeries(){
+        series.clear();
+        scouts.clear();
+    }
     private void resetRoom(boolean next){
         seats=trainers;
         phase=Phase.LOBBY;winner=-1;round=0;battle=null;openingViews.clear();
         counting=false;gameDeadline=0;events.clear();date=MonthDay.now();
         series.restore(trainers);
-        if(!next)series.clear();
+        if(!next)clearSeries();
         else series.game++;
         for(var q:trainers)if(q!=null&&!q.online)trainers[q.slot]=null;
         if(host==null||!host.online)host=players().findFirst().orElse(null);
@@ -371,7 +380,7 @@ final class Room {
         if(p.partner!=null){p.partner.online=false;p.partner.order=null;}
         if(phase==Phase.SELECT){resetRoom(false);broadcast();return;}
         if (phase == Phase.LOBBY) {
-            if(series.game>1)series.clear();
+            if(series.game>1)clearSeries();
             seats[p.slot] = null;
             if(p==host)host=players().findFirst().orElse(null);
         } else if (phase == Phase.BATTLE || phase == Phase.REPLACE) {

@@ -866,6 +866,24 @@ public class UiTest {
         }
         System.out.println("PASS 2v2: 四名玩家均能通过精灵或状态栏选择自己使用剑舞");
     }
+    private static void allyTarget()throws Exception{
+        finishPlayback(4);
+        SwingUtilities.invokeAndWait(()->{
+            for(int i=0;i<4;i++){
+                click(i,150,610); // 子弹拳
+                var mate=ArenaPanel.DoubleSlot.of(i,i^2);
+                if(i%2==0)click(i,mate.x(),mate.impact());
+                else click(i,mate.hudX()+125,mate.hudY()+48);
+            }
+        });
+        waitUntil(s->s.round()==3,4);
+        for(int i=0;i<4;i++){
+            int seat=i;
+            if(get(i).events().stream().noneMatch(e->e.kind()==State.Kind.DAMAGE&&e.from()==seat
+                    &&e.to()==(seat^2)&&e.change()<0))throw new AssertionError("队友目标或伤害不正确 "+seat);
+        }
+        System.out.println("PASS TCP 四个视角均可点击同伴精灵或血条，子弹拳命中对应队友");
+    }
     private static void surrenderVote()throws Exception{
         finishPlayback(4);
         for(boolean agree:new boolean[]{false,true}){
@@ -1133,6 +1151,7 @@ public class UiTest {
                 selfTarget();
                 if(get(0).backgroundId()==firstScene)throw new AssertionError("2v2 再战没有换图");
                 System.out.println("PASS 2v2 四端整局同步，再战换图 "+firstScene+" -> "+get(0).backgroundId());
+                allyTarget();
                 surrenderVote();
                 restore(server.port());
                 duel(server.port());

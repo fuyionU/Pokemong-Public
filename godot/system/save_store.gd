@@ -203,8 +203,8 @@ func start(owner:Node) -> void:
 	else:_daily()
 	signature=FileAccess.get_sha256(path)
 
-func resume(id:String) -> bool:
-	if not active:return false
+func select_trainer(id:String) -> void:
+	if not active:return
 	last=id
 	game.clock.last_tick_usec=-1
 	if not trips.has(id):
@@ -212,16 +212,14 @@ func resume(id:String) -> bool:
 		game.clock.seek(Clock.PRESETS[3])
 		game.clock.paused=false
 		game.clock.rate_index=0
-		return false
+		return
+	# The departure scene owns the player's position, even for an existing trip.
 	var t:Dictionary=trips[id]
-	game.foot=Nav.support(Vector2(t.x,t.z))
 	game.clock.days=int(t.days)
 	game.clock.elapsed=t.elapsed
 	game.clock.paused=t.get("paused",false)
 	game.clock.rate_index=int(t.get("rate",0))
-	game.sound.previous_foot=game.foot
 	game.sound.day_set=false
-	return true
 
 func shutdown() -> void:
 	if save():_daily()

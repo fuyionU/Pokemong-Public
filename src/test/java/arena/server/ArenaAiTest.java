@@ -124,6 +124,66 @@ public final class ArenaAiTest {
         check(ice[1]-ice[0]>=12&&electric[0]-electric[1]>=12,"没有根据玩家习惯调整行动");
         System.out.println("PASS 公开行动改变博弈倾向，系列赛保留习惯，新比赛重置");
     }
+    static void prelockedLeads(){
+        int formats=0,games=0;
+        for(var f:Format.values())if(f.select()){
+            formats++;
+            var room=new Room("00000",f.multi()?4:2,()->0);
+            room.series.format=f;
+            var frames=new ArrayList<State>();
+            for(int i=0;i<room.trainers.length;i++){
+                var p=new Player("P"+i,i==0?packet->frames.add(State.decode(packet)):packet->{});
+                p.computer=i!=0;
+                room.join(p);
+                p.configure(Loadout.encodeParty(ExampleTeams.forSeat(f,i)));
+                if(p.computer)room.scout(p).random.setSeed(500+i);
+                room.command(p,new String[]{"READY","1"});
+            }
+            var human=room.trainers[0];
+            for(int game=1;game<=(f==VGC13?2:1);game++){
+                games++;
+                var first=frames.stream().filter(s->s.phase()==SELECT).findFirst().orElseThrow();
+                check(first.contest().game()==game&&!first.self().locked()&&first.remainingMs()==90000,"选出首帧 "+f);
+                var expected=new ArrayList<List<Integer>>();
+                for(int i=1;i<room.trainers.length;i++){
+                    var bot=room.trainers[i];
+                    check(first.at(i).locked()&&room.series.locked(bot),"电脑未在首帧前锁定 "+f);
+                    check(first.at(i).party().size()==(f.preview?f.register:0),"选出公开范围 "+f);
+                    check(!PracticeMatch.automate(room,bot),"定时任务重复选出");
+                    var party=bot.party.stream().map(m->m.build).toList();
+                    var rng=new Random(500+i);
+                    var picks=Strategy.select(f,party,room.scout(bot),rng);
+                    expected.add(picks.stream().map(j->party.get(j).species()).toList());
+                    try{
+                        room.command(bot,new String[]{"SELECT",""+room.series.serial,"0"});
+                        throw new AssertionError("允许改选");
+                    }catch(IllegalArgumentException locked){
+                        check(locked.getMessage().contains("已锁定"),"重复选出未被锁定规则拒绝");
+                    }
+                    check(room.scout(bot).random.nextLong()==rng.nextLong(),"首发重复计算 "+f);
+                }
+                if(game==2)room.expire(90_000_000_000L);
+                else{
+                    String indexes=java.util.stream.IntStream.range(0,f.pick).map(i->f.register-i-1)
+                            .mapToObj(Integer::toString).collect(java.util.stream.Collectors.joining(","));
+                    room.command(human,new String[]{"SELECT",""+room.series.serial,indexes});
+                }
+                check(room.phase()==BATTLE&&room.round()==1,"玩家确认或超时后应立即开战 "+f);
+                for(int i=1;i<room.trainers.length;i++)
+                    check(room.trainers[i].party.stream().map(m->m.species).toList().equals(expected.get(i-1)),
+                            "电脑首发或后备顺序被更改 "+f);
+                if(f==VGC13&&game==1){
+                    room.command(human,new String[]{"SURRENDER","1","0","SOLO"});
+                    check(room.phase()==END,"首局结束");
+                    frames.clear();
+                    room.scout(room.trainers[1]).random.setSeed(501);
+                    room.command(human,new String[]{"NEXT","1"});
+                    check(PracticeMatch.automate(room,room.trainers[1]),"确认第二局");
+                }
+            }
+        }
+        System.out.println("PASS "+formats+" 个选出赛制、"+games+" 局首帧锁定，拒绝改选、等待超时及新一局重新锁定");
+    }
     static void rooms(){
         int count=0;
         for(var f:Format.values()){
@@ -136,9 +196,9 @@ public final class ArenaAiTest {
                 if(f==FREE){for(int dex:i==0?new int[]{448,131,196}:new int[]{59,359,350})p.edit("PICK",Roster.byDex(dex));}
                 else if(f.multi())p.configure(Loadout.encodeParty(ExampleTeams.forSeat(f,i)));
                 else Tactics.register(p,TeamBuilder.build(f,new Random(411+f.ordinal()*23L+i)));
+                r.scout(p).random.setSeed(817+f.ordinal()*17L+p.slot);
                 r.command(p,new String[]{"READY","1"});
             }
-            for(var p:r.trainers)r.scout(p).random.setSeed(817+f.ordinal()*17L+p.slot);
             for(int n=0;r.phase()!=END&&n<500;n++){
                 boolean advanced=false;
                 for(var p:r.trainers){
@@ -152,6 +212,6 @@ public final class ArenaAiTest {
         System.out.println("PASS "+count+" 套赛制真实房间完成选出、回合、补位与结算");
     }
     public static void main(String[] args){
-        catalog();construction();isolation();hiddenPicks();adaptation();rooms();
+        catalog();construction();isolation();hiddenPicks();prelockedLeads();adaptation();rooms();
     }
 }

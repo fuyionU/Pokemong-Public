@@ -38,6 +38,42 @@ public final class MoveInteractionTest {
         new Damage(b).hit(p,t,move(id),false,1,0);
         return before-t.current().hp;
     }
+    private void allyAttacks(){
+        for(int id:new int[]{33,49,71,85,228,248,251,507,521,532}){
+            var m=move(id);
+            check(m.canTarget(false,true)&&m.canTarget(false,false)&&!m.canTarget(true,true),"手选单体 "+m.name());
+        }
+        for(int id:new int[]{37,68,80,89,117,157,165,200,243,253,368,545})
+            check(!move(id).canTarget(false,true),"自动目标不能点队友 "+move(id).name());
+        check(!STRUGGLE.canTarget(false,true)&&move(545).area()&&move(545).includesPartner(BW_DOU),"挣扎和火焰弹范围");
+        setup(BW_DOU,235,143,639,25);
+        var mate=b.seats[2];
+        bench(p,129);select(p,251,2,-1);t.v.followMe=true;
+        b.play(List.of(p),1);
+        check(mate.current().hp<mate.maxHp()&&mate.stages[1]==2&&t.current().hp==t.maxHp(),
+                "围攻每击触发正义之心，跟我来不能吸走打向同伴的招式");
+        setup(FREE,235,143,129,25);
+        mate=b.seats[2];select(p,507,2,-1);b.play(List.of(p),1);
+        check(!p.hidden&&p.order==null&&p.v.carried==null&&mate.current().hp==mate.maxHp()
+                &&p.current().pp[0]==move(507).uses()-1,"自由落体指定队友会失败");
+        setup(VGC,235,143,129,25);
+        mate=b.seats[2];var incoming=bench(mate,143);
+        select(p,49,2,-1);mate.requestSwap(incoming.species);b.play(List.of(p,mate),1);
+        check(mate.current()==incoming&&incoming.hp==mate.maxHp()-20,"同伴换人后攻击换入者");
+        setup(BW_DOU,235,143,282,25);
+        mate=b.seats[2];select(p,49,2,-1);select(mate,502,2,-1);b.play(List.of(p,mate),1);
+        check(p.current().pp[0]==move(49).uses()-1&&b.active().allMatch(q->q.current().hp==q.maxHp()),
+                "交换场地导致目标变成自己时招式失败");
+        setup(FREE,143,235,129,25);
+        mate=b.seats[2];mate.current().hp=1;
+        select(p,49,2,-1);select(t,98,2,-1);b.play(List.of(p,t),1);
+        check(!mate.alive()&&t.current().hp==t.maxHp()&&b.seats[3].current().hp==b.seats[3].maxHp(),
+                "同伴先倒下时不能改打敌方");
+        setup(FREE,235,143,129,25);
+        var options=Strategy.options(b,p,new Scout());
+        check(!options.isEmpty()&&options.stream().noneMatch(o->o.order().target()==2),"人机不把对同伴的伤害当收益");
+        System.out.println("PASS 双打单体和自动目标、围攻与正义之心、自由落体、换人、交换场地及空位、人机选招");
+    }
     private void wishes(){
         for(var format:List.of(PLATINUM,FREE,BW_OU,BW_DOU)){
             for(int id:new int[]{361,461}){
@@ -158,6 +194,6 @@ public final class MoveInteractionTest {
     }
     public static void main(String[] args){
         var test=new MoveInteractionTest();
-        test.wishes();test.healing();test.traps();test.pursuit();
+        test.allyAttacks();test.wishes();test.healing();test.traps();test.pursuit();
     }
 }

@@ -143,6 +143,11 @@ final class AbilityEffects {
             return 1+(int)field.active().filter(q->q.team()!=p.team()&&q.ability()==46).count();
         return target!=null&&target.team()!=p.team()&&target.ability()==46?2:1;
     }
+    boolean telepathy(Player source,Player target,boolean breaksAbility){
+        if(source==target||source.team()!=target.team()||breaksAbility||target.ability()!=140)return false;
+        field.note(target,"用心灵感应避开了队友的攻击！");
+        return true;
+    }
     // 招式免疫在属性相克之后单独触发。变化招式也可能被避雷针、食草等吸收。
     boolean absorbs(Player p,Player t,Move m,Element type){
         if(p==t||p.breaksAbility())return false;
