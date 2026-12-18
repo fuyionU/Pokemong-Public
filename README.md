@@ -41,7 +41,6 @@ Pokémong 为爱好者独立制作的非官方同人作品，仅供个人学习�
   <a href="docs/readme/moonlit-bridge.webp"><img src="docs/readme/moonlit-bridge.webp" width="32%" alt="月光下的石桥"></a>
   <br>
   <a href="docs/readme/arena.webp"><img src="docs/readme/arena.webp" width="32%" align="top" alt="星弧竞技场全景"></a>
-  <a href="docs/readme/singles.webp"><img src="docs/readme/singles.webp" width="32%" align="top" alt="路卡利欧与风速狗的单打对战"></a>
   <a href="docs/readme/doubles.webp"><img src="docs/readme/doubles.webp" width="32%" align="top" alt="暗黑酋雷姆和君主蛇参加合众双打"></a>
 </p>
 
@@ -75,7 +74,7 @@ macOS 本机版和联机试玩版都从「Pokémong.app」启动。[白底双龙
 
 **旅行菜单**　自由探索时按 Esc 打开或收起，E 确认，I 查看操作。选「设置 → 返回标题界面 → 确认返回」可退出当前大厅并重新选人，保存设置和旅行记录。[实机界面与复核](docs/starbrook/ui05/README.md)
 
-**星涧驿 → 星弧竞技场**　[排队登车](docs/starbrook/express/queue.mp4) · [早期全程录像](docs/starbrook/express/ride.mp4) · [站台](docs/starbrook/express/platform.png) · [竞技场](docs/starbrook/express/court.png) · [对战](docs/readme/singles.webp)
+**星涧驿 → 星弧竞技场**　[排队登车](docs/starbrook/express/queue.mp4) · [早期全程录像](docs/starbrook/express/ride.mp4) · [站台](docs/starbrook/express/platform.png) · [竞技场](docs/starbrook/express/court.png) · [双打](docs/readme/doubles.webp)
 
 **四人联机大厅**　先在一台电脑启动[局域网服务器](launch/macos/局域网服务器.command)。各位玩家打开[星涧驿](godot/launch/macos/星涧驿.command)，选角后在地图按 **O**，填写服务器地址，创建或用五位房号加入大厅。不联机也可直接去站台。
 
